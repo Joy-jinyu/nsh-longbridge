@@ -33,7 +33,7 @@ use crate::{
         field::{
             self, INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, INPUT_RING,
             Kind, field_button_frame, field_button_hover, field_button_press, field_button_radius,
-            field_button_side, field_rest, popup_field_focus,
+            field_button_side, field_focus, field_rest,
         },
         icon::{IconName, icon_size_token, icon_view, provide_text_color},
         labels::{self, Label},
@@ -334,7 +334,15 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         .default_query(props.default_query)
         .open(props.open)
         .default_open(props.default_open)
-        .placeholder(props.placeholder)
+        // Beside chips (`multiple` with a value) no placeholder: the chips
+        // say what is chosen, and the input stays a bare place to type.
+        .placeholder(move || {
+            if multiple && current.with(|v| !v.is_empty()) {
+                None
+            } else {
+                props.placeholder.get()
+            }
+        })
         .cleanable(props.cleanable)
         .disabled(disabled)
         .accessibility_label(props.accessibility_label)
@@ -469,10 +477,10 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
                 1.0
             }
         });
-    // The field look, its focus while the input inside has it: the edge,
-    // and the ring only while the list is closed (`popup_field_focus`).
-    root = field_rest(root, t, invalid)
-        .focus_within(move |s| popup_field_focus(s, t, invalid, is_open));
+    // The field look, its focus while the input inside has it: the edge
+    // and the ring, kept while the list is open (the input keeps the focus
+    // as the user picks).
+    root = field_rest(root, t, invalid).focus_within(move |s| field_focus(s, t, invalid));
     root = crate::foundation::motion::transition_all(root, t);
     // `nsh/base` gives no handle on its input: the field's focus is
     // watched on the combobox's node, which holds the input.
@@ -886,7 +894,14 @@ fn chip_row(
             }
         }
     };
-    view()
+    // Where a chip's remove button sends the keyboard focus: the stop
+    // after this view, the input (`nsh/base` gives no handle on it, and
+    // the chips' buttons are no stops). It stays shown, empty and
+    // without room, after the last chip goes, so the input is still
+    // found after it. Once `nsh/base`'s ref focuses the input
+    // (longbridge/nsh#5632), its `focus()` replaces this.
+    let anchor = element_ref();
+    let row = view()
         .flex_row()
         .flex_wrap()
         .flex_1()
@@ -918,6 +933,9 @@ fn chip_row(
                             .filter(|v| *v != value)
                             .collect();
                         report(next);
+                        // As the clear button does: the input takes the
+                        // focus, so the field shows it and typing goes on.
+                        anchor.focus_past(None, true);
                     }
                 };
                 view()
@@ -988,5 +1006,11 @@ fn chip_row(
                 .pointer_events(PointerEvents::None)
                 .accessibility_elements_hidden(true)
                 .on_layout(set(room.slot)),
-        )
+        );
+    view()
+        .element_ref(&anchor)
+        .flex_row()
+        .min_w(px(0.0))
+        .style_when(move || shown.get(), |s| s.flex_1())
+        .child(row)
 }

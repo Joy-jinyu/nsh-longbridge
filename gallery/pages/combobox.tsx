@@ -181,7 +181,7 @@ export function ComboboxPage() {
                 <Label>
                   <Text>Labels</Text>
                 </Label>
-                <Combobox class="w-full" multiple items={labels} defaultValue={["bug"]} placeholder="Add a label" accessibilityLabel="Labels in a dialog" />
+                <Combobox class="w-full" multiple items={labels} defaultValue={["bug"]} accessibilityLabel="Labels in a dialog" />
               </View>
               <DialogFooter>
                 <DialogClose>
@@ -254,7 +254,6 @@ function LabelsDemo() {
         items={labels}
         value={picked()}
         onChange={(e) => picked.set(e.value)}
-        placeholder="Add labels"
         accessibilityLabel="Labels"
       />
       <Text class="text-xs text-muted-foreground">{`${picked().length} of ${labels.length} labels`}</Text>
@@ -336,7 +335,6 @@ function MatchingDemo() {
           }}
           value={picked()}
           onChange={(e) => picked.set(e.value)}
-          placeholder="Search airports"
           accessibilityLabel="Destinations"
         />
       </View>
@@ -365,7 +363,6 @@ function TagsDemo() {
           items.set([...items(), { value, title: e.query }]);
           tags.set([...tags(), value]);
         }}
-        placeholder="Add a topic"
         accessibilityLabel="Topics"
       />
       <Text class="text-xs text-muted-foreground">Type a topic that is not listed, then Enter.</Text>

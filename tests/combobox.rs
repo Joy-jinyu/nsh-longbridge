@@ -19,7 +19,8 @@ use std::{
 
 use common::{bounds, drawn_over, length, light, radius, size, start};
 use nsh_core::{
-    MountItem, NodeId, Size as Viewport, ViewStyle, platform::Os, prelude::*, tailwind::state,
+    Command, MountItem, NodeId, Size as Viewport, ViewStyle, platform::Os, prelude::*,
+    tailwind::state,
 };
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
@@ -148,6 +149,46 @@ fn several_values_show_as_chips_whose_buttons_remove_them() {
     app.press("role:option[Remix]").unwrap();
     app.wait_for("text:one: many:astro+remix").unwrap();
     assert!(app.screen().matches("role:listbox").unwrap());
+}
+
+#[test]
+fn several_values_show_no_placeholder_beside_chips() {
+    let mut app = start::<Boxes>(true);
+    let placeholder = |app: &Headless| app.screen().matches("text:Add").unwrap();
+    // Chips: no placeholder after them.
+    assert!(!placeholder(&app));
+    app.press("role:button[Remove Next.js]").unwrap();
+    app.wait_for("text:one: many:astro").unwrap();
+    assert!(!placeholder(&app));
+    // No value: the placeholder, as one value's.
+    app.press("role:button[Remove Astro]").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("one: many:"));
+    assert!(placeholder(&app));
+    assert!(app.screen().matches("text:Select a framework").unwrap());
+}
+
+#[test]
+fn a_chips_remove_button_gives_the_focus_to_the_input() {
+    let mut app = start::<Boxes>(true);
+    let input = app.screen().id("role:combobox[Frameworks]").unwrap();
+    let focused = |app: &Headless| {
+        app.screen()
+            .commands()
+            .iter()
+            .any(|(id, c)| *id == input && *c == Command::Focus)
+    };
+    app.clear_commands();
+    app.press("role:button[Remove Next.js]").unwrap();
+    app.wait_for("text:one: many:astro").unwrap();
+    app.settle();
+    assert!(focused(&app));
+    // The last one too: the input is still found after the chips.
+    app.clear_commands();
+    app.press("role:button[Remove Astro]").unwrap();
+    app.settle();
+    assert!(app.shows("one: many:"));
+    assert!(focused(&app));
 }
 
 #[test]
@@ -348,9 +389,8 @@ fn the_field_shows_the_focus_while_the_input_has_it() {
     assert_eq!(Some(focused.borders.colors[0].0), light(INPUT_BORDER_FOCUS));
     // The ring joins the shadow.
     assert_eq!(shadows(&focused), 2, "{focused:?}");
-    // Open, the focus edge stays and the ring goes (transparent), so the 4
-    // points to the list stay clear; closed, with the focus kept, it comes
-    // back.
+    // Open, the focus edge and the ring stay (the input keeps the focus);
+    // closed, with the focus kept, they are still there.
     let ring = |s: &ViewStyle| {
         s.effects
             .as_ref()
@@ -362,7 +402,7 @@ fn the_field_shows_the_focus_while_the_input_has_it() {
     assert!(app.screen().matches("role:listbox").unwrap());
     let open = styles.lock().unwrap().get(&field).cloned().unwrap();
     assert_eq!(Some(open.borders.colors[0].0), light(INPUT_BORDER_FOCUS));
-    assert_eq!(ring(&open).unwrap_or(0), 0, "{open:?}");
+    assert!(ring(&open).is_some_and(|alpha| alpha > 0), "{open:?}");
     app.press_key("Escape").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
     assert!(!app.screen().matches("role:listbox").unwrap());
