@@ -239,9 +239,9 @@ and the open state:
 | `size` | Height (pointer / touch) | Text (pointer / touch) | Padding | Icon | Calendar cell |
 |---|---|---|---|---|---|
 | `xs` | 24 / 32 | 12 / 14 | 8 | 12 | 24 / 44 |
-| `sm` | 28 / 36 | 13 / 14 | 10 | 14 | 28 / 44 |
+| `sm` | 28 / 36 | 14 / 14 | 10 | 14 | 28 / 44 |
 | `md` | 32 / 40 | 14 / 16 | 12 | 16 | 32 / 44 |
-| `lg` | 36 / 48 | 14 / 16 | 12 | 16 | 36 / 48 |
+| `lg` | 36 / 48 | 16 / 16 | 12 | 16 | 36 / 48 |
 
 - Height, text and padding are Input's (`input-height-<size>`, `input-font-size-<size>`, `input-padding-x-<size>`), so
   a DatePicker, a Select and an Input of a `size` line up in a row.
@@ -260,7 +260,7 @@ and the open state:
 | Surface | The popup surface (`popover`, `popover-border`, `popover-radius`, shadow tier `popover-shadow` 3), no padding; at least the field's width, otherwise the calendar's |
 | Distance | `popover-offset` (4) from the field, `popover-margin` (4) from the safe area |
 | Calendar | The calendar look at the picker's `size`, transparent, padding `calendar-padding` (12); each month as tall as six weeks, whatever its own count (Decisions 20) |
-| Presets (desktops) | A column before the calendar, a menu's list: padding `menu-padding` (4), the presets touching, at least `menu-min-width` (128) wide, an edge of `border-width` in `border` between it and the calendar; each preset a row `button-height-sm` tall with a menu row's corners (`menu-item-radius`, so the first one is concentric with the popup's corner) and padding (`menu-item-padding-x`, 8), text 13 start-aligned in `popover-foreground`, hover a menu row's highlight (`menu-item-focus`, `menu-item-focus-foreground`), so it matches Select's and DropdownMenu's rows in both appearances. Beside the calendar is `nsh/base`'s place (a desktop range picker's habit) |
+| Presets (desktops) | A column before the calendar, a menu's list: padding `menu-padding` (4), the presets touching, at least `menu-min-width` (128) wide, an edge of `border-width` in `border` between it and the calendar; each preset a row `button-height-sm` tall with a menu row's corners (`menu-item-radius`, so the first one is concentric with the popup's corner) and padding (`menu-item-padding-x`, 8), text 14 (`text-control-sm`) start-aligned in `popover-foreground`, hover a menu row's highlight (`menu-item-focus`, `menu-item-focus-foreground`), so it matches Select's and DropdownMenu's rows in both appearances. Beside the calendar is `nsh/base`'s place (a desktop range picker's habit) |
 | Time row | Under the calendar: an edge of `border-width` in `border` above, padding `calendar-padding`, a row with "Time" at the start (`text-sm` / 20, `font-weight-medium`, as `Label`) and the time field at the end, gap 8 |
 | Done (a time, desktops) | Without `confirm`, with `timePrecision`: under the time row, `nsh/base`'s `footer`, the same edge and padding as `confirm`'s footer (an edge of `border-width` in `border` above, padding `calendar-padding`), Done (`default`, `sm`) at the end |
 | Time field | A [TimeField](time-field.md)'s look: the field look (as Input) at the picker's `size`, as wide as its segments plus `input-padding-x-<size>`; its look is generated classes before `timeFieldClass` (the app's classes override any of it; its shadow alone is inline), the focus edge and (with a pointer) ring on `focus-within:` while the native field inside has the focus |

@@ -113,9 +113,9 @@ No variants. All four sizes. The box's side is the token `checkbox-size-<size>`;
 | size | Box (pointer) | Box (touch) | Check / dash icon | Label font size |
 |---|---|---|---|---|
 | `xs` | 12 | 16 | box − 2 | `text-control-xs` 12 |
-| `sm` | 14 | 18 | box − 2 | `text-control-sm` 13 |
+| `sm` | 14 | 18 | box − 2 | `text-control-sm` 14 |
 | `md` | 16 | 20 | box − 2 (14, `size-3.5`) | `text-control-md` 14 |
-| `lg` | 18 | 24 | box − 2 | `text-control-lg` 14 |
+| `lg` | 18 | 24 | box − 2 | `text-control-lg` 16 |
 
 The box's side is half the control height of the size (`control-height-<size>` with a pointer,
 `control-height-touch-<size>` on touch), so it scales with the `control-height` seed. `md` with a pointer is 16,

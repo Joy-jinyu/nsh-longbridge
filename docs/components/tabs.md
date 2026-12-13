@@ -218,9 +218,9 @@ when it also sinks to `scale-active-sm` (0.9, a small control's press, conventio
 | `size` | List height (pointer / touch) | Trigger height | Text | Icon |
 |---|---|---|---|---|
 | `xs` | 24 / 32 | 20 / 28 | 12 | 12 |
-| `sm` | 28 / 36 | 24 / 32 | 13 | 14 |
+| `sm` | 28 / 36 | 24 / 32 | 14 | 14 |
 | `md` | 32 / 40 | 28 / 36 | 14 | 16 |
-| `lg` | 36 / 48 | 32 / 44 | 14 | 16 |
+| `lg` | 36 / 48 | 32 / 44 | 16 | 16 |
 
 - The list's height is `tabs-list-height-<size>` (`control-height-<size>`): 32 at `md`, 36 at `lg`,
   as every control here. A vertical list sizes to its triggers instead, each as tall as in a row.

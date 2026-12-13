@@ -103,9 +103,9 @@ Input and a Textarea in one form line up their text; the height follows the cont
 | `size` | Text (pointer / touch) | Horizontal padding | Vertical padding |
 |---|---|---|---|
 | `xs` | 12 / 14 | 8 | 8 |
-| `sm` | 13 / 14 | 10 | 8 |
+| `sm` | 14 / 14 | 10 | 8 |
 | `md` | 14 / 16 | 12 | 8 |
-| `lg` | 14 / 16 | 12 | 8 |
+| `lg` | 16 / 16 | 12 | 8 |
 
 - The text size and the horizontal padding are Input's `input-font-size-*` and `input-padding-x-*` (the text size per
   pointer / touch, as Input).
@@ -144,7 +144,7 @@ Particular to several lines:
 
 | | Pointer | Touch |
 |---|---|---|
-| Text | 12 / 13 / 14 / 14 | 14 / 14 / 16 / 16 (as Input) |
+| Text | 12 / 14 / 14 / 16 | 14 / 14 / 16 / 16 (as Input) |
 | Least height | 64 (`textarea-min-height`) | 64, above `touch-target`, so no hit slop |
 | Focus | The edge in `ring` and a 3pt ring | The edge color only, no ring |
 | Vertical padding | 8 | 8 (not larger) |

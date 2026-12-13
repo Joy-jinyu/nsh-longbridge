@@ -214,9 +214,9 @@ No variants. `size` sets the cell, the type and the icons together (`md`'s 32 is
 | `size` | Cell (pointer / touch) | Day text | Icons (chevrons) |
 |---|---|---|---|
 | `xs` | 24 / 44 | 12 | 12 |
-| `sm` | 28 / 44 | 13 | 14 |
+| `sm` | 28 / 44 | 14 | 14 |
 | `md` | 32 / 44 | 14 | 16 |
-| `lg` | 36 / 48 | 14 | 16 |
+| `lg` | 36 / 48 | 16 | 16 |
 
 The pointer cells are the control heights (`control-height-*`), so a `Calendar` of a `size` lines up with a `Button` of
 it; touch cells are at least `touch-target` (days touch each other in a row, so a hit slop cannot help: the cells
@@ -231,7 +231,7 @@ By part (the cell is `calendar-cell-size-<size>`, 32 at `md`):
 | root | Fill `calendar-background` (`background`; transparent inside a library `Popover` or `Card`), padding `calendar-padding` (12); as wide as its content (`w-fit`, an internal `app_class`, conventions) |
 | header | A grid as tall as a cell, `spacing` (4) between columns: Previous and Next a cell square at the ends; between them, with one month, the month toggle at the end of its half and the year toggle at the start of the other, meeting in the middle; with several months, one title per month sharing the rest; `calendar-gap` (16) under it. The header adds nothing to the calendar's width (its shares start at 0), so the columns stay a cell wide at every size and density; a toggle wider than its share runs into the gap beside it |
 | Previous / Next | A ghost button a cell square (`button-radius`, hover `button-ghost-hover` / `-foreground`), the `chevron-left` / `chevron-right` icon (`icon-size-<size>`; swapped in a right-to-left layout), `opacity-disabled` while disabled (the month and year views' ends) |
-| month toggle, year toggle | Ghost buttons a cell tall: padding start 8 (4 at `xs`), end 4, gap 4, the month's short name (`Oct`) or the year (`2026`) at `calendar-caption-font-size` (14) or the size's `font-size-<size>` if smaller (12 / 13 at `xs` / `sm`), `font-weight-medium`, then `chevron-down` at 14 (12 at `xs`) in `calendar-weekday-foreground`; `selected:` (its view open) keeps the hover fill |
+| month toggle, year toggle | Ghost buttons a cell tall: padding start 8 (4 at `xs`), end 4, gap 4, the month's short name (`Oct`) or the year (`2026`) at `calendar-caption-font-size` (14) or the size's `font-size-<size>` if smaller (12 at `xs`), `font-weight-medium`, then `chevron-down` at 14 (12 at `xs`) in `calendar-weekday-foreground`; `selected:` (its view open) keeps the hover fill |
 | month title (several months) | `October 2026` at 14 `font-weight-medium`, centered; a header for screen readers, no press, no hover |
 | months | Side by side, `calendar-month-gap` (16) apart |
 | weekdays row | Each a cell wide (`flex: 1` when wider), text `calendar-weekday-font-size` (12) / 16, `calendar-weekday-foreground` (`muted-foreground`), centered |

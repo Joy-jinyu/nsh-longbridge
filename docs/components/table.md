@@ -246,9 +246,9 @@ centers its content, so it is not needed.
 | `size` | Body row (pointer / touch) | Header row (pointer / touch) | Type |
 |---|---|---|---|
 | `xs` | 24 / 32 | 28 / 36 | 12 |
-| `sm` | 28 / 36 | 32 / 40 | 13 |
+| `sm` | 28 / 36 | 32 / 40 | 14 |
 | `md` | 32 / 40 | 36 / 44 | 14 |
-| `lg` | 36 / 48 | 40 / 52 | 14 |
+| `lg` | 36 / 48 | 40 / 52 | 16 |
 
 - A body row's height is the control height of its size, so a `Button`, `Input`, `Select` or `Checkbox` of the same
   `size` fits a row; a header row is `spacing` taller. `lg` is the classes above (`p-2` around a 20-point line, 36;

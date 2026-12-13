@@ -198,9 +198,9 @@ fn sizes_follow_pointer_and_touch() {
     let app = nsh_base::Theme::default().into_tokens();
     for (size, pointer_h, touch_h, pointer_text, touch_text) in [
         (Size::Xs, 24.0, 32.0, 12.0, 14.0),
-        (Size::Sm, 28.0, 36.0, 13.0, 14.0),
+        (Size::Sm, 28.0, 36.0, 14.0, 14.0),
         (Size::Md, 32.0, 40.0, 14.0, 16.0),
-        (Size::Lg, 36.0, 48.0, 14.0, 16.0),
+        (Size::Lg, 36.0, 48.0, 16.0, 16.0),
     ] {
         let selector = format!("label:{}", size.as_str());
         assert_eq!(height(&desktop, &selector), pointer_h, "{size:?}");

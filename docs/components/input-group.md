@@ -145,9 +145,9 @@ The group's `size` sets everything inside:
 | `size` | Height (pointer / touch) | Text | Icons | Edge padding | Button side (pointer / touch) |
 |---|---|---|---|---|---|
 | `xs` | 24 / 32 (`input-height-xs`) | `input-font-size-xs` (12 / 14) | 12 | 8 | 16 / 24 |
-| `sm` | 28 / 36 | 13 / 14 | 14 | 10 | 20 / 28 |
+| `sm` | 28 / 36 | 14 / 14 | 14 | 10 | 20 / 28 |
 | `md` | 32 / 40 | 14 / 16 | 16 | 12 | 24 / 32 |
-| `lg` | 36 / 48 | 14 / 16 | 16 | 12 | 28 / 40 |
+| `lg` | 36 / 48 | 16 / 16 | 16 | 12 | 28 / 40 |
 
 - The height, text and padding are Input's tokens, so a group lines up with an `Input` and a `Button` of its size.
 - An inline addon has the field's padding (`input-padding-x-*`) on its outer side and `input-group-gap` between its

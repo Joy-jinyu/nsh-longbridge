@@ -142,9 +142,9 @@ All four sizes, Input's:
 | `size` | Field height (pointer / touch) | Text (pointer / touch) | Padding (`controlsRight`'s start) | Button (default layout) | Icon | Column (`controlsRight`) |
 |---|---|---|---|---|---|---|
 | `xs` | 24 / 32 | 12 / 14 | 8 | 16 / 24 square | 12 | 16 / 24 tall, 12 / 18 wide |
-| `sm` | 28 / 36 | 13 / 14 | 10 | 20 / 28 | 14 | 20 / 28, 15 / 21 |
+| `sm` | 28 / 36 | 14 / 14 | 10 | 20 / 28 | 14 | 20 / 28, 15 / 21 |
 | `md` | 32 / 40 | 14 / 16 | 12 | 24 / 32 | 16 | 24 / 32, 18 / 24 |
-| `lg` | 36 / 48 | 14 / 16 | 12 | 28 / 40 | 16 | 28 / 40, 21 / 30 |
+| `lg` | 36 / 48 | 16 / 16 | 12 | 28 / 40 | 16 | 28 / 40, 21 / 30 |
 
 - Height, text and padding are Input's tokens (`input-height-*`, `input-font-size-*`, `input-padding-x-*`), so an
   Input, a Select and a NumberInput of one `size` line up.

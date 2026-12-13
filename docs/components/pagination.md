@@ -120,7 +120,7 @@ No variants: the items' looks are fixed by their kind.
 
 ### Sizes
 
-Button's: items 24 / 28 / 32 / 36 tall with a pointer (32 / 36 / 40 / 48 on touch screens), type 12 / 13 / 14 / 14,
+Button's: items 24 / 28 / 32 / 36 tall with a pointer (32 / 36 / 40 / 48 on touch screens), type 12 / 14 / 14 / 16,
 icons 12 / 14 / 16 / 16. `size-9` (36) is `lg` here; `md` (32) is one density step down, as `Button`.
 
 ## States

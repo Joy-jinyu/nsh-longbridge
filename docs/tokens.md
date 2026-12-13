@@ -46,7 +46,7 @@ Tailwind 4's `--line-height` (`text-sm--line-height`).
 - **Control heights**: `control-height-xs/sm/md/lg` = control-height − 8 / − 4 / ± 0 / + 4 (24 / 28 / 32 / 36);
   `control-height-touch-xs/sm/md/lg` = control-height-touch − 8 / − 4 / ± 0 / + 8 (32 / 36 / 40 / 48).
   `touch-target` (44) is the smallest target on a touch screen: a smaller control gets a hit slop, not a larger look.
-- **Type**: controls use `text-control-xs/sm/md/lg` = text-control − 2 / − 1 / ± 0 / ± 0 (12 / 13 / 14 / 14,
+- **Type**: controls use `text-control-xs/sm/md/lg` = text-control − 2 / ± 0 / ± 0 / + 2 (12 / 14 / 14 / 16,
   by the control's `size`). `font-weight-medium` 500, `font-weight-semibold` 600. Other text takes a tier ("Text
   tiers" below).
 - **Text tiers**: Tailwind's names and sizes, so they agree with NSH's Tailwind classes, one tier below them, and two

@@ -230,9 +230,9 @@ No variants. `size` is the rows' (DropdownMenu's sizes) and the search bar's:
 | `size` | Row (pointer / touch) | Text (pointer / touch) | Icon | Search bar (pointer; in a `CommandDialog`) |
 |---|---|---|---|---|
 | `xs` | 20 / 44 | 12 / 14 | 12 | 28; 40 |
-| `sm` | 24 / 44 | 13 / 14 | 14 | 32; 44 |
+| `sm` | 24 / 44 | 14 / 14 | 14 | 32; 44 |
 | `md` | 28 / 44 | 14 / 16 | 16 | 36; 48 |
-| `lg` | 32 / 48 | 14 / 16 | 16 | 40; 52 |
+| `lg` | 32 / 48 | 16 / 16 | 16 | 40; 52 |
 
 On a touch screen the search bar is a row's height and 8 (52 at `md`), in a dialog too.
 

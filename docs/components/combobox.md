@@ -223,9 +223,9 @@ No variants.
 | `size` | Field height (pointer / touch) | Text | Start padding | Button (square) | Icon |
 |---|---|---|---|---|---|
 | `xs` | 24 / 32 | 12 / 14 | 8 | 16 / 24 | 12 |
-| `sm` | 28 / 36 | 13 / 14 | 10 | 20 / 28 | 14 |
+| `sm` | 28 / 36 | 14 / 14 | 10 | 20 / 28 | 14 |
 | `md` | 32 / 40 | 14 / 16 | 12 | 24 / 32 | 16 |
-| `lg` | 36 / 48 | 14 / 16 | 12 | 28 / 40 | 16 |
+| `lg` | 36 / 48 | 16 / 16 | 12 | 28 / 40 | 16 |
 
 - Height, text and padding are Input's tokens, so an Input, a Select and a Combobox of one `size` line up.
 - **The buttons** are squares of the field's height − 8, inset 4 from the field's end and centered (`md`: 24). Their

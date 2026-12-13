@@ -175,7 +175,7 @@ The empty slot's content is the app's ("No results."), as `nsh/base`'s; `loading
 ## Variants and sizes
 
 No variants. `size` as [Table](table.md#sizes): body rows 24 / 28 / 32 / 36 (touch 32 / 36 / 40 / 48), titles
-`spacing` taller, type 12 / 13 / 14 / 14. `nsh/base` takes one row height, so every body row has the same height
+`spacing` taller, type 12 / 14 / 14 / 16. `nsh/base` takes one row height, so every body row has the same height
 (as virtualization needs); a cell that needs more room needs a larger `size` or `rowHeight`.
 
 The checkbox column is `data-table-checkbox-width` wide (`checkbox-size-<size>` + `table-cell-padding-x` × 2, 32 at

@@ -52,14 +52,14 @@ export function TypographyPage() {
 
       <Section
         title="In controls"
-        description="A control's size sets its text: text-control − 2, − 1, ± 0, ± 0. Move the text-control seed on the Customize page and every row follows."
+        description="A control's size sets its text: text-control − 2, ± 0, ± 0, + 2. Move the text-control seed on the Customize page and every row follows."
       >
         <View class="rounded-xl border border-border">
           {sizes.map((size, i) => (
             <View class={`flex-row items-center gap-6 px-5 py-4 ${i > 0 ? "border-t border-border" : ""}`}>
               <View class="w-28 gap-0.5">
-                <Text class="font-mono text-xs text-foreground">{`font-size-${size}`}</Text>
-                <Text class="font-mono text-xs tabular-nums text-muted-foreground">{formatValue(`font-size-${size}`)}</Text>
+                <Text class="font-mono text-xs text-foreground">{`text-control-${size}`}</Text>
+                <Text class="font-mono text-xs tabular-nums text-muted-foreground">{formatValue(`text-control-${size}`)}</Text>
               </View>
               <View class="flex-1 flex-row flex-wrap items-center gap-3">
                 <Button size={size} variant="outline">

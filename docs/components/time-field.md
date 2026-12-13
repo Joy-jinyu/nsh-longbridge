@@ -134,9 +134,9 @@ No variants.
 | `size` | Height (pointer / touch) | Text (pointer / touch) | Padding |
 |---|---|---|---|
 | `xs` | 24 / 32 | 12 / 14 | 8 |
-| `sm` | 28 / 36 | 13 / 14 | 10 |
+| `sm` | 28 / 36 | 14 / 14 | 10 |
 | `md` | 32 / 40 | 14 / 16 | 12 |
-| `lg` | 36 / 48 | 14 / 16 | 12 |
+| `lg` | 36 / 48 | 16 / 16 | 12 |
 
 - Height, text and padding are Input's (`input-height-<size>`, `input-font-size-<size>`, `input-padding-x-<size>`), so
   a TimeField, a DatePicker and an Input of a `size` line up in a row.

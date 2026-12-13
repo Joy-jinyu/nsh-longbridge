@@ -206,9 +206,9 @@ All four sizes; height, text size and horizontal padding change together:
 | `size` | Height (pointer / touch) | Text (pointer / touch) | Horizontal padding | For |
 |---|---|---|---|---|
 | `xs` | 24 / 32 (`control-height-xs` / `-touch-xs`) | 12 / 14 | 8 (spacing × 2) | Editing in a table cell, a filter in a toolbar |
-| `sm` | 28 / 36 | 13 / 14 | 10 (spacing × 2.5) | Compact forms, sidebars |
+| `sm` | 28 / 36 | 14 / 14 | 10 (spacing × 2.5) | Compact forms, sidebars |
 | `md` | 32 / 40 | 14 / 16 | 12 (spacing × 3) | The default |
-| `lg` | 36 / 48 | 14 / 16 | 12 (spacing × 3) | Roomier forms; with a pointer, `h-9 px-3 text-sm` |
+| `lg` | 36 / 48 | 16 / 16 | 12 (spacing × 3) | Roomier forms; with a pointer, `h-9 px-3 text-base` |
 
 The default `md` is 32, as tall as Button's `md` (medium desktop density,
 gpui-kit's Design Guides). For 36 use `size="lg"`, or `control-height: 36` in the theme. An Input and a
@@ -259,7 +259,7 @@ Notes for this component:
 | | Pointer (desktops, the desktop web) | Touch |
 |---|---|---|
 | Height | `control-height-*`: 24 / 28 / 32 / 36 | `control-height-touch-*`: 32 / 36 / 40 / 48 |
-| Text | 12 / 13 / 14 / 14 | 14 / 14 / 16 / 16 |
+| Text | 12 / 14 / 14 / 16 | 14 / 14 / 16 / 16 |
 | Hit area | The field's box | Below `touch-target` (44) the field gets a vertical hit slop (`hitSlop` = (44 − height) / 2 above and below, none at the sides, so fields side by side keep their own presses); the look is unchanged |
 | Focus | The edge in `ring` and a 3pt ring | The edge color only, no ring (as iOS's and Android's system fields; an iPad with a hardware keyboard too) |
 | Cursor | The I-beam (native); the arrow while disabled | — |
@@ -305,9 +305,9 @@ test keeps it current. Values are those of `nsh/base`'s default theme.
 | `input-padding-x-md` | length | `spacing × 3` | 12 |
 | `input-padding-x-lg` | length | `spacing × 3` | 12 |
 | `input-font-size-xs` | length | `pointer_touch(text-control-xs, 14)` | 12 (touch 14) |
-| `input-font-size-sm` | length | `pointer_touch(text-control-sm, 14)` | 13 (touch 14) |
+| `input-font-size-sm` | length | `pointer_touch(text-control-sm, 14)` | 14 |
 | `input-font-size-md` | length | `pointer_touch(text-control-md, 16)` | 14 (touch 16) |
-| `input-font-size-lg` | length | `pointer_touch(text-control-lg, 16)` | 14 (touch 16) |
+| `input-font-size-lg` | length | `pointer_touch(text-control-lg, 16)` | 16 |
 | `input-border-width` | length | `border-width` | 1 |
 | `input-border` | color | `input` |  |
 | `input-border-focus` | color | `ring` |  |

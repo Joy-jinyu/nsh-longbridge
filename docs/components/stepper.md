@@ -131,7 +131,7 @@ The connector has no part of its own: its color and width are tokens (`stepper-c
 ## Variants and sizes
 
 No variants and one size: the indicator is `stepper-indicator-size` (24), its number `text-control-xs` (12), its
-icon `icon-size-sm` (14); the label `text-control-md` (14), medium; the description `text-control-sm` (13). A
+icon `icon-size-sm` (14); the label `text-control-md` (14), medium; the description `text-control-sm` (14). A
 denser or larger stepper sets `stepper-indicator-size` and the type in a `ThemeScope`.
 
 ### Look
@@ -151,7 +151,7 @@ denser or larger stepper sets `stepper-indicator-size` and the type in a `ThemeS
 | Indicator | A circle `stepper-indicator-size` (24) across (`rounded-full`, a class, so `indicatorClass="rounded-md"` makes it a rounded square), its content centered, `font-weight-medium`, tabular figures |
 | Text | A column; padded at its top so the label's first line is centered on the indicator ((24 − 20) / 2 = 2) |
 | `label` | `text-control-md` (14) on its line height (20), `font-weight-medium`, `stepper-label-foreground` (`foreground`); not wrapped |
-| `description` | `text-control-sm` (13) on its line height (18), `stepper-description-foreground` (`muted-foreground`) |
+| `description` | `text-control-sm` (14) on its line height (20), `stepper-description-foreground` (`muted-foreground`) |
 | Connector | `stepper-connector-width` (2) thick, rounded. Horizontal: it grows between the text and the next indicator, `stepper-gap` from each, at the indicator's middle height. Vertical: under the indicator's center, from `stepper-gap` / 2 below it to `stepper-gap` / 2 above the next indicator |
 
 ## States

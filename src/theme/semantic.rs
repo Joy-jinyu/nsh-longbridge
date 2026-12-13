@@ -124,12 +124,12 @@ tokens! {
 
     /// Extra small controls' text: `text-control` − 2.
     TEXT_CONTROL_XS: Length = "text-control-xs" => |t| t.length(TEXT_CONTROL) - 2.0,
-    /// Small controls' text: `text-control` − 1.
-    TEXT_CONTROL_SM: Length = "text-control-sm" => |t| t.length(TEXT_CONTROL) - 1.0,
+    /// Small controls' text: `text-control`.
+    TEXT_CONTROL_SM: Length = "text-control-sm" => |t| t.length(TEXT_CONTROL),
     /// Medium controls' text: `text-control`.
     TEXT_CONTROL_MD: Length = "text-control-md" => |t| t.length(TEXT_CONTROL),
-    /// Large controls' text: `text-control`.
-    TEXT_CONTROL_LG: Length = "text-control-lg" => |t| t.length(TEXT_CONTROL),
+    /// Large controls' text: `text-control` + 2.
+    TEXT_CONTROL_LG: Length = "text-control-lg" => |t| t.length(TEXT_CONTROL) + 2.0,
     /// Extra small controls' icons: `text-control` − 2 (12).
     ICON_SIZE_XS: Length = "icon-size-xs" => |t| t.length(TEXT_CONTROL) - 2.0,
     /// Small controls' icons: `text-control` (14).

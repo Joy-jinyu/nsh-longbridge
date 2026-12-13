@@ -124,9 +124,9 @@ No variants. All four sizes, set on the group:
 | size | Circle (pointer) | Circle (touch) | Dot | Label font size |
 |---|---|---|---|---|
 | `xs` | 12 | 16 | 6 (touch 8) | `text-control-xs` 12 |
-| `sm` | 14 | 18 | 6 (touch 8) | `text-control-sm` 13 |
+| `sm` | 14 | 18 | 6 (touch 8) | `text-control-sm` 14 |
 | `md` | 16 | 20 | 8, `size-2` (touch 10) | `text-control-md` 14 |
-| `lg` | 18 | 24 | 8 (touch 12) | `text-control-lg` 14 |
+| `lg` | 18 | 24 | 8 (touch 12) | `text-control-lg` 16 |
 
 The circle's side is half the control height of the size (`control-height-<size>` with a pointer,
 `control-height-touch-<size>` on touch): the side of a `Checkbox`'s box and a `Switch`'s thumb of the same size, so

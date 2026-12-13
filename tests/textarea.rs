@@ -144,15 +144,15 @@ fn three_lines(desktop: bool, size: &str) -> f32 {
 
 #[test]
 fn sizes_change_the_text_not_the_least_height() {
-    // 8 above and below, a 1-point edge; lines of 16 / 18 / 20 with a
-    // pointer, 20 / 20 / 24 on touch screens (12 / 13 / 14 and 14 / 16
-    // points of text).
+    // 8 above and below, a 1-point edge; lines of 16 / 20 / 24 with a
+    // pointer, 20 / 24 on touch screens (12 / 14 / 16 and 14 / 16 points
+    // of text).
     let frame: f32 = 18.0;
     for (size, pointer_line, touch_line) in [
         ("xs", 16.0_f32, 20.0),
-        ("sm", 18.0, 20.0),
+        ("sm", 20.0, 20.0),
         ("md", 20.0, 24.0),
-        ("lg", 20.0, 24.0),
+        ("lg", 24.0, 24.0),
     ] {
         let pointer = (3.0 * pointer_line + frame).max(64.0);
         assert_eq!(three_lines(true, size), pointer, "{size}");

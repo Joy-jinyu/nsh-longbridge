@@ -149,9 +149,9 @@ No variants. `size` sets the rows:
 | Size | Row | Text | Chevron, icons | Level |
 |---|---|---|---|---|
 | `xs` | `tree-item-height-xs` (24; touch 44) | `text-control-xs` (12) | `icon-size-xs` (12) | 16 |
-| `sm` | `tree-item-height-sm` (28; touch 44) | `text-control-sm` (13) | `icon-size-sm` (14) | 18 |
+| `sm` | `tree-item-height-sm` (28; touch 44) | `text-control-sm` (14) | `icon-size-sm` (14) | 18 |
 | `md` | `tree-item-height-md` (32; touch 44) | `text-control-md` (14) | `icon-size-md` (16) | 20 |
-| `lg` | `tree-item-height-lg` (36; touch 48) | `text-control-lg` (14) | `icon-size-lg` (16) | 20 |
+| `lg` | `tree-item-height-lg` (36; touch 48) | `text-control-lg` (16) | `icon-size-lg` (16) | 20 |
 
 A level is the chevron's width and `tree-item-gap` (4): a child's chevron sits under its parent's label. A file
 explorer or a dense sidebar takes `sm` or `xs`.

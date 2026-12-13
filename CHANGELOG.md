@@ -5,6 +5,24 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 
 ## Unreleased
 
+### Small and large controls' text is 14 and 16
+
+The controls' four text sizes now follow the steps most desktop and web design systems give their controls, 12 / 14 /
+14 / 16: `text-control-xs/sm/md/lg` = `text-control` − 2 / ± 0 / ± 0 / + 2. They were − 2 / − 1 / ± 0 / ± 0 (12 / 13 /
+14 / 14), so a large control's text was no larger than a medium one's. No token is added, renamed or removed; their
+defaults change, and with them the look (docs/api-design.md, V4):
+
+- `size="sm"`: text 13 → 14, on a line of 20 (was 18). The extra small and medium sizes keep 12 and 14.
+- `size="lg"`: text 14 → 16, on a line of 24 (was 20).
+- Every control that takes the size's text changes with it: buttons and a `ButtonGroup`'s text, toggles, tabs,
+  pagination, fields (`Input`, `Textarea`, `Select`, `Combobox`, `NumberInput`, `TimeField`, `DatePicker`,
+  `InputGroup`), menu and command rows, table rows, a `SelectionBar`, calendar days, tree rows, and the labels of
+  checkboxes, radios and switches. On touch screens, fields and menu rows keep their own 14 / 16, so only their
+  pointer sizes change. A `Stepper`'s description (`text-control-sm`) is 14, as its label, and a `DatePicker`'s presets
+  (the small size's text) are 14.
+- Heights and icons do not change. To keep the previous text, a theme sets
+  `"text-control-sm": "calc(var(--text-control) - 1px)"` and `"text-control-lg": "calc(var(--text-control))"`.
+
 ### Text tiers have line heights; new tiers `text-xl` to `text-3xl`, `text-2xs`, `text-body` and `text-article`
 
 Each text tier has its line height as a token, named as Tailwind 4 names it: `text-xs--line-height` to
