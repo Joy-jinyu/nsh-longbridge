@@ -5,6 +5,16 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 
 ## Unreleased
 
+### Text tiers have line heights; new tiers `text-xl` to `text-3xl`, `text-2xs`, `text-body` and `text-article`
+
+Each text tier has its line height as a token, named as Tailwind 4 names it: `text-xs--line-height` to
+`text-lg--line-height`, Tailwind's (16, 20, 24, 28), derived from the tier's size. New tiers: Tailwind's `text-xl`
+(20 / 28), `text-2xl` (24 / 32) and `text-3xl` (30 / 36); `text-2xs` (10 / 14), below Tailwind's scale; and two roles,
+`text-body` (body text: `text-sm` and its line height by default) and `text-article` (the body of a long read:
+`text-base`, line height 28). Rust: `theme::semantic::TEXT_2XS`, `TEXT_XL`, `TEXT_2XL`, `TEXT_3XL`, `TEXT_BODY`,
+`TEXT_ARTICLE` and a `*_LINE_HEIGHT` for each tier. Additive; the components look the same
+([docs/tokens.md](docs/tokens.md), "Text tiers").
+
 ### NSH 0.9
 
 The library requires NSH 0.9 (`nsh-core = "0.9"`, `nsh-base = "0.9"`). Install it in an app built with a 0.9 CLI; an app

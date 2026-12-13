@@ -20,7 +20,8 @@ its label growing with `size`) are functions in `foundation`, and those function
 
 ## Three tiers
 
-Names follow Tailwind 4's variables: kebab-case, without `--`.
+Names follow Tailwind 4's variables: kebab-case, without the leading `--`; a text tier's line height adds
+Tailwind 4's `--line-height` (`text-sm--line-height`).
 
 ### 1. Seeds: a few knobs that move everything
 
@@ -48,10 +49,41 @@ Names follow Tailwind 4's variables: kebab-case, without `--`.
   `control-height-touch-xs/sm/md/lg` = control-height-touch − 8 / − 4 / ± 0 / + 8 (32 / 36 / 40 / 48).
   `touch-target` (44) is the smallest target on a touch screen: a smaller control gets a hit slop, not a larger look.
 - **Type**: controls use `text-control-xs/sm/md/lg` = text-control − 2 / − 1 / ± 0 / ± 0 (12 / 13 / 14 / 14,
-  by the control's `size`). Body text and headings keep Tailwind's names and values (`text-xs` 12, `text-sm` 14,
-  `text-base` 16, `text-lg` 18), so they agree with NSH's Tailwind classes. `font-weight-medium` 500,
-  `font-weight-semibold` 600. Line heights are no tokens: `foundation`'s `line_height(size)` pairs them as Tailwind does
-  (12→16, 13→18, 14→20, 16→24, 18→28).
+  by the control's `size`). `font-weight-medium` 500, `font-weight-semibold` 600. Other text takes a tier ("Text
+  tiers" below).
+- **Text tiers**: Tailwind's names and sizes, so they agree with NSH's Tailwind classes, one tier below them, and two
+  roles. Each has its line height, named as Tailwind 4 names it (`<tier>--line-height`):
+
+  | Tier | Size | Line height (`<tier>--line-height`) | For |
+  |---|---|---|---|
+  | `text-2xs` | 10 | size × 7/5 (14) | Badges' counts, tiny figures |
+  | `text-xs` | 12 | size × 4/3 (16) | Captions, timestamps, hints |
+  | `text-sm` | 14 | size × 10/7 (20) | |
+  | `text-base` | 16 | size × 3/2 (24) | Small titles (with a weight) |
+  | `text-lg` | 18 | size × 14/9 (28) | |
+  | `text-xl` | 20 | size × 7/5 (28) | |
+  | `text-2xl` | 24 | size × 4/3 (32) | Content titles |
+  | `text-3xl` | 30 | size × 6/5 (36) | |
+  | `text-body` | `text-sm` (14) | `text-sm--line-height` (20) | Body text |
+  | `text-article` | `text-base` (16) | size × 7/4 (28) | The body of a long read: an article, a post |
+
+  - The sizes have no seed: a design system whose scale differs sets each tier it changes. `text-2xs` is the one tier
+    below Tailwind's scale.
+  - A line height is the tier's size times Tailwind 4's ratio for it, so a tier whose size alone changes keeps
+    Tailwind's proportion; a design system that pairs them otherwise sets the line height too. Line heights are
+    lengths (`"text-sm--line-height": "22px"`), not Tailwind's unitless multiples.
+  - `text-body` and `text-article` name a role, not a size: design systems put body text and long reads on different
+    tiers (body text 14 in one, 16 in another; a long read's size off the scale), so content writes the role and a
+    theme points it at a size. Body text follows `text-sm`, its line height included; a long read is `text-base`
+    with a reading line height, 1.75 times its size as Tailwind Typography's `prose`.
+  - This library's components pair their text's line height with its size through `foundation`'s
+    `line_height(size)`, as Tailwind does (12→16, 13→18, 14→20, 16→24, 18→28); the tiers' line-height tokens are
+    for an app's own text.
+  - In NSH a class does not read the line-height tokens: `text-sm` takes its size from `text-sm` (with an NSH that
+    has [longbridge/nsh#5823](https://github.com/longbridge/nsh/pull/5823); before it, Tailwind's 14) and keeps the
+    step's own line height, a multiple of the size. NSH keeps a number token without its unit, so it cannot tell
+    `20px` from a multiple of 20. An app's text that should follow the theme's line height names the token:
+    `text-sm leading-(--text-sm--line-height)`, or `token("text-sm--line-height")` in TSX.
 - **Icons**: an icon in a control is paired with its type, `icon-size-xs/sm/md/lg` = text-control − 2 / ± 0 / + 2 /
   + 2 (12 / 14 / 16 / 16, by the control's `size`, buttons included). An icon without a size takes its control's; its
   color is its text's.

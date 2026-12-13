@@ -476,10 +476,15 @@ fn names_are_unique_and_kebab_case() {
     let mut seen = std::collections::HashSet::new();
     for d in &decls {
         assert!(seen.insert(d.name), "`{}` declared twice", d.name);
+        // A text tier's line height is Tailwind 4's `--text-*--line-height`.
+        let name = match d.name.strip_suffix("--line-height") {
+            Some(tier) if tier.starts_with("text-") => tier,
+            _ => d.name,
+        };
         assert!(
-            d.name
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'),
+            name.split('-').all(|w| !w.is_empty()
+                && w.bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())),
             "`{}` is not kebab-case",
             d.name
         );

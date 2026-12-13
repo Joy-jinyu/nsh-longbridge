@@ -255,8 +255,9 @@ Sources cited below: NSH's [`docs/dev/api-naming.md`](https://github.com/longbri
 
 - **K1. Names** are kebab-case, `<component>[-<variant>][-<part>]-<property>[-<state>]` as [tokens.md](tokens.md) sets
   them, starting with the component's name, its module's or its family's (`input-*`, `popover-*`, `menu-*`,
-  `scrollbar-*`), each with a doc comment. *(tokens.md "Component tokens"; test `tokens_are_named_for_their_component`,
-  `tokens`)*
+  `scrollbar-*`), each with a doc comment. A text tier's line height is the one name with a double hyphen, Tailwind
+  4's `<tier>--line-height` (`text-sm--line-height`). *(tokens.md "Component tokens", "Text tiers"; test
+  `tokens_are_named_for_their_component`, `tokens`)*
 - **K2. A token's name is public API**: apps write it in theme files and `ThemeScope`s. Renaming or removing one
   is breaking (V1); its default is the look (V4). *(review)*
 

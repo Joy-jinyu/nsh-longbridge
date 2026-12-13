@@ -140,14 +140,48 @@ tokens! {
     /// every size but `xs`).
     ICON_SIZE_LG: Length = "icon-size-lg" => |t| t.length(TEXT_CONTROL) + 2.0,
 
+    /// The smallest text, below Tailwind's scale: badges' counts, tiny
+    /// figures.
+    TEXT_2XS: Length = "text-2xs" => |t| t.px(10.0),
+    /// `text-2xs`'s line height: its size × 7/5 (14).
+    TEXT_2XS_LINE_HEIGHT: Length = "text-2xs--line-height" => |t| t.length(TEXT_2XS) * 7.0 / 5.0,
     /// Tailwind's `text-xs`.
     TEXT_XS: Length = "text-xs" => |t| t.px(12.0),
+    /// `text-xs`'s line height, Tailwind's: its size × 4/3 (16).
+    TEXT_XS_LINE_HEIGHT: Length = "text-xs--line-height" => |t| t.length(TEXT_XS) * 4.0 / 3.0,
     /// Tailwind's `text-sm`.
     TEXT_SM: Length = "text-sm" => |t| t.px(14.0),
+    /// `text-sm`'s line height, Tailwind's: its size × 10/7 (20).
+    TEXT_SM_LINE_HEIGHT: Length = "text-sm--line-height" => |t| t.length(TEXT_SM) * 10.0 / 7.0,
     /// Tailwind's `text-base`.
     TEXT_BASE: Length = "text-base" => |t| t.px(16.0),
+    /// `text-base`'s line height, Tailwind's: its size × 3/2 (24).
+    TEXT_BASE_LINE_HEIGHT: Length = "text-base--line-height" => |t| t.length(TEXT_BASE) * 3.0 / 2.0,
     /// Tailwind's `text-lg`.
     TEXT_LG: Length = "text-lg" => |t| t.px(18.0),
+    /// `text-lg`'s line height, Tailwind's: its size × 14/9 (28).
+    TEXT_LG_LINE_HEIGHT: Length = "text-lg--line-height" => |t| t.length(TEXT_LG) * 14.0 / 9.0,
+    /// Tailwind's `text-xl`.
+    TEXT_XL: Length = "text-xl" => |t| t.px(20.0),
+    /// `text-xl`'s line height, Tailwind's: its size × 7/5 (28).
+    TEXT_XL_LINE_HEIGHT: Length = "text-xl--line-height" => |t| t.length(TEXT_XL) * 7.0 / 5.0,
+    /// Tailwind's `text-2xl`.
+    TEXT_2XL: Length = "text-2xl" => |t| t.px(24.0),
+    /// `text-2xl`'s line height, Tailwind's: its size × 4/3 (32).
+    TEXT_2XL_LINE_HEIGHT: Length = "text-2xl--line-height" => |t| t.length(TEXT_2XL) * 4.0 / 3.0,
+    /// Tailwind's `text-3xl`.
+    TEXT_3XL: Length = "text-3xl" => |t| t.px(30.0),
+    /// `text-3xl`'s line height, Tailwind's: its size × 6/5 (36).
+    TEXT_3XL_LINE_HEIGHT: Length = "text-3xl--line-height" => |t| t.length(TEXT_3XL) * 6.0 / 5.0,
+    /// Body text: `text-sm` (14).
+    TEXT_BODY: Length = "text-body" => |t| t.length(TEXT_SM),
+    /// Body text's line height: `text-sm`'s (20).
+    TEXT_BODY_LINE_HEIGHT: Length = "text-body--line-height" => |t| t.length(TEXT_SM_LINE_HEIGHT),
+    /// The body of a long read (an article, a post): `text-base` (16).
+    TEXT_ARTICLE: Length = "text-article" => |t| t.length(TEXT_BASE),
+    /// A long read's line height: its size × 7/4 (28), as Tailwind
+    /// Typography's `prose`.
+    TEXT_ARTICLE_LINE_HEIGHT: Length = "text-article--line-height" => |t| t.length(TEXT_ARTICLE) * 7.0 / 4.0,
     /// Medium weight: controls' labels.
     FONT_WEIGHT_MEDIUM: Number = "font-weight-medium" => |t| t.value(500.0),
     /// Semibold weight: titles.

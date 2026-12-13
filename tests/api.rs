@@ -617,7 +617,13 @@ fn tokens_are_named_for_their_component() {
         .collect();
     let mut wrong = Vec::new();
     for t in nsh_longbridge::theme::registry() {
-        let kebab = t.name.split('-').all(|w| {
+        // A text tier's line height is Tailwind 4's `--text-*--line-height`:
+        // the tier's name, `--line-height`.
+        let name = match t.name.strip_suffix("--line-height") {
+            Some(tier) if tier.starts_with("text-") && tiers.contains(&tier) => tier,
+            _ => t.name,
+        };
+        let kebab = name.split('-').all(|w| {
             !w.is_empty()
                 && w.chars()
                     .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
