@@ -278,7 +278,9 @@ function watchKnobs() {
 // ---------------------------------------------------------------- small things
 
 function watchCopy() {
-  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => {
+    const label = b.getAttribute('aria-label')!;
+    let timer: number | undefined;
     b.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(b.dataset.copy!);
@@ -287,12 +289,13 @@ function watchCopy() {
       }
       b.classList.add('is-done');
       b.setAttribute('aria-label', 'Copied');
-      setTimeout(() => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
         b.classList.remove('is-done');
-        b.setAttribute('aria-label', 'Copy the command');
+        b.setAttribute('aria-label', label);
       }, 1600);
-    }),
-  );
+    });
+  });
 }
 
 /** Sections rise in as they come into view (none with less motion: they are shown as they are). */

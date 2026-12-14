@@ -1,10 +1,10 @@
 // The Agent skill page: what the library's skill gives a coding agent, a few
 // things to ask for once it is in, the command that installs it (one per
-// package manager), where its files land, what it covers and where to read
-// more. Everything is the site's chrome; the tabs and the copy button are the
-// library's.
+// package manager), where its files land, what it covers, the MCP server
+// (one setup per client, and its tools) and where to read more. Everything is
+// the site's chrome; the tabs and the copy button are the library's.
 
-import { Clipboard, openUrl, Scroll, signal, Text, View, type JSX } from "nsh";
+import { cleanup, Clipboard, openUrl, Scroll, signal, Text, View, type JSX } from "nsh";
 import { Button, Tabs, TabsList, TabsTrigger } from "nsh-longbridge";
 import { ArrowRight, ArrowUpRight } from "nsh-icon-lucide";
 import { componentPages } from "../catalog";
@@ -12,18 +12,58 @@ import { navigate } from "../router";
 import { Code } from "../ui/code";
 import { Glyph } from "../ui/icons";
 import { Page, Section } from "../ui/layout";
-import { columnWidth, contentWidth, narrow } from "../ui/screen";
+import { columnWidth, contentWidth, narrow, tiny } from "../ui/screen";
 import { REPOSITORY, site } from "../ui/site";
 import { cardStyle, focusRing, ink } from "../ui/site-ui";
 
 const SKILL_SOURCE = `${REPOSITORY}/tree/main/skills/nsh-longbridge`;
 const SKILLS_SITE = "https://skills.sh";
 
+interface Setup {
+  id: string;
+  text: string;
+  json?: boolean;
+  hint?: string;
+}
+
 /** The install command for each package manager. */
-const managers = [
-  { id: "npx", command: "npx skills add longbridge/nsh-longbridge" },
-  { id: "pnpm", command: "pnpm dlx skills add longbridge/nsh-longbridge" },
-  { id: "bun", command: "bunx skills add longbridge/nsh-longbridge" },
+const managers: Setup[] = [
+  { id: "npx", text: "npx skills add longbridge/nsh-longbridge" },
+  { id: "pnpm", text: "pnpm dlx skills add longbridge/nsh-longbridge" },
+  { id: "bun", text: "bunx skills add longbridge/nsh-longbridge" },
+];
+
+const mcpArgs = ["-y", "github:longbridge/nsh-longbridge"];
+const server = `npx ${mcpArgs.join(" ")}`;
+
+const clients: Setup[] = [
+  {
+    id: "Claude Code",
+    text: `claude mcp add nsh-longbridge -- ${server}`,
+    hint: "Run this in your app's folder. Claude Code adds the server for you in this project only. Choose JSON to share it with your team.",
+  },
+  {
+    id: "Codex",
+    text: `codex mcp add nsh-longbridge -- ${server}`,
+    hint: "Codex adds the server to your user configuration (~/.codex/config.toml) for all projects.",
+  },
+  {
+    id: "JSON",
+    text: JSON.stringify({ mcpServers: { "nsh-longbridge": { command: "npx", args: mcpArgs } } }, null, 2),
+    json: true,
+    hint: "Use .mcp.json in the project root for Claude Code or .cursor/mcp.json for Cursor. If the file exists, merge the entry into mcpServers.",
+  },
+];
+
+const tools = [
+  { name: "list_components", does: "Lists the components, their parts and what each is for." },
+  { name: "search_components", does: "Finds components by name or task and suggests alternatives." },
+  { name: "get_component", does: "Returns props, events, parts and examples. Set full to true for the complete spec." },
+  { name: "get_tokens", does: "Shows a component's tokens, a preset theme or the theming guide." },
+  { name: "get_rules", does: "Returns the skill's rules for building and testing screens." },
+  { name: "check_usage", does: "Checks TSX, Rust or theme JSON against the specs. Reports unknown names by line, suggests fixes and flags what it could not check." },
+  { name: "add_to_project", does: "Previews dependency edits to nsh.json or Cargo.toml. Set apply to true to write them." },
+  { name: "create_theme", does: "Checks token names and value types and returns theme JSON for your app." },
 ];
 
 /** Things to ask for, and the components the skill steers each to. */
@@ -126,49 +166,77 @@ function Prompts() {
   );
 }
 
-const manager = signal("npx");
-const copied = signal(false);
-const command = () => managers.find((m) => m.id === manager())!.command;
+/** Each tab owns its scroll view so a new command starts at its first character. */
+function SetupCard(props: { options: Setup[]; label: string; copyLabel: string }) {
+  const selected = signal(props.options[0]);
+  const copied = signal(false);
+  let timer: number | undefined;
+  cleanup(() => clearTimeout(timer));
 
-async function copyCommand() {
-  await Clipboard.writeText(command());
-  copied.set(true);
-  setTimeout(() => copied.set(false), 1600);
-}
+  const copy = async () => {
+    const option = selected();
+    const result = await Clipboard.writeText(option.text);
+    if (selected() !== option) return;
+    clearTimeout(timer);
+    copied.set(result !== "failed");
+    timer = setTimeout(() => copied.set(false), 1600);
+  };
 
-function Install() {
-  const s = () => site();
-  const size = () => (narrow() ? 12 : 13);
   return (
-    <View class="gap-5">
+    <View class="gap-3">
       <View class="overflow-hidden" style={cardStyle()}>
-        <View class="h-[49px] flex-row items-center justify-between gap-3 pl-3 pr-2" style={{ borderBottomWidth: 1, borderColor: s().line }}>
-          <Tabs value={manager()} onChange={(e) => manager.set(e.value)}>
-            <TabsList size="xs" accessibilityLabel="Package manager">
-              {managers.map((m) => (
-                <TabsTrigger value={m.id}>
-                  <Text>{m.id}</Text>
+        <View class="h-[49px] flex-row items-center justify-between gap-2 pl-3 pr-2" style={{ borderBottomWidth: 1, borderColor: site().line }}>
+          <Tabs
+            value={selected().id}
+            onChange={(e) => {
+              selected.set(props.options.find((option) => option.id === e.value)!);
+              copied.set(false);
+            }}
+          >
+            <TabsList size="xs" accessibilityLabel={props.label}>
+              {props.options.map((option) => (
+                <TabsTrigger value={option.id}>
+                  <Text>{option.id}</Text>
                 </TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
-          <Button size="xs" variant="outline" icon={copied() ? "check" : "copy"} accessibilityLabel="Copy the command" onPress={copyCommand}>
+          <Button
+            size="xs"
+            variant="outline"
+            iconOnly={tiny()}
+            icon={copied() ? "check" : "copy"}
+            accessibilityLabel={copied() ? "Copied" : props.copyLabel}
+            onPress={copy}
+          >
             <Text>{copied() ? "Copied" : "Copy"}</Text>
           </Button>
         </View>
-        {/* Sideways on a phone, where the longest command is wider than the card. */}
-        <Scroll horizontal style={{ backgroundColor: s().code.bg }} contentClass={`flex-row items-center gap-3 py-4 ${narrow() ? "px-4" : "px-5"}`}>
-          <Text class="font-mono" style={{ color: s().citrus, fontSize: size(), lineHeight: 21 }}>
-            $
-          </Text>
-          {/* `Code` reads its text once: one per manager, the chosen one shown. */}
-          {managers.map((m) => (
-            <If when={manager() === m.id}>
-              <Code text={m.command} size={size()} numbers={false} />
-            </If>
-          ))}
-        </Scroll>
+        {props.options.map((option) => (
+          <If when={selected().id === option.id}>
+            <Scroll horizontal style={{ backgroundColor: site().code.bg }} contentClass={`flex-row items-start gap-3 py-4 ${narrow() ? "px-4" : "px-5"}`}>
+              <If when={!option.json}>
+                <Text class="font-mono" style={{ color: site().citrus, fontSize: narrow() ? 12 : 13, lineHeight: 21 }}>
+                  $
+                </Text>
+              </If>
+              <Code text={option.text} size={narrow() ? 12 : 13} numbers={false} />
+            </Scroll>
+          </If>
+        ))}
       </View>
+      <If when={selected().hint}>
+        <Text style={{ color: site().muted, fontSize: 14.5, lineHeight: 23 }}>{selected().hint!}</Text>
+      </If>
+    </View>
+  );
+}
+
+function Install() {
+  const s = () => site();
+  return (
+    <View class="gap-5">
+      <SetupCard options={managers} label="Package manager" copyLabel="Copy the command" />
       <View class="gap-2">
         <Text style={{ color: s().muted, fontSize: 14.5, lineHeight: 23 }}>
           Add <Mono>-g</Mono> to install it for every project on your machine instead of this one.
@@ -185,6 +253,26 @@ function Install() {
             More on skills.sh
           </Text>
         </Text>
+      </View>
+    </View>
+  );
+}
+
+function Mcp() {
+  return (
+    <View class="gap-5">
+      <SetupCard options={clients} label="MCP setup" copyLabel="Copy the MCP setup" />
+      <Text style={{ color: site().muted, fontSize: 14.5, lineHeight: 23 }}>
+        To use the docs for your app's version, append <Mono>#&lt;commit&gt;</Mono> to <Mono>github:longbridge/nsh-longbridge</Mono>.
+        Replace <Mono>&lt;commit&gt;</Mono> with the library revision in <Mono>nsh.lock</Mono> or <Mono>Cargo.lock</Mono>.
+      </Text>
+      <View class="gap-3">
+        {tools.map((tool) => (
+          <View class="gap-1">
+            <Mono>{tool.name}</Mono>
+            <Text style={{ color: site().muted, fontSize: 14.5, lineHeight: 23 }}>{tool.does}</Text>
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -299,6 +387,9 @@ export function SkillPage() {
       </Section>
       <Section title="What it covers" description="What the skill tells an agent, in short.">
         <Covers />
+      </Section>
+      <Section title="MCP server" description="Give your agent the component references and tools to check code, add the library and create themes. Choose one setup. You need Node.js 18 or later with npx. No clone required.">
+        <Mcp />
       </Section>
       <Section title="Learn more">
         <View class="flex-row flex-wrap gap-4">

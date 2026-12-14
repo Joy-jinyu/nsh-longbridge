@@ -2,8 +2,8 @@
 // The home page: a sentence, one button and the install command over the
 // stage, where the gallery's hero demo plays (an iframe of the gallery's web
 // build over its poster); then three short sections, each one demo, a line on
-// the agent skill with its install command, and the footer. Everything but the demos is HTML and CSS: it paints at once and
-// reads without JavaScript.
+// the agent skill and MCP server, and the footer. The HTML and CSS outside
+// the demos paint at once and read without JavaScript.
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
 import DemoFrame from '../components/DemoFrame.astro';
@@ -11,7 +11,7 @@ import Posters from '../components/Posters.astro';
 import { codeHtml } from '../lib/code';
 import { components, kinds } from '../lib/components';
 import { github, icon } from '../lib/icons';
-import { BASE, INSTALL, NSH_SITE, REPOSITORY, SKILL_INSTALL, href } from '../lib/site';
+import { BASE, INSTALL, MCP_INSTALL, NSH_SITE, REPOSITORY, SKILL_INSTALL, href } from '../lib/site';
 import { INVITE_FILE, INVITE_SOURCE } from '../../../gallery/ui/sample-source';
 
 const knobs = [
@@ -107,18 +107,23 @@ const start = Object.fromEntries(knobs.map((k) => [k.name, k.start]));
       <div class="column">
         <div class="heading">
           <h2>Your agent knows it too.</h2>
-          <p>Coding agents get the library's skill: which component to use, how to compose, theme and test them.</p>
+          <p>The skill helps your agent choose, compose and test components. The MCP server lets it look up props and check code against the specs.</p>
         </div>
         <div class="skill">
-          <div class="install">
-            <span class="install__prompt">$</span>
-            <code class="install__text">{SKILL_INSTALL}</code>
-            <button class="install__copy" data-copy={SKILL_INSTALL} aria-label="Copy the command">
-              <span class="when-idle"><Fragment set:html={icon('copy', 14)} /></span>
-              <span class="when-done"><Fragment set:html={icon('check', 14)} /></span>
-            </button>
-          </div>
-          <a class="skill__link" href={href('skill')}>How it works<Fragment set:html={icon('arrowRight', 14)} /></a>
+          {[
+            { label: 'Skill', command: SKILL_INSTALL, copy: 'Copy the skill install command' },
+            { label: 'MCP', command: MCP_INSTALL, copy: 'Copy the Claude Code MCP command' },
+          ].map(({ label, command, copy }) => (
+            <div class="install">
+              <span class="install__label">{label}</span>
+              <code class="install__text">{command.split(' ').map((arg, i) => <Fragment>{i ? ' ' : ''}<span>{arg}</span></Fragment>)}</code>
+              <button class="install__copy" data-copy={command} aria-label={copy}>
+                <span class="when-idle"><Fragment set:html={icon('copy', 14)} /></span>
+                <span class="when-done"><Fragment set:html={icon('check', 14)} /></span>
+              </button>
+            </div>
+          ))}
+          <a class="skill__link" href={href('skill')}>Skill and MCP setup<Fragment set:html={icon('arrowRight', 14)} /></a>
         </div>
       </div>
     </section>
