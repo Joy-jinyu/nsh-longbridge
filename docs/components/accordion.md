@@ -157,7 +157,7 @@ One look, no `variant` or `size`: a card around each item, or a denser list, is 
 | State | Look |
 |---|---|
 | Open | The chevron turned up (over `accordion-duration`), the content shown, its height growing (a spring of that response) |
-| Hover (trigger) | The title's words underlined (pointer only): the `label` parts, a `group-hover:` class on them, not the elements beside them (a badge) |
+| Hover (trigger) | The title's words underlined (pointer only): the `label` parts, a `group-hover:` class on them, not the elements beside them (a badge); none while `accordion-trigger-hover-underline` is 0 |
 | Focus-visible (trigger) | A ring of `accordion-trigger-ring`, `ring-width` wide, outside the row; on a touch screen none (the row has no edge) |
 | Disabled | The trigger at `opacity-disabled`, no underline, no presses, the arrow cursor kept |
 
@@ -198,10 +198,15 @@ Values are those of `nsh/base`'s default theme.
 | `accordion-panel-padding-bottom` | length | `spacing × 4` | 16 |
 | `accordion-duration` | number | `duration × 4 / 3` | 200 |
 | `accordion-animate` | number | `1` | 1 |
+| `accordion-trigger-hover-underline` | number | `1` | 1 |
 <!-- /tokens -->
 
 - `accordion-duration` is the chevron's turn and the spring's response (a critically damped spring settles in about
   that time); `accordion-animate: 0` turns both off. Neither moves with reduced motion.
+- `accordion-trigger-hover-underline` is a host's convention ([tokens.md](../tokens.md), "Host conventions"): the
+  title underlines under the pointer as shadcn/ui's does (1, the default), and a host whose own disclosures do not
+  underline sets 0. The trigger's hover then shows nothing but the cursor; its focus ring and the chevron are
+  unchanged.
 - Other tokens it reads: `border-width`, `spacing` (the gap), `icon-size-md`, `font-weight-medium`, `ring-width`,
   `opacity-disabled`, `foreground` (its text).
 

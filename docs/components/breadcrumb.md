@@ -30,7 +30,7 @@ behavior and has no look; the rest is views and texts of this library.
 | Presses | A press, a click, Return or Space activate it; `onOpen({ href })` reports where it goes, then `onPress` |
 | Opening | `href` with a scheme (`https:`, `mailto:`) opens outside the app (the default `openWith="system"`); a path of the app's (`/settings/profile`) is only reported, the app routing in `onOpen` |
 | Focus | A stop of the keyboard focus, the ring drawn by this library |
-| Pointer | The pointing hand over a link (a link's, as the desktops have it); while the pointer rests on it a hint shows `href` |
+| Pointer | The pointing hand over a link (a link's, as the desktops have it; the arrow while `link-cursor` is 0, [tokens.md](../tokens.md), "Host conventions"); while the pointer rests on it a hint shows `href` |
 | Web | An `<a href>`: the browser's own link handling (open in a new tab, copy the address) |
 | Accessibility | The `link` role; `current` says it is the current page (ARIA's `aria-current="page"`) |
 
@@ -186,7 +186,7 @@ No variants and no `size`: a trail is secondary text above a page. A larger trai
 
 | State | Look | Behavior |
 |---|---|---|
-| Link at rest | The trail's muted color | Pressable, a focus stop; the pointing hand |
+| Link at rest | The trail's muted color | Pressable, a focus stop; the pointing hand (the arrow while `link-cursor` is 0: a `cursor-default` class over `nsh/base`'s hand) |
 | hover (pointer) | `breadcrumb-link-hover-foreground` | `nsh/base`'s hint with `href` after a rest |
 | active (pressed) | As hover; no sink (a link, not a button) | — |
 | focus-visible | A `ring-width` ring of `breadcrumb-link-ring` outside the link, corners `radius-sm` | Keyboard focus only; on touch screens an edge of `border-width` in `breadcrumb-link-border-focus` inside it, taking no room |
@@ -233,7 +233,7 @@ The trail's own tokens. Generated (`<!-- tokens:breadcrumb -->`).
 <!-- /tokens -->
 
 - Other tokens it reads: `icon-size-sm`, `icon-size-md`, `ring`, `ring-width`, `border-width`, `radius-sm`,
-  `touch-target`, `duration`.
+  `touch-target`, `duration`, `link-cursor`.
 
 ## Examples
 

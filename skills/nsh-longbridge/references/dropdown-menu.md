@@ -82,8 +82,8 @@ a need comes.
 |---|---|---|---|---|
 | `children` | `.child(..)` | text, elements | — | Its content, in order (see [A row's content](#a-rows-content)): an element before the label (an icon, a logo) at the row's start, the label (a string, in a `label` part), then what sits at its end (a `DropdownMenuShortcut`, a `Badge`) |
 | `variant` | `variant` | `"default"` \| `"destructive"` (`MenuItemVariant`) | `"default"` | `destructive`: red text and highlight, for deleting or leaving |
-| `icon` | `icon` | `IconName` | — | An icon before the label, in `menu-item-icon-foreground` (`destructive` in the destructive variant) |
-| `inset` | `inset` | `boolean` | `false` | The label starts where an icon's label would, lining up with the rows that have an icon (checkable ones too) |
+| `icon` | `icon` | `IconName` | — | An icon before the label, in `menu-item-icon-foreground` (`destructive` in the destructive variant); not drawn while `menu-item-icon-visible` is 0 (Decisions 18) |
+| `inset` | `inset` | `boolean` | `false` | The label starts where an icon's label would, lining up with the rows that have an icon (checkable ones too); at the row's start while `menu-item-icon-visible` is 0 |
 | `description` | `description` | `string` / `Prop<Option<SharedString>>` | — | A line under the label that says more about it (what a choice does): muted, smaller, one line cut with an ellipsis. The row grows to its two lines; screen readers read it with the label |
 | `disabled` | `disabled` | `boolean` | `false` | Not chosen, skipped by the keys, dimmed |
 | `closeOnSelect` | `close_on_select` | `boolean` | `true` | Choosing it closes the menu; `false` keeps it open |
@@ -145,8 +145,8 @@ unchecked and logs a warning in development builds.
 | Component | Props | Description |
 |---|---|---|
 | `DropdownMenuLabel` | `children`, `inset` | A heading (`header` for screen readers, named by its text), not an item: not focusable, passed over by the keys and typeahead |
-| `DropdownMenuSeparator` | — | `nsh/base`'s `MenuSeparator`, styled: shown with its level's items |
-| `DropdownMenuShortcut` | `children` | A text at the end of its item; its children may be `Kbd`s instead (see Examples) |
+| `DropdownMenuSeparator` | — | `nsh/base`'s `MenuSeparator`, styled: shown with its level's items; not laid out while `menu-group-separator-visible` is 0 (Decisions 18) |
+| `DropdownMenuShortcut` | `children` | A text at the end of its item; its children may be `Kbd`s instead (see Examples). Not laid out while `menu-shortcut-visible` is 0, the label then reaching the row's end (Decisions 18) |
 | `DropdownMenuGroup` | `children` | A view in a column, no look, no role |
 
 ### `DropdownMenuSub` and `DropdownMenuSubTrigger`
@@ -324,7 +324,7 @@ dropdown_menu()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `menu-padding`, `menu-min-width`, `menu-sub-offset`, `menu-item-height-xs`, `menu-item-height-sm`, `menu-item-height-md`, `menu-item-height-lg`, `menu-item-font-size-xs`, `menu-item-font-size-sm`, `menu-item-font-size-md`, `menu-item-font-size-lg`, `menu-item-padding-x`, `menu-item-gap`, `menu-item-end-gap`, `menu-item-radius`, `menu-item-focus`, `menu-item-focus-foreground`, `menu-item-icon-foreground`, `menu-item-destructive-foreground`, `menu-item-destructive-focus`, `menu-item-description-foreground`, `menu-item-description-focus-foreground`, `menu-item-description-font-size`, `menu-separator`, `menu-shortcut-foreground`, `menu-shortcut-font-size`, `menu-sheet-radius`, `menu-sheet-padding`, `menu-label-foreground`, `menu-label-font-size`, `menu-item-match-font-weight`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `menu-padding`, `menu-min-width`, `menu-sub-offset`, `menu-item-height-xs`, `menu-item-height-sm`, `menu-item-height-md`, `menu-item-height-lg`, `menu-item-font-size-xs`, `menu-item-font-size-sm`, `menu-item-font-size-md`, `menu-item-font-size-lg`, `menu-item-padding-x`, `menu-item-gap`, `menu-item-end-gap`, `menu-item-radius`, `menu-item-focus`, `menu-item-focus-foreground`, `menu-item-icon-foreground`, `menu-item-destructive-foreground`, `menu-item-destructive-focus`, `menu-item-description-foreground`, `menu-item-description-focus-foreground`, `menu-item-description-font-size`, `menu-separator`, `menu-shortcut-foreground`, `menu-shortcut-font-size`, `menu-sheet-radius`, `menu-sheet-padding`, `menu-label-foreground`, `menu-label-font-size`, `menu-item-match-font-weight`, `menu-item-icon-visible`, `menu-group-separator-visible`, `menu-shortcut-visible`.
 
 ## Full spec
 

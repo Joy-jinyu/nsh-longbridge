@@ -15,6 +15,7 @@ import {
   fontTokens,
   formatValue,
   foundationTokens,
+  hostTokens,
   isEdited,
   numberOf,
   resetAll,
@@ -252,6 +253,29 @@ function Foundation() {
   );
 }
 
+/** A host's conventions: each token's values as a segmented choice. */
+function HostConventions() {
+  return (
+    <View class="gap-2">
+      {hostTokens.map((token) => (
+        <View class="min-h-7 flex-row items-center gap-2">
+          <TokenName>{token.name}</TokenName>
+          <Tabs value={String(numberOf(token.name))} onChange={(e) => setToken("theme", token.name, e.value)}>
+            <TabsList size="xs" accessibilityLabel={token.name}>
+              {token.values.map((label, value) => (
+                <TabsTrigger value={String(value)}>
+                  <Text>{label}</Text>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <ResetGlyph names={[token.name]} label={token.name} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Light or dark: the appearance whose colors the panel edits (it also switches the page). */
 function AppearanceTabs() {
   return (
@@ -400,6 +424,12 @@ function PanelBody() {
       </PanelSection>
       <PanelSection title="Foundation" note="Motion, lines and focus, states, weights and touch sizes: what no seed moves.">
         <Foundation />
+      </PanelSection>
+      <PanelSection
+        title="Host conventions"
+        note="What a host turns on or off once for its apps: a desktop app, a web page, a phone app. The defaults are the library's look."
+      >
+        <HostConventions />
       </PanelSection>
       <PanelSection
         title="Colors"

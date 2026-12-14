@@ -2242,3 +2242,173 @@ fn tab_from_a_submenu_closes_every_level_and_the_focus_moves_past_the_trigger() 
         app.wait_for("text:/ trigger$/").unwrap();
     }
 }
+
+/// A menu whose rows lead with an icon, an element and an `inset` blank,
+/// in a scope that turns the leading parts and the group line off
+/// (`menu-item-icon-visible: 0`, `menu-group-separator-visible: 0`) while `web` holds; its
+/// last row flips `web` and keeps the menu open.
+#[component]
+fn HostMenu() -> impl IntoElement {
+    let web = signal(true);
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        theme_scope()
+            .tokens(move || {
+                let flag = if web.get() { "0" } else { "1" };
+                ScopeTokens::new()
+                    .set("menu-item-icon-visible", flag)
+                    .set("menu-group-separator-visible", flag)
+            })
+            .child(
+                dropdown_menu()
+                    .trigger(button().child("Open"))
+                    .child(dropdown_menu_label().inset(true).child("Heading"))
+                    .child(
+                        dropdown_menu_item()
+                            .test_id("icon-row")
+                            .icon(IconName::Settings)
+                            .child("Settings")
+                            .child(dropdown_menu_shortcut().child("⌘,")),
+                    )
+                    .child(
+                        dropdown_menu_item()
+                            .test_id("element-row")
+                            .child(icon().test_id("lead").name(IconName::Copy))
+                            .child("Copy"),
+                    )
+                    .child(
+                        dropdown_menu_item()
+                            .test_id("inset-row")
+                            .inset(true)
+                            .child("Inset"),
+                    )
+                    .child(dropdown_menu_separator())
+                    .child(
+                        dropdown_menu_checkbox_item()
+                            .test_id("check-row")
+                            .icon(IconName::Activity)
+                            .checked(true)
+                            .child("Checked"),
+                    )
+                    .child(
+                        dropdown_menu_item()
+                            .close_on_select(false)
+                            .on_select(move || web.update(|w| *w = !*w))
+                            .child("Flip"),
+                    ),
+            ),
+    )
+}
+
+/// `menu-item-icon-visible` 0 draws no leading part (an `icon`, an element before
+/// the label, an `inset` blank): every label starts at the row's start,
+/// a heading's too; what sits at the end (a shortcut, a check) stays.
+/// `menu-group-separator-visible` 0 draws no line and leaves no space. Both follow
+/// the tokens changed while the menu is open.
+#[test]
+fn leading_parts_and_the_group_line_follow_the_hosts_tokens() {
+    let mut app = start::<HostMenu>(true);
+    open(&mut app);
+    let start_of = |app: &Headless, row: &str, words: &str| {
+        let b = common::bounds(app, row);
+        let l = common::bounds(app, &format!("{row} >> text:{words}"));
+        (l.origin.x - b.origin.x).0
+    };
+    let gap = |app: &Headless| {
+        let above = common::bounds(app, "id:inset-row");
+        let below = common::bounds(app, "id:check-row");
+        (below.origin.y - (above.origin.y + above.size.height)).0
+    };
+    let rows = [
+        ("id:icon-row", "Settings"),
+        ("id:element-row", "Copy"),
+        ("id:inset-row", "Inset"),
+        ("id:check-row", "Checked"),
+    ];
+    for (row, words) in rows {
+        assert_eq!(start_of(&app, row, words), 8.0, "{row}: at the start");
+    }
+    let heading = common::bounds(&app, "text:Heading");
+    let label = common::bounds(&app, "id:icon-row >> text:Settings");
+    assert_eq!(heading.origin.x, label.origin.x, "the heading too");
+    assert!(app.shows("⌘,"), "the shortcut stays");
+    let check = indicator(&app, "id:check-row");
+    let check = common::bounds(&app, &format!("view:{check}"));
+    assert_eq!(
+        end(check),
+        end(common::bounds(&app, "id:check-row")) - 8.0,
+        "the check stays at the end"
+    );
+    assert_eq!(gap(&app), 0.0, "no line, no space");
+
+    app.press("role:menuitem[Flip]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    for (row, words) in rows {
+        assert_eq!(
+            start_of(&app, row, words),
+            28.0,
+            "{row}: after its leading part"
+        );
+    }
+    assert_eq!(gap(&app), 9.0, "the line and `menu-padding` around it");
+}
+
+/// A row with a shortcut, in a scope that turns shortcuts off
+/// (`menu-shortcut-visible: 0`) while `off` holds; its last row flips `off` and
+/// keeps the menu open.
+#[component]
+fn Shortcuts() -> impl IntoElement {
+    let off = signal(true);
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        theme_scope()
+            .tokens(move || {
+                let flag = if off.get() { "0" } else { "1" };
+                ScopeTokens::new().set("menu-shortcut-visible", flag)
+            })
+            .child(
+                dropdown_menu()
+                    .trigger(button().child("Open"))
+                    .child(
+                        dropdown_menu_item()
+                            .test_id("save-row")
+                            .child("Save")
+                            .child(dropdown_menu_shortcut().child("⌘S")),
+                    )
+                    .child(
+                        dropdown_menu_item()
+                            .close_on_select(false)
+                            .on_select(move || off.update(|o| *o = !*o))
+                            .child("Flip"),
+                    ),
+            ),
+    )
+}
+
+/// `menu-shortcut-visible` 0 lays out no shortcut: the label takes the row; set
+/// back to 1 the shortcut comes back at the row's end.
+#[test]
+fn a_rows_shortcut_follows_menu_shortcut() {
+    let mut app = start::<Shortcuts>(true);
+    open(&mut app);
+    let label_end = |app: &Headless| end(common::bounds(app, "id:save-row >> text:Save"));
+    let row_end = end(common::bounds(&app, "id:save-row"));
+    assert!(!app.shows("⌘S"), "no shortcut");
+    {
+        let row = app.screen().id("id:save-row").unwrap();
+        for n in app.screen().layout_nodes() {
+            if n.parent == row {
+                eprintln!(
+                    "child {:?} {:?} text={:?}",
+                    n.id,
+                    n.bounds,
+                    n.text.as_ref().map(|t| t.text.text.clone())
+                );
+            }
+        }
+    }
+    assert_eq!(label_end(&app), row_end - 8.0, "the label takes the row");
+    app.press("role:menuitem[Flip]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("⌘S"));
+    let keys = common::bounds(&app, "id:save-row >> text:⌘S");
+    assert_eq!(end(keys), row_end - 8.0, "at the row's end");
+}

@@ -27,9 +27,9 @@ use crate::{
             ACCENT, ACCENT_FOREGROUND, BACKGROUND, BORDER, BORDER_WIDTH, CONTROL_HEIGHT_LG,
             CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE,
-            DESTRUCTIVE_FOREGROUND, FOREGROUND, INPUT, OPACITY_DISABLED, PRIMARY,
-            PRIMARY_FOREGROUND, RADIUS_MD, RING, RING_INVALID, RING_OPACITY, SCALE_ACTIVE,
-            SECONDARY, SECONDARY_FOREGROUND,
+            DESTRUCTIVE_FOREGROUND, FOREGROUND, INPUT, LINK_CURSOR, LINK_HOVER_UNDERLINE,
+            OPACITY_DISABLED, PRIMARY, PRIMARY_FOREGROUND, RADIUS_MD, RING, RING_INVALID,
+            RING_OPACITY, SCALE_ACTIVE, SECONDARY, SECONDARY_FOREGROUND,
         },
         theme,
     },
@@ -347,10 +347,14 @@ pub(crate) fn draw_with(
         }
     };
 
-    // A `link` underlines under the pointer and shows the pointing hand;
-    // `underline()` and `cursor()` take no binding, so each is a layer
-    // switched by the variant (`style_when`), which follows a change.
+    // A `link` underlines under the pointer and shows the pointing hand,
+    // unless the host's convention says not (`link-hover-underline`,
+    // `link-cursor`); `underline()` and `cursor()` take no binding, so each
+    // is a layer switched by the variant and the token (`style_when`), which
+    // follows a change.
     let link = move || variant() == ButtonVariant::Link;
+    let link_underline = move || link() && t.number(LINK_HOVER_UNDERLINE) != 0.0;
+    let link_hand = move || link() && t.number(LINK_CURSOR) != 0.0;
     // An overlay's trigger: the press stops here, not at the slot's view,
     // so it opens the overlay from here (`foundation::trigger`).
     let trigger = trigger::current();
@@ -445,7 +449,7 @@ pub(crate) fn draw_with(
             shadow::shadow(t, level)
         })
         .hover(move |s| {
-            s.style_when(link, |s| s.underline().underline_offset(px(4.0)))
+            s.style_when(link_underline, |s| s.underline().underline_offset(px(4.0)))
                 .bg(move || {
                     if idle() {
                         rest_fill(t, variant())
@@ -544,7 +548,7 @@ pub(crate) fn draw_with(
     };
     let root = root
         .cursor(Cursor::Default)
-        .style_when(link, |s| s.cursor_pointer());
+        .style_when(link_hand, |s| s.cursor_pointer());
     let words = extras.words.map(|words| {
         text(move || words())
             .app_class(props.label_class)

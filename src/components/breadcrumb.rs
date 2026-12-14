@@ -24,8 +24,8 @@ use crate::{
         Theme,
         seeds::SPACING,
         semantic::{
-            BORDER_WIDTH, FOREGROUND, ICON_SIZE_MD, ICON_SIZE_SM, MUTED_FOREGROUND, RADIUS_SM,
-            RING, RING_OPACITY, RING_WIDTH, TEXT_SM, TOUCH_TARGET,
+            BORDER_WIDTH, FOREGROUND, ICON_SIZE_MD, ICON_SIZE_SM, LINK_CURSOR, MUTED_FOREGROUND,
+            RADIUS_SM, RING, RING_OPACITY, RING_WIDTH, TEXT_SM, TOUCH_TARGET,
         },
         theme,
     },
@@ -252,7 +252,8 @@ impl PressPair {
 
 /// A link's look as classes, so the app's `class` goes over it: the hover
 /// color, the focus ring (an edge inside it on a touch screen), the color
-/// transition.
+/// transition, and the arrow in place of `nsh/base`'s pointing hand while
+/// `link-cursor` is 0.
 fn link_class(t: Theme) -> SharedString {
     let hover = t.color(BREADCRUMB_LINK_HOVER_FOREGROUND);
     let c = Classes::new()
@@ -271,6 +272,11 @@ fn link_class(t: Theme) -> SharedString {
                 "inset-ring",
                 t.color(BREADCRUMB_LINK_BORDER_FOCUS),
             )
+    };
+    let c = if t.number(LINK_CURSOR) == 0.0 {
+        c.push("cursor-default")
+    } else {
+        c
     };
     c.push("transition-all ease-in-out")
         .push(&format!("duration-[{}ms]", motion::duration(t).round()))

@@ -127,7 +127,7 @@ set; the library's `Icon` takes the button's icon size and color by itself, anot
 | `outline` | `background` fill, 1pt `border` edge, `xs` shadow | `accent` fill, `accent-foreground` text | fill `input` at 30%, edge `input`, hover fill `input` at 50% | `border bg-background shadow-xs hover:bg-accent … dark:border-input dark:bg-input/30 dark:hover:bg-input/50` |
 | `ghost` | no fill | `accent` fill, `accent-foreground` text | hover fill `accent` at 50% | `hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50` |
 | `destructive` | `destructive` fill, white text | fill at 90% | fill at 60% (hover 90%), ring at 40% | `bg-destructive text-white hover:bg-destructive/90 … dark:bg-destructive/60` |
-| `link` | no fill, `primary` text | underlined | same | `text-primary underline-offset-4 hover:underline` |
+| `link` | no fill, `primary` text | underlined (none while `link-hover-underline` is 0) | same | `text-primary underline-offset-4 hover:underline` |
 
 A press shows the hover fill (touch screens have no hover, so this is where the change shows), plus the sink (see
 States).
@@ -156,7 +156,7 @@ States).
 
 | State | Look | Behavior |
 |---|---|---|
-| hover (pointer) | See Variants | Cursor: a hand for `link`, an arrow for the others (desktop convention) |
+| hover (pointer) | See Variants | Cursor: a hand for `link` (an arrow while `link-cursor` is 0: [tokens.md](../tokens.md), "Host conventions"), an arrow for the others (desktop convention) |
 | active (pressed) | The hover fill, and a sink to `scale-active` (0.97; foundation's `press_by`; no scaling with reduced motion) | — |
 | focus-visible | A `ring-width` (3) ring of `button-ring` (`ring` at 50%) outside the button, taking no layout; the outline variant's edge turns `button-border-focus`. `destructive` uses `button-destructive-ring`. On touch screens only the edge changes | Keyboard focus only |
 | invalid | The outline variant's edge is `button-border-invalid`; the focus ring `button-ring-invalid` | Not announced (a button holds no form value) |
@@ -244,7 +244,8 @@ Values are those of `nsh/base`'s default theme.
 <!-- /tokens -->
 
 Other tokens it reads: `spacing` (gaps, and the padding taken off beside an icon), `font-size-*`, `icon-size-*`,
-`font-weight-medium`, `border-width`, `ring-width`, `opacity-disabled`, `touch-target` and `shadow`.
+`font-weight-medium`, `border-width`, `ring-width`, `opacity-disabled`, `touch-target`, `shadow`, and for `link`
+`link-cursor` and `link-hover-underline`.
 
 ## Examples
 
@@ -313,7 +314,8 @@ button()
 - **G2: font weight is not bindable.** `font_weight` takes a static value, so `font-weight-medium` is read when the
   button is built; a `setTheme` that changes it applies once the button is built again. Every other token is a
   binding and applies at once. The underline and the cursor take no binding either (`underline()`, `cursor()`): each
-  is a layer the `variant` switches (`style_when`), so a `variant` changed to or from `link` changes them at once.
+  is a layer the `variant` and `link-cursor` / `link-hover-underline` switch (`style_when`), so a `variant` changed to
+  or from `link`, or a theme that changes either token, changes them at once.
 - **G3: the shadow is an inline style.** A `BoxShadow`'s color is fixed and `.shadow()` is not bindable. The library
   computes the layers in a binding, from the current appearance and the `shadow` token, and sets them as the root's
   inline `Style`. The app's `style` still merges after it.

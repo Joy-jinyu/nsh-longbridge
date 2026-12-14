@@ -209,6 +209,16 @@ tokens! {
     /// theme sets this token itself for either.
     SCALE_ACTIVE_SM: Number = "scale-active-sm" => |t| t.min(t.max(t.value(1.0) - (t.value(1.0) - t.number(SCALE_ACTIVE)) / 0.3, t.value(0.8)), t.value(1.0)),
 
+    /// Whether a link takes the pointing hand under the pointer (1) or the
+    /// arrow (0): `Button`'s `link` variant, a `BreadcrumbLink`. The hand by
+    /// default; a host whose links keep the arrow turns it off. Touch screens
+    /// have no pointer.
+    LINK_CURSOR: Number = "link-cursor" => |t| t.value(1.0),
+    /// Whether a link underlines under the pointer (1) or not (0): `Button`'s
+    /// `link` variant. Underlined by default; a host whose links do not
+    /// underline turns it off.
+    LINK_HOVER_UNDERLINE: Number = "link-hover-underline" => |t| t.value(1.0),
+
     /// Quick transitions in milliseconds: `duration` × 2/3.
     DURATION_FAST: Number = "duration-fast" => |t| t.number(DURATION) * (2.0 / 3.0),
     /// Slow transitions in milliseconds: `duration` × 5/3.

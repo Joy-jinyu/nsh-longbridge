@@ -60,6 +60,9 @@ tokens! {
     /// 1 animates the chevron and the content's height; 0 shows them at
     /// once.
     ACCORDION_ANIMATE: Number = "accordion-animate" => |t| t.value(1.0),
+    /// Whether a trigger's title underlines under the pointer (1) or not
+    /// (0), for a host whose disclosures do not underline.
+    ACCORDION_TRIGGER_HOVER_UNDERLINE: Number = "accordion-trigger-hover-underline" => |t| t.value(1.0),
 }
 
 /// What an item finds of its accordion.
@@ -232,7 +235,8 @@ pub struct AccordionTriggerProps {
 /// The title row of an [`AccordionItem`]: a press (a click, a tap, Space
 /// or Return) opens or closes the item, reported by the accordion's
 /// `onChange`. The title at its start, a chevron at its end that turns up
-/// while the item is open; underlined under the pointer. A button in a
+/// while the item is open; underlined under the pointer (unless
+/// `accordion-trigger-hover-underline` is 0). A button in a
 /// heading (level 3) for screen readers, saying whether the item is
 /// expanded; disabled while its item or the accordion is.
 #[component]
@@ -247,10 +251,14 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
     let disabled = move || item.is_some_and(|i| i.disabled.get());
     // The title's words underline under the pointer, not what the app puts
     // beside them (a badge): the label part, as the trigger's group.
+    let underline = move || t.number(ACCORDION_TRIGGER_HOVER_UNDERLINE) != 0.0;
     let label_look = move || {
         Some(
             Classes::new()
-                .push_if(!disabled(), "group-hover/nlb-accordion-trigger:underline")
+                .push_if(
+                    !disabled() && underline(),
+                    "group-hover/nlb-accordion-trigger:underline",
+                )
                 .then(props.label_class.get()),
         )
     };

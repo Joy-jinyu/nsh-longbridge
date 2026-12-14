@@ -277,8 +277,9 @@ pub use crate::{
         labels::{self, set_translator},
     },
     theme::{
-        ScopeTokens, Theme, ThemeAppearance, ThemeScope, ThemeScopeElement, ThemeScopeProps,
-        provide_theme_scope, provide_theme_scope_with, theme, theme_scope,
+        HostConvention, HostConventions, ScopeTokens, Theme, ThemeAppearance, ThemeScope,
+        ThemeScopeElement, ThemeScopeProps, provide_theme_scope, provide_theme_scope_with, theme,
+        theme_scope,
     },
 };
 

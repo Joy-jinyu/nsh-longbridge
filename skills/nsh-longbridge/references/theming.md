@@ -97,6 +97,8 @@ Tailwind 4's `--line-height` (`text-sm--line-height`).
   and one above 1 (a press that grows) leaves the small controls still; set `scale-active-sm` itself for either.
   `scale-active: 1` draws no sink anywhere, for a design system whose controls do not move when pressed; a held
   `Switch`'s thumb still stretches (its own motion, `switch.md`, not a sink).
+- **Links**: `link-cursor` and `link-hover-underline`, 1 by default: the pointing hand over a link and its underline
+  under the pointer, which a host turns off with 0 ("Host conventions" below).
 - **Motion**: `duration-fast` = duration × 2/3, `duration-slow` = duration × 5/3; derived durations are whole
   milliseconds (rounded). Easing curves are fixed in `foundation`; with reduced motion a press does not scale and
   transitions take no time.
@@ -219,5 +221,71 @@ fn ToolbarButton(props: ToolbarButtonProps, _cx: Scope<NoEvent>) -> impl IntoEle
   the `neutral` palette.
 - An app points `nsh.json`'s `"theme"` at its own file and writes only the tokens it changes; to use this library's
   tokens in its Tailwind classes, it copies their entries too.
+
+## Host conventions
+
+An app built once runs in several hosts: a desktop app, a web page, a phone app. Some of what differs between them is
+not a value but whether a part is drawn at all, or how a component behaves: whether a menu row leads with an icon,
+whether a link underlines under the pointer. These are tokens too, so a host sets them once in the theme it gives its
+apps, and neither the app nor a component checks which platform it runs on. Each is a number: a switch (1 on, 0 off)
+or a choice coded as 0, 1, 2. The default is the look before the token, so a theme that sets none sees no change.
+
+A token of this kind is made only where the platforms' own guidelines (Apple's Human Interface Guidelines for macOS and
+iOS, Material 3, Fluent, and on the web WAI-ARIA's patterns and shadcn/ui) do the same thing differently. What they all
+do alike, what the system decides (the scroll bars' showing, reduced motion), what the input decides (no hover on a
+touch screen), what a screen chooses (a variant, a dialog that must not close on the overlay) and what accessibility
+requires (a visible focus) are not tokens of this kind.
+
+They are named as other tokens are (`<component>[-<variant>][-<part>]-<property>[-<state>]`), the property being what
+they switch, so none reads as a color: whether a part is drawn at all ends in **`-visible`**
+(`menu-item-icon-visible`, beside `menu-item-icon-foreground`, the icon's color); a look shown in a state ends in what
+it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice of cursor is `-cursor`.
+
+<!-- host-conventions -->
+| Switch | Default | 0 (`Off`) | 1 (`On`) | Read by |
+|---|---|---|---|---|
+| `menu-item-icon-visible` | 1 | No leading icon, leading element or `inset` blank in a menu row | A menu row's leading icon, leading element and `inset` blank | `DropdownMenu`, `ContextMenu` |
+| `menu-group-separator-visible` | 1 | No line, and no space, between a menu's groups | A line between a menu's groups | `DropdownMenu`, `ContextMenu`, `Command` |
+| `menu-shortcut-visible` | 1 | No keyboard shortcut at a row's end | A row's keyboard shortcut at its end | `DropdownMenu`, `ContextMenu`, `Command` |
+| `link-cursor` | 1 | The arrow over a link | The pointing hand over a link | `Button`, `BreadcrumbLink` |
+| `link-hover-underline` | 1 | No underline on a link under the pointer | A link underlines under the pointer | `Button` |
+| `accordion-trigger-hover-underline` | 1 | No underline on an accordion's title under the pointer | An accordion's title underlines under the pointer | `AccordionTrigger` |
+<!-- /host-conventions -->
+
+- They are read in bindings: a theme or a `ThemeScope` that changes one changes what is on screen, an open menu
+  included.
+- `link-cursor` and `link-hover-underline` are about real links only: `Button`'s `link` variant and a
+  `BreadcrumbLink`. An app's own pressable text or card is the app's to draw.
+- A host that sets `link-hover-underline` to 0 tells links apart from the text around them some other way (a color
+  with enough contrast, a weight): WCAG 1.4.1 asks that a link in running text not be told apart by color alone.
+  `Button`'s `link` variant and a breadcrumb's links stand apart from running text, so the token takes away only
+  their hover underline.
+
+### Setting them from a host
+
+A host writes a convention by its name, not as a bare number. The tables above are generated from the code
+(`NSH_LONGBRIDGE_WRITE=1 cargo test --test host_conventions` regenerates them; the test fails while they are out of
+date).
+
+A choice's numbers are its Rust enum's discriminants, written out (`TopLeft = 0`). Where a prop chooses the same
+thing, the enum is that prop's own, so the token's numbers are the prop's values in order. The numbers are public API:
+a value is never renumbered or reordered, and a new one takes the next number. A theme's value is the number as a
+string (`"1"`).
+
+- **Rust**: `HostConventions` (at the crate root) has a field for each convention, an `Option` that is `None` by
+  default, and a setter of the same name. `to_tokens()` gives the ones set as a theme's `(name, value)` pairs, for the
+  theme the host gives its apps; `scope_tokens()` gives them as a `ThemeScope`'s; `defaults()` sets each to its
+  default. A switch is a `bool`. A choice is an enum that implements `HostConvention`: `TOKEN` (the token's name),
+  `to_token_value()` and `from_token_value()`.
+
+  ```rust
+  let tokens = HostConventions::default()
+      .menu_shortcut_visible(false)
+      .link_cursor(false)
+      .to_tokens(); // [("menu-shortcut-visible", "0"), ("link-cursor", "0")]
+  ```
+
+- **TSX**: the library exports no constants to TypeScript (NSH's registry exports components, modules and classes),
+  so a package reads these tokens as the numbers the tables give.
 
 How a read resolves and how the library declares its tokens: [docs/tokens.md](https://github.com/longbridge/nsh-longbridge/blob/main/docs/tokens.md).

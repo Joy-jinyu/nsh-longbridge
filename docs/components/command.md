@@ -104,7 +104,8 @@ highlight and typeahead run over the labels and keywords, and a component cannot
   `check` icon. A disabled item's content is at `opacity-disabled`.
 - **Headings and separators**: `nsh/base`'s, drawn with the menu's label look (a row's height and padding,
   `menu-label-*`) and the menu's separator (`border-width` in `menu-separator` across the list's padding,
-  `menu-padding` above and below).
+  `menu-padding` above and below; none, and no space, while `menu-group-separator-visible` is 0, a host's convention:
+  [DropdownMenu](dropdown-menu.md), Decisions 18).
 - **Empty**: `nsh/base`'s `empty` slot holding the app's `empty` or "No items found." (`labels`' `no-items`, as
   Select's and Combobox's), centered, `spacing × 6` (24) above and below, 14 in `command-empty-foreground`, which the
   app's `empty` inherits.

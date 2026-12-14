@@ -532,3 +532,34 @@ fn the_triggers_test_id_and_label_reach_the_pressable_row() {
     );
     assert!(!screen.matches("role:header[Styling]").unwrap());
 }
+
+/// Whether the title `words` is underlined.
+fn underlined(app: &App, words: &str) -> bool {
+    app.screen()
+        .span_style(&format!("text:{words}"))
+        .unwrap()
+        .decoration
+        .underline
+}
+
+/// A trigger's title underlines under the pointer;
+/// `accordion-trigger-hover-underline` 0 leaves it plain.
+#[test]
+fn the_titles_hover_underline_follows_its_token() {
+    for (tokens, expected) in [
+        (vec![], true),
+        (
+            vec!["accordion-trigger-hover-underline=0".to_string()],
+            false,
+        ),
+    ] {
+        let mut app = start(HarnessProps {
+            tokens,
+            ..HarnessProps::default()
+        });
+        assert!(!underlined(&app, "Shipping"), "plain at rest");
+        app.hover("id:trigger-shipping").unwrap();
+        app.run_for(Duration::from_millis(300)).unwrap();
+        assert_eq!(underlined(&app, "Shipping"), expected);
+    }
+}

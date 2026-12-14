@@ -119,7 +119,12 @@ export function BreadcrumbGalleryPage() {
         </Demo>
       </Section>
 
-      <TokensSection prefix="breadcrumb" component="Breadcrumb" />
+      <TokensSection
+        prefix="breadcrumb"
+        component="Breadcrumb"
+        extra={["link-cursor"]}
+        note="A link's pointing hand follows link-cursor: 1 by default, 0 keeps the arrow, for a host whose links do."
+      />
     </Page>
   );
 }

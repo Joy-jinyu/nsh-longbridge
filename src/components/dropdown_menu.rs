@@ -26,10 +26,10 @@ use crate::{
         menu::{
             MENU_ITEM_DESCRIPTION_FOCUS_FOREGROUND, MENU_ITEM_DESCRIPTION_FONT_SIZE,
             MENU_ITEM_DESCRIPTION_FOREGROUND, MENU_ITEM_DESTRUCTIVE_FOREGROUND, MENU_ITEM_FOCUS,
-            MENU_ITEM_FOCUS_FOREGROUND, MENU_ITEM_ICON_FOREGROUND, MENU_MIN_WIDTH, MENU_PADDING,
-            MENU_SHEET_PADDING, MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP, end_lane, highlight,
-            item_grows, item_row, menu_as_sheet, menu_size, provide_menu_look, row_icon_color,
-            separator, shortcut,
+            MENU_ITEM_FOCUS_FOREGROUND, MENU_ITEM_GAP, MENU_ITEM_ICON_FOREGROUND, MENU_MIN_WIDTH,
+            MENU_PADDING, MENU_SHEET_PADDING, MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP,
+            end_lane, highlight, item_grows, item_row, leading_drawn, menu_as_sheet, menu_size,
+            provide_menu_look, row_icon_color, separator, shortcut,
         },
         popup::{
             self, CloseFocus, POPOVER_BORDER, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style,
@@ -332,7 +332,7 @@ fn row<B: ComponentBuilder + Styled>(
 /// A row's leading part: its icon (`menu-item-icon-foreground`, the
 /// highlight's text color while a `sub_trigger` row is lit), else a blank
 /// of the icon's side for an `inset` row (its label lines up with an icon
-/// row's), else nothing.
+/// row's), else nothing; nothing either while `menu-item-icon-visible` is 0.
 #[allow(clippy::too_many_arguments)]
 fn leading(
     t: Theme,
@@ -345,7 +345,7 @@ fn leading(
     sub_trigger: bool,
 ) -> AnyElement {
     let side = move || t.length(icon_size_token(size.get()));
-    dynamic(move || match icon.get() {
+    dynamic(move || match icon.get().filter(|_| leading_drawn(t)) {
         Some(name) => Some(
             row_icon_color(icon_view(t, move || name, side), t, destructive)
                 .when(sub_trigger, |el| lit_by_sub(el, t))
@@ -353,7 +353,7 @@ fn leading(
                 .inline_style(move || style.get())
                 .into_element(),
         ),
-        None => inset.get().then(|| blank(t, size).into_element()),
+        None => (inset.get() && leading_drawn(t)).then(|| blank(t, size).into_element()),
     })
 }
 
@@ -401,7 +401,8 @@ impl PartialEq for TextAt {
 /// - An element before the label is the row's leading part (an icon, a
 ///   logo): as large as it is, `menu-item-gap` from the label, in the
 ///   leading icon's color ([`row_icon_color`]: an `Icon` or an app's icon
-///   drawn in `currentColor` takes it), as the `icon` prop's.
+///   drawn in `currentColor` takes it), as the `icon` prop's; not laid out
+///   while `menu-item-icon-visible` is 0.
 /// - What comes after the label sits at the row's end, in its lane
 ///   ([`end_lane`]): a `DropdownMenuShortcut`, a `Badge`, an icon.
 fn labels_of<B: ParentElement>(
@@ -459,12 +460,27 @@ fn labels_of<B: ParentElement>(
             .style_when(move || !main() && !leading(), move |s| end_lane(s, t))
             .child(inner)
             .child(dynamic(description));
+        // A lane at the end whose content takes no room takes none either:
+        // its margin and the row's gap before it go, so the label reaches
+        // the row's end. That holds for any end element laid out 0 wide,
+        // not only a `DropdownMenuShortcut` while `menu-shortcut-visible` is
+        // 0 (which is not laid out).
+        let empty = signal(false);
+        let lane = lane
+            .on_layout(move |b: &nsh_core::geometry::Bounds<Points>| {
+                empty.set(b.size.width <= px(0.0))
+            })
+            .style_when(
+                move || empty.get() && !main() && !leading(),
+                move |s| s.ml(move || -t.length(MENU_ITEM_GAP)),
+            );
         if is_text {
             return lane.into_element();
         }
         // An element's color: the leading icon's before the label (lit
         // with the row), the row's text after it, as it is around them.
-        let lane = leading_color(lane, t, leading, destructive);
+        let lane = leading_color(lane, t, leading, destructive)
+            .style_when(move || leading() && !leading_drawn(t), |s| s.hidden());
         let lane = if sub_trigger {
             lit_by_sub(lane, t)
         } else {
@@ -980,7 +996,9 @@ pub fn DropdownMenuLabel(props: DropdownMenuLabelProps, _cx: Scope<NoEvent>) -> 
             .font_weight(medium(t))
     };
     el.role(AccessibilityRole::Header)
-        .child(dynamic(move || props.inset.get().then(|| blank(t, size))))
+        .child(dynamic(move || {
+            (props.inset.get() && leading_drawn(t)).then(|| blank(t, size))
+        }))
         .children_each(props.children, |child, _| {
             text("").flex_1().min_w(px(0.0)).truncate().child(child)
         })

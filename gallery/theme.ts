@@ -174,6 +174,22 @@ export const foundationTokens = [
   "touch-target",
 ];
 
+/** A host's conventions: what a host turns on or off, or picks, once for its apps (tokens.md, "Host conventions"). */
+export interface HostToken {
+  name: string;
+  /** What 1 (or each value from 0) means; a switch has two values, 1 on. */
+  values: string[];
+}
+
+export const hostTokens: HostToken[] = [
+  { name: "menu-item-icon-visible", values: ["Off", "On"] },
+  { name: "menu-group-separator-visible", values: ["Off", "On"] },
+  { name: "menu-shortcut-visible", values: ["Off", "On"] },
+  { name: "link-cursor", values: ["Arrow", "Hand"] },
+  { name: "link-hover-underline", values: ["Off", "On"] },
+  { name: "accordion-trigger-hover-underline", values: ["Off", "On"] },
+];
+
 export const setSeed = (name: string, value: number) => setToken("theme", name, `${value}px`);
 
 // ---------------------------------------------------------------- resolving

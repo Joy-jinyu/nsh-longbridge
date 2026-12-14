@@ -635,3 +635,65 @@ fn from_tsx_the_dialog_opens_with_the_field_focused() {
         assert!(!app.screen().matches("role:dialog").unwrap());
     }
 }
+
+/// A command in a scope that turns the group separators off
+/// (`menu-group-separator-visible: 0`) while `off` holds.
+#[component]
+fn Ungrouped() -> impl IntoElement {
+    let off = signal(true);
+    view()
+        .p(px(20.0))
+        .w(px(420.0))
+        .flex_col()
+        .gap(px(8.0))
+        .child(
+            theme_scope()
+                .tokens(move || {
+                    let flag = if off.get() { "0" } else { "1" };
+                    nsh_longbridge::ScopeTokens::new().set("menu-group-separator-visible", flag)
+                })
+                .child(command().items(items()).accessibility_label("Commands")),
+        )
+        .child(
+            button()
+                .child("Toggle")
+                .on_press(move |_: &_| off.update(|o| *o = !*o)),
+        )
+}
+
+/// With `menu-group-separator-visible` 0 the line between groups takes no room:
+/// the next group's heading follows the last row; set back to 1, the line
+/// and its space come back.
+#[test]
+fn the_group_separator_follows_menu_group_separator() {
+    let mut app = start::<Ungrouped>(true);
+    settle(&mut app);
+    let space = |app: &Headless| {
+        let row = bounds(app, "role:option[Calculator]");
+        let heading = bounds(app, "role:header[Settings]");
+        (heading.origin.y - (row.origin.y + row.size.height)).0
+    };
+    assert_eq!(space(&app), 0.0, "no line, no space");
+    app.press("text:Toggle").unwrap();
+    settle(&mut app);
+    assert_eq!(space(&app), 9.0, "the line and `menu-padding` around it");
+}
+
+/// A command in a scope with `menu-shortcut-visible: 0`.
+#[component]
+fn NoShortcuts() -> impl IntoElement {
+    view().p(px(20.0)).w(px(420.0)).child(
+        theme_scope()
+            .tokens(nsh_longbridge::ScopeTokens::new().set("menu-shortcut-visible", "0"))
+            .child(command().items(items()).accessibility_label("Commands")),
+    )
+}
+
+/// `menu-shortcut-visible` 0 shows no command's shortcut; the rows stay.
+#[test]
+fn shortcuts_follow_menu_shortcut() {
+    let app = start::<NoShortcuts>(true);
+    assert!(app.screen().matches("role:option[Profile]").unwrap());
+    assert!(!app.shows("⌘P"));
+    assert!(!app.shows("⌘B"));
+}

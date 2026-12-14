@@ -157,8 +157,8 @@ a need comes.
 |---|---|---|---|---|
 | `children` | `.child(..)` | text, elements | — | Its content, in order (see [A row's content](#a-rows-content)): an element before the label (an icon, a logo) at the row's start, the label (a string, in a `label` part), then what sits at its end (a `DropdownMenuShortcut`, a `Badge`) |
 | `variant` | `variant` | `"default"` \| `"destructive"` (`MenuItemVariant`) | `"default"` | `destructive`: red text and highlight, for deleting or leaving |
-| `icon` | `icon` | `IconName` | — | An icon before the label, in `menu-item-icon-foreground` (`destructive` in the destructive variant) |
-| `inset` | `inset` | `boolean` | `false` | The label starts where an icon's label would, lining up with the rows that have an icon (checkable ones too) |
+| `icon` | `icon` | `IconName` | — | An icon before the label, in `menu-item-icon-foreground` (`destructive` in the destructive variant); not drawn while `menu-item-icon-visible` is 0 (Decisions 18) |
+| `inset` | `inset` | `boolean` | `false` | The label starts where an icon's label would, lining up with the rows that have an icon (checkable ones too); at the row's start while `menu-item-icon-visible` is 0 |
 | `description` | `description` | `string` / `Prop<Option<SharedString>>` | — | A line under the label that says more about it (what a choice does): muted, smaller, one line cut with an ellipsis. The row grows to its two lines; screen readers read it with the label |
 | `disabled` | `disabled` | `boolean` | `false` | Not chosen, skipped by the keys, dimmed |
 | `closeOnSelect` | `close_on_select` | `boolean` | `true` | Choosing it closes the menu; `false` keeps it open |
@@ -220,8 +220,8 @@ unchecked and logs a warning in development builds.
 | Component | Props | Description |
 |---|---|---|
 | `DropdownMenuLabel` | `children`, `inset` | A heading (`header` for screen readers, named by its text), not an item: not focusable, passed over by the keys and typeahead |
-| `DropdownMenuSeparator` | — | `nsh/base`'s `MenuSeparator`, styled: shown with its level's items |
-| `DropdownMenuShortcut` | `children` | A text at the end of its item; its children may be `Kbd`s instead (see Examples) |
+| `DropdownMenuSeparator` | — | `nsh/base`'s `MenuSeparator`, styled: shown with its level's items; not laid out while `menu-group-separator-visible` is 0 (Decisions 18) |
+| `DropdownMenuShortcut` | `children` | A text at the end of its item; its children may be `Kbd`s instead (see Examples). Not laid out while `menu-shortcut-visible` is 0, the label then reaching the row's end (Decisions 18) |
 | `DropdownMenuGroup` | `children` | A view in a column, no look, no role |
 
 ### `DropdownMenuSub` and `DropdownMenuSubTrigger`
@@ -281,14 +281,14 @@ In classes:
 |---|---|
 | Surface | `foundation::popup::surface(t)`: fill `popover`, text `popover-foreground`, edge `border-width` × `popover-border`, corners `popover-radius` (8), shadow tier `popover-shadow` (3, `md`; submenus too, NSH gaps 3); plus padding `menu-padding` (4), at least `menu-min-width` (128) wide, as wide as its widest item |
 | Item | A row, items centered: the icon `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron, a checkable item's check) `menu-item-end-gap` (8) from it, another lane; at least `menu-item-height-<size>` high, with (`menu-item-height-<size>` − the label's line) / 2 above and below its content (4 at `md`), so content taller than a line (an avatar, a block) makes it taller, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
-| Icon | `icon-size-<size>` (16 at `md`), `menu-item-icon-foreground` |
+| Icon | `icon-size-<size>` (16 at `md`), `menu-item-icon-foreground`; none while `menu-item-icon-visible` is 0 |
 | Indicator column | At the row's end: checkbox and radio items end their label (and what sits at its end, a shortcut) at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-end-gap` from the row's end (32 at `md`, shadcn/ui's `pr-8`); the indicator is a box `icon-size-<size>` square, `menu-item-padding-x` from the row's end, kept while unchecked so the rows line up, centered on the row; the check `icon-size-<size>` (radio items too: Decisions 11), in the item's text color. Their start is a plain row's: the icon or leading element, else the label at `menu-item-padding-x` |
-| Inset | `inset` rows (items, sub triggers, labels) start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`), where a row with an icon does, checkable ones too: a blank the icon's size leads them |
+| Inset | `inset` rows (items, sub triggers, labels) start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`), where a row with an icon does, checkable ones too: a blank the icon's size leads them. While `menu-item-icon-visible` is 0 no row has an icon, so there is no blank and their label starts at `menu-item-padding-x`, as every row's |
 | Label | As an item's geometry, `font-weight-medium`, `popover-foreground`; not highlighted |
-| Separator | `border-width` high, `menu-separator`, across the surface's padding (`-mx` `menu-padding`), `menu-padding` above and below |
-| Shortcut | At the row's end (the label takes the room left), `menu-shortcut-font-size` (12), letter spacing 0.1 em (`tracking-widest`), `menu-shortcut-foreground` |
+| Separator | `border-width` high, `menu-separator`, across the surface's padding (`-mx` `menu-padding`), `menu-padding` above and below; while `menu-group-separator-visible` is 0, not laid out: no line and no space, the groups running on as one list |
+| Shortcut | At the row's end (the label takes the room left), `menu-shortcut-font-size` (12), letter spacing 0.1 em (`tracking-widest`), `menu-shortcut-foreground`; none while `menu-shortcut-visible` is 0, its lane taking no room |
 | Description | Under the label, its start lined up with it: `menu-item-description-font-size` (12, 14 on touch screens) with its line height, `menu-item-description-foreground`, one line cut with an ellipsis; lit with the row as its leading icon is (`menu-item-description-focus-foreground` while it is highlighted, a submenu's trigger while it is lit). The row is as tall as its two lines with a one-line row's space above and below (`(menu-item-height-<size>` − the label's line`) / 2` each: 4 + 20 + 16 + 4 = 44 at `md`), at least `menu-item-height-<size>`; its leading part and its end stay centered on it |
-| Leading element | An element child before the label: its own size, `menu-item-gap` from the label, in `menu-item-icon-foreground` (lit with the row) as the `icon` part |
+| Leading element | An element child before the label: its own size, `menu-item-gap` from the label, in `menu-item-icon-foreground` (lit with the row) as the `icon` part; not laid out while `menu-item-icon-visible` is 0 |
 | Sub trigger | An item, with `chevron-right` at its end (`icon-size-<size>`, `menu-item-icon-foreground`) |
 
 Decisions on the look:
@@ -364,7 +364,7 @@ No focus ring on items: the highlight is the focus (`outline-hidden`). The curso
 | Item height | `control-height-<size> − 4` (20 / 24 / 28 / 32) | 44 / 44 / 44 / 48, full width; an iPad's popup uses these too |
 | Highlight | `focus:` from the pointer and the keys | `active:` while pressed |
 | Submenus | Cascade beside their item | Replace the items, a back row first (`chevron-left` and `backLabel`) |
-| Shortcuts | Shown | Shown if the app gives them; whether to show them on touch is the app's call (as Kbd says) |
+| Shortcuts | Shown | Shown if the app gives them; a host whose menus show none (a phone app) sets `menu-shortcut-visible` to 0 |
 
 macOS draws the same popup as the web (the library's look, not `NSMenu`'s), so an app looks the same on every desktop.
 An app that wants the system's menu uses `MenuButton`.
@@ -456,6 +456,9 @@ a test keeps it current.
 | `menu-label-foreground` | color | `muted-foreground` |  |
 | `menu-label-font-size` | length | `12` | 12 |
 | `menu-item-match-font-weight` | number | `font-weight-semibold` | 600 |
+| `menu-item-icon-visible` | number | `1` | 1 |
+| `menu-group-separator-visible` | number | `1` | 1 |
+| `menu-shortcut-visible` | number | `1` | 1 |
 <!-- /tokens -->
 
 - The fill and text are the semantic `popover` / `popover-foreground`, which the menu uses directly and declares no
@@ -476,6 +479,14 @@ a test keeps it current.
   (medium weight, `popover-foreground`).
 - `menu-item-match-font-weight` is the weight of the part of a list row's title a query matches (`Combobox`'s rows,
   drawn by the list look): semibold over the rows' regular weight, the row's color kept. 400 draws no emphasis.
+- `menu-item-icon-visible`, `menu-group-separator-visible` and `menu-shortcut-visible` are switches, 1 or 0, for a host's conventions (Decisions 18;
+  [tokens.md](../tokens.md), "Host conventions"). `menu-item-icon-visible` 0 leaves out what leads a row's label (the `icon`
+  of every item kind, an element child before the label, the blank of an `inset` item, sub trigger or label); what
+  sits at the end (a shortcut, a `Badge`, a check, a submenu's chevron) stays, and a sheet's back row keeps its
+  chevron. `menu-group-separator-visible` 0 lays out no `DropdownMenuSeparator` (and no separator of `Command`), its space
+  included. `menu-shortcut-visible` 0 lays out no `DropdownMenuShortcut` (and no command's shortcut); its lane takes no room,
+  so the label reaches the row's end. All three are read in bindings: a theme or scope that changes them changes an
+  open menu.
 
 Other tokens it reads: `popover`, `popover-foreground`, `popover-border`, `popover-radius`, `popover-shadow`,
 `popover-offset`, `popover-animate`, `overlay`, `icon-size-*`, `font-weight-medium`, `font-weight-semibold`,
@@ -799,3 +810,15 @@ dropdown_menu()
     is heard first, and a `focus()` the app asks for there outranks the move. The items are no Tab stops, and a menu
     left open would cover where the focus went. Before it (nsh#3989, nsh#4008) the key stopped on the trigger, so
     leaving took a second Tab. The keys are `nsh/base`'s; the library adds nothing.
+18. **Leading icons, group lines and shortcuts are a host's to turn off, with tokens.** Desktop and phone apps draw
+    an icon before a menu row's label and a line between its groups; menus on web pages mostly draw neither, the
+    labels starting at the row's start and the groups running on. Desktop menus show a command's shortcut; a phone
+    app's menus, with no keyboard, do not. That is the host's convention, not the screen's choice, so it is a theme
+    token (`menu-item-icon-visible`, `menu-group-separator-visible`, `menu-shortcut-visible`, 1 by default: the look before them) that each
+    host sets once, rather than an app checking which platform it runs on around every `icon`, separator and
+    shortcut.
+    Without the line the groups keep no space between them either, as such web menus do: a gap with no line would
+    read as a stray margin, and a group that needs naming has its `DropdownMenuLabel`. `menu-item-icon-visible` 0 takes the
+    `inset` blank away too, since there is no icon to line up with. Named after the part with `-visible`, the
+    property a part's visibility switch ends in ([tokens.md](../tokens.md), "Host conventions"), so none reads as a
+    color beside `menu-item-icon-foreground` or `menu-separator` (the line's color).

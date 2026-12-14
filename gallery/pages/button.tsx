@@ -167,7 +167,13 @@ export function ButtonPage() {
         </Demo>
       </Section>
 
-      <TokensSection prefix="button" component="Button" exclude={["button-group"]} />
+      <TokensSection
+        prefix="button"
+        component="Button"
+        exclude={["button-group"]}
+        extra={["link-cursor", "link-hover-underline"]}
+        note="The link variant's pointing hand and underline follow link-cursor and link-hover-underline: 1 by default, 0 turns each off, for a host whose links have neither."
+      />
     </Page>
   );
 }

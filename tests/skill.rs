@@ -33,6 +33,7 @@ const THEMING_SECTIONS: &[&str] = &[
     "Three tiers",
     "Scopes",
     "Theme files",
+    "Host conventions",
 ];
 
 fn root() -> PathBuf {

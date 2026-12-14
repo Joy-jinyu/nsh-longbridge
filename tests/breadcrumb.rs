@@ -475,3 +475,29 @@ fn a_separators_children_can_come_and_go() {
     assert!(!app.shows("/"));
     assert!(chevron_shown(&app), "the chevron is back");
 }
+
+/// A link at rest and one in a scope that keeps the arrow
+/// (`link-cursor: 0`).
+#[component]
+fn Cursors() -> impl IntoElement {
+    let crumb = |name: &'static str| {
+        breadcrumb()
+            .accessibility_label(name)
+            .child(breadcrumb_list().child(breadcrumb_item().child(breadcrumb_link().child(name))))
+    };
+    view().child(crumb("Hand")).child(
+        theme_scope()
+            .tokens(ScopeTokens::new().set("link-cursor", "0"))
+            .child(crumb("Arrow")),
+    )
+}
+
+/// A link shows `nsh/base`'s pointing hand; `link-cursor` 0 keeps the
+/// arrow.
+#[test]
+fn a_links_cursor_follows_link_cursor() {
+    let (app, styles) = common::start_styled::<Cursors>(true);
+    let cursor = |name: &str| common::style(&app, &styles, &format!("role:link[{name}]")).cursor;
+    assert_eq!(cursor("Hand"), nsh_core::Cursor::Pointer);
+    assert_eq!(cursor("Arrow"), nsh_core::Cursor::Default);
+}

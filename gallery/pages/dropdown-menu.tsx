@@ -140,7 +140,7 @@ export function DropdownMenuPage() {
       <TokensSection
         prefix="menu"
         component="DropdownMenu"
-        note="Select's list shares these tokens, so a change here reaches it too. The popup's fill, edge, corners and shadow are the popover tokens."
+        note="Select's list shares these tokens, so a change here reaches it too. The popup's fill, edge, corners and shadow are the popover tokens. menu-item-icon-visible and menu-group-separator-visible are a host's conventions: 0 draws no leading icons and no lines between groups, as menus on web pages."
       />
     </Page>
   );

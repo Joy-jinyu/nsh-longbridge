@@ -4,6 +4,7 @@
 //! `docs/tokens.md`.
 
 mod file;
+mod host;
 mod resolve;
 mod scope;
 pub mod seeds;
@@ -11,6 +12,10 @@ pub mod semantic;
 mod token;
 
 pub use file::{default_theme_json, registry, token_table};
+pub use host::{
+    HostConvention, HostConventionDecl, HostConventions, HostKind, HostValue,
+    switch_from_token_value, switch_to_token_value,
+};
 pub use resolve::{Theme, resolve_color_in, resolve_number_in, theme};
 pub(crate) use scope::{CapturedScope, capture_scope, provide_over};
 pub use scope::{

@@ -1011,3 +1011,53 @@ fn a_button_disabled_by_its_toolbar_shows_no_hover() {
     app.run_for(std::time::Duration::from_millis(300)).unwrap();
     assert!(!underlined(&app, "text:Help"), "no underline");
 }
+
+/// A link in a scope that turns the hand and the underline off
+/// (`link-cursor: 0`, `link-hover-underline: 0`) while `off` holds.
+#[component]
+fn HostLink() -> impl IntoElement {
+    let off = signal(false);
+    view()
+        .flex_col()
+        .items_start()
+        .gap(px(8.0))
+        .p(px(20.0))
+        .child(
+            nsh_longbridge::theme_scope()
+                .tokens(move || {
+                    let flag = if off.get() { "0" } else { "1" };
+                    nsh_longbridge::ScopeTokens::new()
+                        .set("link-cursor", flag)
+                        .set("link-hover-underline", flag)
+                })
+                .child(
+                    button()
+                        .variant(ButtonVariant::Link)
+                        .accessibility_label("Docs")
+                        .child("Docs"),
+                ),
+        )
+        .child(
+            button()
+                .on_press(move |_: &_| off.update(|o| *o = !*o))
+                .child("Host"),
+        )
+}
+
+/// `link-cursor` 0 keeps the arrow on a `link`, `link-hover-underline` 0
+/// leaves it without an underline under the pointer; both follow a change
+/// of the tokens after the button is made.
+#[test]
+fn a_links_cursor_and_underline_follow_the_hosts_tokens() {
+    let (mut app, styles) = common::start_styled::<HostLink>(true);
+    app.hover("role:button[Docs]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(cursor(&app, &styles, "role:button[Docs]"), Cursor::Pointer);
+    assert!(underlined(&app, "text:Docs"));
+
+    app.press("text:Host").unwrap();
+    app.hover("role:button[Docs]").unwrap();
+    app.run_for(std::time::Duration::from_millis(300)).unwrap();
+    assert_eq!(cursor(&app, &styles, "role:button[Docs]"), Cursor::Default);
+    assert!(!underlined(&app, "text:Docs"), "no underline");
+}
