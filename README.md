@@ -20,8 +20,8 @@ import { Button } from "nsh-longbridge";
 Rust apps depend on the crate (`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge" }`) and
 `use nsh_longbridge::*`.
 
-It requires NSH 0.9. Within `0.1.x` the public API only grows, but for one recorded change: press events carry a
-`PressEvent` (see [CHANGELOG.md](CHANGELOG.md) for the migration).
+It requires NSH 0.9. Within `0.1.x` the public API only grows, but for a few recorded changes, each with its migration
+([docs/api-design.md](docs/api-design.md), "Exceptions").
 
 ## Agent skill
 

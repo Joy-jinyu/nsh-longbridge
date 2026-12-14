@@ -565,7 +565,7 @@ date_picker()
     yet (Decisions 7), so no key clears a `DatePicker`, and the `confirm` path, which binds the field's keys itself,
     binds none either: both paths agree. With nsh 0.8.0 itself, which predates the change, the default path still
     clears with them; the `confirm` path does not. A breaking change of the library's behavior (`onChange(null)` no
-    longer reported for them), recorded in [api-design.md](../api-design.md) "Exceptions" and the changelog: an app
+    longer reported for them), recorded in [api-design.md](../api-design.md) "Exceptions": an app
     that lets the user clear a date gives them a control of its own (a button setting `value` to `null`) until
     `cleanable` comes.
 17. **No local today on the web.** The typed fields' example is today in the local time zone, which natively is

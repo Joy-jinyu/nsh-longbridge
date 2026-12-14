@@ -311,8 +311,7 @@ A rule an already released name breaks is not fixed by renaming it (V1). The nam
 its reason (`NAMES`, `CONTROLLED`, `WITHOUT_SPEC`, `KEBAB_VALUES`, `NSH_TYPES`), so new code cannot copy it unnoticed,
 and a test fails once an exception no longer applies. The next minor release revisits each one.
 
-A breaking change within `0.1.x` is made only as a maintainer's decision, recorded here with its migration and in
-`CHANGELOG.md`. Recorded:
+A breaking change within `0.1.x` is made only as a maintainer's decision, recorded here with its migration. Recorded:
 
 - **Press events carry a `PressEvent` (E4, E5).** `Button`'s `onPress` (and so `AlertDialogAction`,
   `AlertDialogCancel` and `DialogClose`'s), `SelectionBarAction`'s and `InputGroupButton`'s, data-less until then,
@@ -320,7 +319,9 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
   unchanged. Rust listeners take the event: `.on_press(move || ..)` becomes `.on_press(move |_: &_| ..)` (`move |_|
   ..` does not compile: the argument must be a reference), or `.on_press(move |e: &PressEvent| ..)` to read it;
   with NSH's prelude glob-imported too, name `nsh_longbridge::PressEvent` by its path or rename it on import. The
-  first exception to V1 within `0.1.x`; a press event added later has the payload from its first release.
+  first exception to V1 within `0.1.x`; a press event added later has the payload from its first release. A Rust
+  `match` on `ButtonEvent::Press`, `SelectionBarActionEvent::Press` or `InputGroupButtonEvent::Press` binds the
+  payload: `ButtonEvent::Press(e)` (or `Press(_)`).
 - **Delete and Backspace no longer clear a `DatePicker` (V1: an event no longer emitted where it was).** `nsh/base`
   now clears with them only a `cleanable` picker, and the library's takes no `cleanable` yet, so neither path
   (`confirm` included) reports `onChange(null)` for them. Followed on both paths, as the maintainer decided; an app
@@ -331,7 +332,18 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
   and NSH 0.9 refuses a file that names them. Renamed into Tailwind 4's type namespace, `text-control` and
   `text-control-xs` to `-lg` (Rust `TEXT_CONTROL*`), with no alias, as the maintainer decided: few apps used them, and
   moving to NSH 0.9 has them edit their theme file anyway. `tests/tokens.rs` keeps every number token off `font-*` names
-  (`font-weight-*` aside, which NSH reads as numbers).
+  (`font-weight-*` aside, which NSH reads as numbers). The tokens derived from them keep their names (`icon-size-*`,
+  `badge-font-size`, `input-font-size-md`). Migration:
+  - A theme file copied from `themes/default.json` or a preset: rename the keys and the `var()`s that name them, or
+    copy the file again. This turns the previous `themes/default.json` into the new one:
+
+    ```sh
+    perl -pi -e 's/"font-size(-xs|-sm|-md|-lg)?"/"text-control$1"/g; s/--font-size(-xs|-sm|-md|-lg)?(?![\w-])/--text-control$1/g' theme.json
+    ```
+
+  - TSX: a `ThemeScope`'s `tokens` and a `setTheme` theme name the new tokens (`tokens={{ "text-control": "13px" }}`).
+  - Rust: `theme::seeds::FONT_SIZE` becomes `TEXT_CONTROL`, `theme::semantic::FONT_SIZE_XS` … `FONT_SIZE_LG` become
+    `TEXT_CONTROL_XS` … `TEXT_CONTROL_LG`; rename the names passed to `set_tokens` and `provide_theme_scope` too.
 
 ## What review checks
 
