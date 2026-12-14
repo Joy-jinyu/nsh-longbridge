@@ -110,7 +110,7 @@ filter, highlight and typeahead run over the titles; a component cannot read its
   the field and the chip going end it. The field's focus is watched on the combobox's node (`ElementRef`'s focus in
   and out), as `nsh/base` gives no handle on its input.
 - **The list**: Select's list drawing in `foundation::menu` (`list_look!`), which Select and Combobox call: the popup
-  surface, `menu-padding`, the rows' look and highlight, the library's `renderItem` with the check (here shown for
+  surface, list padding, the rows' look and highlight, the library's `renderItem` with the check (here shown for
   each value in the current value) and the group headings (`menu-label-*`), on `nsh/base`'s `popup*`, `list*`,
   `item*` and `group*` parts. The list's height, its padding inside, is capped at `combobox-list-max-height`; the
   popup shrinks with it.
@@ -247,9 +247,13 @@ No variants.
 
 ### The list
 
+The popup's titles and headings align with the field's text before any chips. The list and row split the
+field's inset after accounting for the two border widths (Select's Decisions 20). The sheet keeps
+`menu-sheet-padding` around the rows and `menu-item-padding-x` inside them.
+
 Select's list, the same parts and values (Select's "The list"): the popup surface (`popover`, `popover-border`,
-`popover-radius`, shadow tier 3), padding `menu-padding`, rows `menu-item-height-<size>` with the title and the check
-at the end (each chosen value checked), group headings in `menu-label-font-size` / `menu-label-foreground`, as wide
+`popover-radius`, shadow tier 3), rows `menu-item-height-<size>` with the title and the check at the end
+(each chosen value checked), group headings in `menu-label-font-size` / `menu-label-foreground`, as wide
 as the field and at least as `menu-min-width` and as its widest title (measured in `menu-item-match-font-weight`, the
 weight a matched part takes; Select's Decisions 14), `popover-offset` (4) below it. Its height is at most
 `combobox-list-max-height` (348, its padding inside: about eight and a half rows at `md`, so a cut row shows there is
@@ -257,7 +261,7 @@ more) and the room on its side; the popup shrinks with it.
 
 The empty state: Select's (`foundation::menu`'s, one drawing for both lists): the words centered, 14,
 `combobox-empty-foreground` (`muted-foreground`), `spacing × 3` (12) from the surface's top and bottom edges (the
-empty list's own padding counted), the rows' padding at the sides; the app's `empty` inherits the color and size
+empty list's own padding counted), `menu-item-padding-x` at the sides; the app's `empty` inherits the color and size
 (Decisions 11).
 
 **The matched part.** While the query has text, the first place it matches each title (as the filter matches:

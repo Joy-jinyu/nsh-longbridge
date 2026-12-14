@@ -35,10 +35,7 @@ use crate::{
         field_ref::FieldRef,
         icon::{IconName, icon_size_token, icon_view, provide_text_color},
         labels::{self, Label},
-        menu::{
-            self, ListLook, MENU_ITEM_PADDING_X, MENU_PADDING, MENU_SEPARATOR, MENU_SHEET_PADDING,
-            list_look,
-        },
+        menu::{self, ListLook, MENU_SEPARATOR, list_look},
         popup::{self, POPOVER_MARGIN, POPOVER_OFFSET},
         size::Size,
         trigger,
@@ -477,16 +474,11 @@ fn search_style(t: Theme, size: Size, app: InputPartStyle) -> InputPartStyle {
     } else {
         t.length(input::height_token(size))
     };
-    let inset = if sheet {
-        t.length(MENU_SHEET_PADDING)
-    } else {
-        t.length(MENU_PADDING)
-    } + t.length(MENU_ITEM_PADDING_X);
     let font_size = t.length(menu::item_font_size_token(size));
     let look = StyleRefinement::default()
         .flex_shrink_0()
         .h(height)
-        .px(inset)
+        .px(menu::field_list_inset(t, size))
         .text_size(font_size)
         .line_height(line_height(font_size))
         .text_color(t.color(POPOVER_FOREGROUND))

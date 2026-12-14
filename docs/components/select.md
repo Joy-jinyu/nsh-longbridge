@@ -92,10 +92,11 @@ component cannot read its children's props. So:
   after it) and `groupClass` (the app's `labelClass`).
 - **The popup and the sheet**: `foundation::popup::surface(t)` (Popover's, shared by every popup) on `nsh/base`'s
   `popupClass` / `popupStyle`, set as a bound prop as DropdownMenu's (its NSH gaps 1, the same accepted limits), so it
-  follows the tokens while open; `listStyle` (bound too) gives the list the menu's padding (`menu-padding`;
-  `menu-sheet-padding` in the sheet, whose panel has none but the bottom safe area). The sheet is `!is_desktop()`
-  here (`popup::dropdown`), unlike a menu's, which stays a popup on an iPad in a regular width. The sheet takes the
-  surface without its transitions (`popup::still_surface`): `nsh/base` slides it, and a transition would drag it.
+  follows the tokens while open. The bound `listStyle` uses `menu-padding` within the field's horizontal inset
+  (Decisions 20) or `menu-sheet-padding` in the sheet. The sheet panel adds only the bottom safe area. A sheet opens
+  when `!is_desktop()` (`popup::dropdown`), unlike a menu, which stays a popup on an iPad in a regular width.
+  The sheet takes the surface without its transitions (`popup::still_surface`) because `nsh/base` slides it
+  and a transition would drag it.
 - **Text styles and scope**: as DropdownMenu's: the popup resets inherited text styles and reads the `ThemeScope`
   around the `Select`.
 - **The search field** (`searchable`): `nsh/base`'s input above the rows, its look a bound `searchStyle` (the app's
@@ -250,10 +251,10 @@ The menu look (DropdownMenu's "The menu look"), with a select's own parts:
 
 | Part | Layout | Classes |
 |---|---|---|
-| Surface | The popup surface (`foundation::popup::surface`: `popover`, `popover-border`, `popover-radius`, `popover-shadow` 3, `md`); padding `menu-padding` (4) inside the scrolling list; at least as wide as the trigger, as `menu-min-width` (128) and as its widest title (with the check's room on the chosen row) and group heading (Decisions 14, 15) | `rounded-md border bg-popover shadow-md min-w-[8rem]`, viewport `p-1`, at least the trigger's width |
-| Row | At least `menu-item-height-<size>` high, with (`menu-item-height-<size>` − the title's line) / 2 above and below its content (4 at `md`), so a `renderItem` taller than a line makes it taller (Decisions 18); padding `menu-item-padding-x` (8) at the start; the title (one line, ellipsis) `flex: 1`; then, on the chosen row only, the `check` (`icon-size-<size>`), `menu-item-end-gap` (8) after the title (a row not chosen gives that room to the title, Decisions 15); and `menu-item-padding-x` before the end (32 with the check at `md`, `pr-8`); corners `menu-item-radius`; text `menu-item-font-size-<size>` | `py-1.5 pr-8 pl-2 text-sm rounded-sm`, the check `absolute right-2 size-3.5`, `CheckIcon size-4` |
+| Surface | The popup surface (`foundation::popup::surface`: `popover`, `popover-border`, `popover-radius`, `popover-shadow` 3, `md`); padding `menu-padding` (4) inside the scrolling list, capped horizontally by the field's text inset inside the popup border (Decisions 20); at least as wide as the trigger, as `menu-min-width` (128) and as its widest title (with the check's room on the chosen row) and group heading (Decisions 14, 15) | `rounded-md border bg-popover shadow-md min-w-[8rem]`, viewport `p-1`, at least the trigger's width |
+| Row | At least `menu-item-height-<size>` high, with (`menu-item-height-<size>` − the title's line) / 2 above and below its content (4 at `md`), so a `renderItem` taller than a line makes it taller (Decisions 18); side padding fills the remaining space up to the field's text inset (4 at `xs`, 6 at `sm`, 8 at `md` and `lg` by default). A sheet uses `menu-item-padding-x` (Decisions 20); the title (one line, ellipsis) `flex: 1`; then, on the chosen row only, the `check` (`icon-size-<size>`), `menu-item-end-gap` (8) after the title (a row not chosen gives that room to the title, Decisions 15); and the same padding before the end (32 with the check at `md`, `pr-8`); corners `menu-item-radius`; text `menu-item-font-size-<size>` | `py-1.5 pr-8 pl-2 text-sm rounded-sm`, the check `absolute right-2 size-3.5`, `CheckIcon size-4` |
 | Check | `icon-size-<size>`, the row's text color | — |
-| Group header | Height `menu-item-height-<size>`, padding `menu-item-padding-x` at the sides, `menu-label-font-size` (12), `menu-label-foreground` (the menu family's) | `px-2 py-1.5 text-xs text-muted-foreground` |
+| Group header | Height `menu-item-height-<size>`, the rows' padding at the sides, `menu-label-font-size` (12), `menu-label-foreground` (the menu family's) | `px-2 py-1.5 text-xs text-muted-foreground` |
 | Distance | `popover-offset` (4) from the trigger when on a side; none over it | `popper`: `translate-y-1` |
 
 The row heights and concentric row corners are DropdownMenu's; there are no separators or scroll buttons.
@@ -262,7 +263,7 @@ The row heights and concentric row corners are DropdownMenu's; there are no sepa
 
 | Part | Layout | Classes |
 |---|---|---|
-| Search field | A band across the surface above the rows (which scroll under it): height `input-height-<size>` (32 at `md`; on a touch screen `menu-item-height-<size>`, 44); text inset `menu-padding` + `menu-item-padding-x` (12) at both sides, so it starts where the rows' titles do (`menu-sheet-padding` + `menu-item-padding-x` in the sheet); text `menu-item-font-size-<size>` in `popover-foreground`, placeholder `input-placeholder-foreground`; no fill, no edge, no ring; a `border-width` line in `menu-separator` under it | `flex h-9 items-center gap-2 border-b px-3`, the input `h-10 w-full bg-transparent py-3 text-sm outline-hidden placeholder:text-muted-foreground` |
+| Search field | A band across the surface above the rows (which scroll under it): height `input-height-<size>` (32 at `md`; on a touch screen `menu-item-height-<size>`, 44); text inset by the list and row padding together on both sides (12 at `md` by default, `menu-sheet-padding` + `menu-item-padding-x` in the sheet), aligned with row titles; text `menu-item-font-size-<size>` in `popover-foreground`, placeholder `input-placeholder-foreground`; no fill, no edge, no ring; a `border-width` line in `menu-separator` under it | `flex h-9 items-center gap-2 border-b px-3`, the input `h-10 w-full bg-transparent py-3 text-sm outline-hidden placeholder:text-muted-foreground` |
 | List | While searchable, at most `select-list-max-height` (348) tall on desktops; the sheet keeps its own height | `max-h-[300px]` |
 | Empty | Centered words, 14 (`text-sm`), `select-empty-foreground`, `spacing × 3` (12) from the search field's line (the empty list's own padding counted) and from the surface's edge; the app's `empty` inherits the color and size | `py-6 text-center text-sm` |
 
@@ -622,7 +623,7 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     the choices. The list is at least the trigger's width (so it reads as attached to it), and wider when a title needs
     it, its start edge still on the trigger's (`align` start), so the titles stay on the trigger's text spine. The library measures each title in the rows' font
     (`measure_text`, the system font at `menu-item-font-size-<size>`) and each group heading, adds the row's padding,
-    the check's room, `menu-padding` and the edges, and gives that as the surface's least width: a popup style over
+    the check's room, the list's side padding and the edges, and gives that as the surface's least width: a popup style over
     `nsh/base`'s trigger width. An app font other than the system's is measured in the system's; `renderItem` rows are
     not measured (NSH gaps 5). Combobox's list does the same.
 15. **Only the chosen row makes room for its check**: every row used to keep the check's 24 points (`md`) beside its
@@ -655,6 +656,15 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     hover, showed nothing at all (conventions.md: every state visible). The look is classes made from the tokens, as
     its hover is (`nsh/base` knows the button's states): `active:` with the fill, `motion-safe:active:` with the
     scale.
+20. **Align the popup with the field.** The Design Guides have fields and their lists share a text inset.
+    A fixed 8 points of row padding put titles 4 points too far in at `xs` and 2 at `sm`. The target distance from
+    the outer edge is `input-border-width` + `input-padding-x-<size>`. Subtract the popup's `border-width` and
+    clamp at zero. The list takes up to `menu-padding` on either side and each row takes the remainder. Vertical
+    padding stays `menu-padding`. The headings, search field and minimum width use the same inset.
+    With the default theme the `md` and `lg` rows are unchanged (V4). When the popup and framed trigger have
+    the same width and position, the check lines up with the chevron. A wider popup keeps the same end inset.
+    An `unstyled` trigger leaves its frame to the app and the list keeps the normal field inset for its size.
+    A sheet uses `menu-sheet-padding` and `menu-item-padding-x` regardless of field size. No API changes.
 
 ## Later
 

@@ -461,7 +461,7 @@ pub fn Command(props: CommandProps, cx: Scope<CommandEvent>) -> impl IntoElement
         parts.item_class = Prop::from(IntoReactive::<Option<SharedString>>::into_reactive(
             move || Some(menu::list_item_class(t, props.item_class.get())),
         ));
-        parts.item_style = menu::list_item_style(t, size, props.item_style);
+        parts.item_style = menu::list_item_style(t, size, false, props.item_style);
         parts.group_class = props.label_class;
         parts.group_style = Prop::from(IntoReactive::<TextPartStyle>::into_reactive(heading));
         parts.separator_class = props.separator_class;
