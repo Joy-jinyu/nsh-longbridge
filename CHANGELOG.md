@@ -5,6 +5,14 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 
 ## Unreleased
 
+### Stepper: indicator edges
+
+A step's indicator can have an edge, for design systems that outline the current step (a ring with its number) or the
+upcoming ones rather than fill them: `stepper-indicator-border`, `stepper-current-indicator-border` and
+`stepper-done-indicator-border` (transparent), `stepper-indicator-border-width` (`border-width`) and
+`stepper-current-indicator-border-width` (the former's). The edge is inside the indicator's size. Additive; the
+components look the same.
+
 ### Tables: the header's edge has its own token
 
 `table-head-border`, the line under a `Table`'s or a `DataTable`'s column titles, for design systems whose header line

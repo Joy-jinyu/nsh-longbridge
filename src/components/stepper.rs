@@ -8,6 +8,8 @@
 
 use std::{cell::Cell, rc::Rc};
 
+use crate::theme::TRANSPARENT;
+
 use nsh_core::{
     AccessibilityCurrent,
     element::{Style, TextPartStyle, layout_rtl},
@@ -44,14 +46,25 @@ tokens! {
     STEPPER_INDICATOR_SIZE: Length = "stepper-indicator-size" => |t| t.length(SPACING) * 6.0,
     /// An upcoming step's indicator fill.
     STEPPER_INDICATOR: Color = "stepper-indicator" => |t| t.color(MUTED),
+    /// An upcoming step's indicator edge: none.
+    STEPPER_INDICATOR_BORDER: Color = "stepper-indicator-border" => |_| TRANSPARENT,
+    /// The indicator edge's thickness (an upcoming or a done step's),
+    /// inside its size.
+    STEPPER_INDICATOR_BORDER_WIDTH: Length = "stepper-indicator-border-width" => |t| t.length(BORDER_WIDTH),
     /// An upcoming step's number or icon.
     STEPPER_INDICATOR_FOREGROUND: Color = "stepper-indicator-foreground" => |t| t.color(MUTED_FOREGROUND),
     /// The current step's indicator fill.
     STEPPER_CURRENT_INDICATOR: Color = "stepper-current-indicator" => |t| t.color(PRIMARY),
+    /// The current step's indicator edge: none.
+    STEPPER_CURRENT_INDICATOR_BORDER: Color = "stepper-current-indicator-border" => |_| TRANSPARENT,
+    /// The current step's indicator edge thickness.
+    STEPPER_CURRENT_INDICATOR_BORDER_WIDTH: Length = "stepper-current-indicator-border-width" => |t| t.length(STEPPER_INDICATOR_BORDER_WIDTH),
     /// The current step's number or icon.
     STEPPER_CURRENT_INDICATOR_FOREGROUND: Color = "stepper-current-indicator-foreground" => |t| t.color(PRIMARY_FOREGROUND),
     /// A done step's indicator fill.
     STEPPER_DONE_INDICATOR: Color = "stepper-done-indicator" => |t| t.color(STEPPER_CURRENT_INDICATOR),
+    /// A done step's indicator edge: none.
+    STEPPER_DONE_INDICATOR_BORDER: Color = "stepper-done-indicator-border" => |_| TRANSPARENT,
     /// A done step's check.
     STEPPER_DONE_INDICATOR_FOREGROUND: Color = "stepper-done-indicator-foreground" => |t| t.color(STEPPER_CURRENT_INDICATOR_FOREGROUND),
     /// A done step's indicator fill under the pointer, while it can be
@@ -526,9 +539,24 @@ fn indicator_class(
             Place::Upcoming => (STEPPER_INDICATOR, STEPPER_INDICATOR_FOREGROUND),
         }
     };
+    // The edge by place, inside the size; an error's is its fill.
+    let (edge, width) = match place {
+        _ if invalid => (STEPPER_INDICATOR_INVALID, STEPPER_INDICATOR_BORDER_WIDTH),
+        Place::Done => (
+            STEPPER_DONE_INDICATOR_BORDER,
+            STEPPER_INDICATOR_BORDER_WIDTH,
+        ),
+        Place::Current => (
+            STEPPER_CURRENT_INDICATOR_BORDER,
+            STEPPER_CURRENT_INDICATOR_BORDER_WIDTH,
+        ),
+        Place::Upcoming => (STEPPER_INDICATOR_BORDER, STEPPER_INDICATOR_BORDER_WIDTH),
+    };
     let c = Classes::new()
         .push("rounded-full")
         .length("", "size", t.length(STEPPER_INDICATOR_SIZE))
+        .length("", "border", t.length(width))
+        .color("", "border", t.color(edge))
         .color("", "bg", t.color(fill))
         .color("", "text", t.color(foreground))
         .length("", "text", number_size)

@@ -138,17 +138,17 @@ denser or larger stepper sets `stepper-indicator-size` and the type in a `ThemeS
 
 | State | Indicator | Content | Connector after it |
 |---|---|---|---|
-| upcoming | `stepper-indicator` (`muted`) | Its number (or `icon`) in `stepper-indicator-foreground` (`muted-foreground`) | `stepper-connector` (`border`) |
-| current | `stepper-current-indicator` (`primary`) | Its number (or `icon`) in `stepper-current-indicator-foreground` (`primary-foreground`) | `stepper-connector` |
-| done | `stepper-done-indicator` (`primary`) | `check` in `stepper-done-indicator-foreground` (`primary-foreground`) | `stepper-done-connector` (`primary`) |
-| `invalid` | `stepper-indicator-invalid` (`destructive`) | `x` in `stepper-indicator-invalid-foreground` (`destructive-foreground`) | As its position says |
+| upcoming | `stepper-indicator` (`muted`), edge `stepper-indicator-border` (transparent) | Its number (or `icon`) in `stepper-indicator-foreground` (`muted-foreground`) | `stepper-connector` (`border`) |
+| current | `stepper-current-indicator` (`primary`), edge `stepper-current-indicator-border` (transparent), `stepper-current-indicator-border-width` thick | Its number (or `icon`) in `stepper-current-indicator-foreground` (`primary-foreground`) | `stepper-connector` |
+| done | `stepper-done-indicator` (`primary`), edge `stepper-done-indicator-border` (transparent) | `check` in `stepper-done-indicator-foreground` (`primary-foreground`) | `stepper-done-connector` (`primary`) |
+| `invalid` | `stepper-indicator-invalid` (`destructive`), its edge the same | `x` in `stepper-indicator-invalid-foreground` (`destructive-foreground`) | As its position says |
 
 | Part | Layout |
 |---|---|
 | Root | Horizontal: a row, `items-start`, `w-full` (a class). Vertical: a column |
 | Item | Horizontal: a row; every item but the last grows (`flex: 1 1 auto`) so the connectors share the room left. Vertical: a column, `relative`, `stepper-item-gap` (24) below it but the last |
 | Trigger | A row, `items-start`, `stepper-gap` (8) between the indicator and the text; corners half the indicator's size (a pill around the circle, for the focus ring) |
-| Indicator | A circle `stepper-indicator-size` (24) across (`rounded-full`, a class, so `indicatorClass="rounded-md"` makes it a rounded square), its content centered, `font-weight-medium`, tabular figures |
+| Indicator | A circle `stepper-indicator-size` (24) across, its edge inside that size, `stepper-indicator-border-width` (`border-width`) thick (the current step's `stepper-current-indicator-border-width`) (`rounded-full`, a class, so `indicatorClass="rounded-md"` makes it a rounded square), its content centered, `font-weight-medium`, tabular figures |
 | Text | A column; padded at its top so the label's first line is centered on the indicator ((24 − 20) / 2 = 2) |
 | `label` | `text-control-md` (14) on its line height (20), `font-weight-medium`, `stepper-label-foreground` (`foreground`); not wrapped |
 | `description` | `text-control-sm` (14) on its line height (20), `stepper-description-foreground` (`muted-foreground`) |
@@ -199,10 +199,15 @@ Values are those of `nsh/base`'s default theme.
 |---|---|---|---|
 | `stepper-indicator-size` | length | `spacing × 6` | 24 |
 | `stepper-indicator` | color | `muted` |  |
+| `stepper-indicator-border` | color | `transparent` |  |
+| `stepper-indicator-border-width` | length | `border-width` | 1 |
 | `stepper-indicator-foreground` | color | `muted-foreground` |  |
 | `stepper-current-indicator` | color | `primary` |  |
+| `stepper-current-indicator-border` | color | `transparent` |  |
+| `stepper-current-indicator-border-width` | length | `stepper-indicator-border-width` | 1 |
 | `stepper-current-indicator-foreground` | color | `primary-foreground` |  |
 | `stepper-done-indicator` | color | `stepper-current-indicator` |  |
+| `stepper-done-indicator-border` | color | `transparent` |  |
 | `stepper-done-indicator-foreground` | color | `stepper-current-indicator-foreground` |  |
 | `stepper-done-indicator-hover` | color | `stepper-done-indicator × 90%` |  |
 | `stepper-indicator-invalid` | color | `destructive` |  |

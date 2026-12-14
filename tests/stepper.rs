@@ -18,13 +18,14 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use common::{bounds, fill, light, parent_of, radius, start_styled, tab};
+use common::{bounds, css, fill, light, parent_of, radius, start_styled, tab};
 use nsh_core::{AccessibilityCurrent, NodeId, geometry::Axis, prelude::*};
 use nsh_longbridge::{
     ScopeTokens,
     components::stepper::{
-        STEPPER_CONNECTOR, STEPPER_CURRENT_INDICATOR, STEPPER_DONE_CONNECTOR,
-        STEPPER_DONE_INDICATOR, STEPPER_INDICATOR, STEPPER_INDICATOR_INVALID,
+        STEPPER_CONNECTOR, STEPPER_CURRENT_INDICATOR, STEPPER_CURRENT_INDICATOR_BORDER,
+        STEPPER_DONE_CONNECTOR, STEPPER_DONE_INDICATOR, STEPPER_DONE_INDICATOR_BORDER,
+        STEPPER_INDICATOR, STEPPER_INDICATOR_BORDER, STEPPER_INDICATOR_INVALID,
     },
     stepper, stepper_item, theme_scope,
 };
@@ -585,4 +586,41 @@ fn the_orientation_follows_the_app() {
     let line = bounds(&app, &format!("view:{}", connector(&app, "One")));
     // From 4 below the first indicator to 4 above the second.
     assert_eq!((line.size.width.0, line.size.height.0), (2.0, 16.0));
+}
+
+/// The checkout flow in a scope that outlines the current and upcoming
+/// steps, the current one thicker.
+#[component]
+fn Outlined() -> impl IntoElement {
+    theme_scope()
+        .tokens(
+            ScopeTokens::new()
+                .set("stepper-current-indicator", "transparent")
+                .set("stepper-current-indicator-border", "#18181b")
+                .set("stepper-current-indicator-border-width", "2px")
+                .set("stepper-indicator", "transparent")
+                .set("stepper-indicator-border", "#e4e4e7"),
+        )
+        .child(flow(false, false))
+}
+
+/// Each place's edge follows its tokens, inside the indicator's size; by
+/// default none shows.
+#[test]
+fn the_indicators_edges_follow_their_place() {
+    let (app, styles) = start_styled::<Outlined>(true);
+    let edge = |label: &str| {
+        let s = common::style(&app, &styles, &indicator(&app, label));
+        (s.borders.widths.top.0, s.borders.colors[0].0)
+    };
+    assert_eq!(edge("Shipping"), (2.0, css("#18181b").unwrap()));
+    assert_eq!(edge("Payment"), (1.0, css("#e4e4e7").unwrap()));
+    assert_eq!(edge("Account").1 & 0xff, 0, "a done step's edge unseen");
+    assert_eq!(
+        common::size(&app, &indicator(&app, "Shipping")),
+        (24.0, 24.0)
+    );
+    assert_eq!(light(STEPPER_INDICATOR_BORDER), None);
+    assert_eq!(light(STEPPER_CURRENT_INDICATOR_BORDER), None);
+    assert_eq!(light(STEPPER_DONE_INDICATOR_BORDER), None);
 }
