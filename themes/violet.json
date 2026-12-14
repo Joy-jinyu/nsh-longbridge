@@ -1,0 +1,33 @@
+{
+  "name": "nsh-longbridge violet",
+  "cssVars": {
+    "light": {
+      "primary": "oklch(0.55 0.24 287)",
+      "primary-foreground": "oklch(0.985 0.006 287)",
+      "secondary": "oklch(0.967 0.001 286.375)",
+      "secondary-foreground": "oklch(0.21 0.006 285.885)",
+      "destructive": "oklch(0.58 0.17 25)",
+      "chart-1": "oklch(0.86 0.07 287)",
+      "chart-2": "oklch(0.75 0.14 287)",
+      "chart-3": "oklch(0.65 0.2 287)",
+      "chart-4": "oklch(0.55 0.24 287)",
+      "chart-5": "oklch(0.45 0.2 287)",
+      "sidebar-primary": "oklch(0.55 0.24 287)",
+      "sidebar-primary-foreground": "oklch(0.985 0.006 287)"
+    },
+    "dark": {
+      "primary": "oklch(0.72 0.16 287)",
+      "primary-foreground": "oklch(0.22 0.05 287)",
+      "secondary": "oklch(0.274 0.006 286.033)",
+      "secondary-foreground": "oklch(0.985 0 0)",
+      "destructive": "oklch(0.68 0.14 22)",
+      "chart-1": "oklch(0.88 0.06 287)",
+      "chart-2": "oklch(0.79 0.11 287)",
+      "chart-3": "oklch(0.7 0.15 287)",
+      "chart-4": "oklch(0.61 0.17 287)",
+      "chart-5": "oklch(0.52 0.15 287)",
+      "sidebar-primary": "oklch(0.72 0.16 287)",
+      "sidebar-primary-foreground": "oklch(0.22 0.05 287)"
+    }
+  }
+}

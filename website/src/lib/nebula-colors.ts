@@ -22,6 +22,8 @@ const NOCTURNE = ['#0b0a1f', '#3b1d8f', '#ff4d8d', '#ff9e5e', '#1b6cff'];
 type Stop = [number, number, number | `=${number}`];
 
 const SETS: Record<string, Stop[]> = {
+  // Plum to violet, a lilac light, a magenta accent.
+  violet: [[0.16, 0.05, 5], [0.36, 0.17, 0], [0.68, 0.18, -10], [0.88, 0.08, 15], [0.62, 0.2, '=340']],
   // Azure toward cyan, a cream light, a violet accent.
   blue: [[0.16, 0.04, 5], [0.36, 0.15, 8], [0.7, 0.15, -28], [0.88, 0.09, '=85'], [0.58, 0.21, '=295']],
   // Deep teal to mint, a pale lime light, an azure accent.

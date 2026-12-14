@@ -17,6 +17,7 @@ import blue from '../../../themes/blue.json';
 import green from '../../../themes/green.json';
 import indigo from '../../../themes/indigo.json';
 import rose from '../../../themes/rose.json';
+import violet from '../../../themes/violet.json';
 import compact from '../../../themes/compact.json';
 import { parseColor } from '../../../gallery/ui/color';
 import { sites } from '../../../gallery/ui/site-colors';
@@ -30,6 +31,7 @@ interface ThemeFile {
 /** The presets, in the order the pickers show them (`gallery/theme.ts`). */
 export const presets: { id: string; label: string; file: ThemeFile | null }[] = [
   { id: 'neutral', label: 'Neutral', file: null },
+  { id: 'violet', label: 'Violet', file: violet as ThemeFile },
   { id: 'indigo', label: 'Indigo', file: indigo as ThemeFile },
   { id: 'blue', label: 'Blue', file: blue as ThemeFile },
   { id: 'green', label: 'Green', file: green as ThemeFile },

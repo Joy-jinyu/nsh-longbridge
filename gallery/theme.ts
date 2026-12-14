@@ -13,6 +13,7 @@ import defaults from "../themes/default.json";
 import green from "../themes/green.json";
 import indigo from "../themes/indigo.json";
 import rose from "../themes/rose.json";
+import violet from "../themes/violet.json";
 import { type Lab, parseColor, toHex } from "./ui/color";
 
 export type Vars = Record<string, string>;
@@ -30,6 +31,7 @@ export interface Preset {
 
 export const colorPresets: Preset[] = [
   { id: "neutral", label: "Neutral", file: null },
+  { id: "violet", label: "Violet", file: violet as ThemeFile },
   { id: "indigo", label: "Indigo", file: indigo as ThemeFile },
   { id: "blue", label: "Blue", file: blue as ThemeFile },
   { id: "green", label: "Green", file: green as ThemeFile },
