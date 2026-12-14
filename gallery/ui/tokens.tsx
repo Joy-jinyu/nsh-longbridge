@@ -34,6 +34,10 @@ function rangeOf(name: string): { min: number; max: number; step: number; format
   if (/opacity/.test(name)) return { min: 0, max: 1, step: 0.1 };
   if (/animate/.test(name)) return { min: 0, max: 1, step: 1, format: (v) => (v ? "on" : "off") };
   if (/weight/.test(name)) return { min: 100, max: 900, step: 100 };
+  if (/scale/.test(name)) return { min: 0.8, max: 1.1, step: 0.01 };
+  if (/--line-height$/.test(name)) return { min: 8, max: 64, step: 1 };
+  if (/^text-/.test(name)) return { min: 8, max: 48, step: 1 };
+  if (/^(control-height-touch|touch-target)$/.test(name)) return { min: 24, max: 64, step: 2 };
   if (/max-width/.test(name)) return { min: 120, max: 640, step: 20 };
   // An offset may pull a popup back over its trigger (`menu-sub-offset`: −5).
   if (/offset/.test(name)) return { min: -24, max: 24, step: 1 };
@@ -44,7 +48,8 @@ function rangeOf(name: string): { min: number; max: number; step: number; format
   return { min: 0, max: 96, step: 1 };
 }
 
-function NumberEdit(props: { name: string }) {
+/** A number or length token's stepper; a change goes into the theme section. */
+export function NumberEdit(props: { name: string }) {
   const range = rangeOf(props.name);
   const kind = kindOf(props.name);
   const write = (v: number) => {

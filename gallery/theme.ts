@@ -148,6 +148,32 @@ export const seeds: Seed[] = [
   { name: "text-control", label: "Font size", min: 12, max: 16, step: 1 },
 ];
 
+/** The text tiers, each with its line height (`<tier>--line-height`), as the Customize page edits them. */
+export const textTiers = ["text-2xs", "text-xs", "text-sm", "text-base", "text-lg", "text-xl", "text-2xl", "text-3xl", "text-body", "text-article"];
+
+/** The font families a theme names (`font-sans`, `font-mono`); unset, the system's. */
+export const fontTokens = ["font-sans", "font-mono"];
+
+/**
+ * The semantic numbers and lengths no seed slider moves and no component page lists: motion,
+ * lines and focus, states, weights, touch sizes.
+ */
+export const foundationTokens = [
+  "duration",
+  "duration-fast",
+  "duration-slow",
+  "border-width",
+  "ring-width",
+  "ring-opacity",
+  "opacity-disabled",
+  "scale-active",
+  "scale-active-sm",
+  "font-weight-medium",
+  "font-weight-semibold",
+  "control-height-touch",
+  "touch-target",
+];
+
 export const setSeed = (name: string, value: number) => setToken("theme", name, `${value}px`);
 
 // ---------------------------------------------------------------- resolving
@@ -261,15 +287,16 @@ export function followers(seeds: Vars): Vars {
   return out;
 }
 
-export type TokenKind = "color" | "length" | "ms" | "tier" | "number";
+export type TokenKind = "color" | "length" | "ms" | "tier" | "number" | "font";
 
 /** What a token holds, from its section and its name. */
 export function kindOf(name: string): TokenKind {
   const vars = (defaults as ThemeFile).cssVars;
   if (vars.light?.[name] !== undefined) return "color";
+  if (/^font-(sans|mono)$/.test(name)) return "font";
   if (/duration|delay/.test(name)) return "ms";
   if (/-shadow$/.test(name)) return "tier";
-  if (/opacity|animate|weight/.test(name)) return "number";
+  if (/opacity|animate|weight|scale/.test(name)) return "number";
   return "length";
 }
 
@@ -277,6 +304,7 @@ export function kindOf(name: string): TokenKind {
 export function formatValue(name: string, s: Scheme = scheme()): string {
   const kind = kindOf(name);
   if (kind === "color") return colorOf(name, s) ? toHex(colorOf(name, s)!) : "—";
+  if (kind === "font") return raw(name, s) ?? "System";
   const n = numberOf(name, s);
   const r = String(Number(n.toFixed(2)));
   // Durations read in whole milliseconds (`duration × 4 / 3` of another seed is not).

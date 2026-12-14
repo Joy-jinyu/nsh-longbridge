@@ -5,14 +5,16 @@
 // stack them.
 
 import { Clipboard, Scroll, signal, Text, View, windowSize, type JSX } from "nsh";
-import { Badge, Button, Separator, Slider, Tabs, TabsList, TabsTrigger, ThemeScope } from "nsh-longbridge";
+import { Badge, Button, Input, Separator, Slider, Tabs, TabsList, TabsTrigger, ThemeScope } from "nsh-longbridge";
 import { ChevronDown, ChevronRight, FileText } from "nsh-icon-lucide";
 import {
   appearance,
   colorGroups,
   cssColor,
   editCount,
+  fontTokens,
   formatValue,
+  foundationTokens,
   isEdited,
   numberOf,
   resetAll,
@@ -22,6 +24,7 @@ import {
   seeds,
   setSeed,
   setToken,
+  textTiers,
   themeJson,
 } from "../theme";
 import { ColorEdit } from "../ui/color-edit";
@@ -31,6 +34,7 @@ import { Code as Source } from "../ui/code";
 import { DISPLAY, gutter, site } from "../ui/site";
 import { cardStyle, focusRing, ink, Kicker } from "../ui/site-ui";
 import { Stage } from "../ui/stage";
+import { NumberEdit } from "../ui/tokens";
 import { densityLabel, DensityTiles, presetLabel, PresetSwatches } from "../ui/theme-picker";
 
 /** The colors a scope demo sets: a green brand and square corners. */
@@ -154,6 +158,94 @@ function Seeds() {
             value={numberOf(s.name)}
             onChange={({ value }) => setSeed(s.name, value as number)}
           />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A reset for `names`, shown while one of them is edited. */
+function ResetGlyph(props: { names: string[]; label: string }) {
+  return (
+    <View class="w-5 items-center">
+      <If when={props.names.some(isEdited)}>
+        <Button
+          variant="ghost"
+          size="xs"
+          class="h-5 w-5 px-0"
+          accessibilityLabel={`Reset ${props.label}`}
+          onPress={() => props.names.forEach(resetToken)}
+        >
+          <Glyph icon={RotateCcw} size={12} />
+        </Button>
+      </If>
+    </View>
+  );
+}
+
+/** A token's name in the panel's rows. */
+function TokenName(props: { children: string }) {
+  return (
+    <Text class="flex-1 min-w-0 truncate font-mono text-xs" style={{ color: site().ink }}>
+      {props.children}
+    </Text>
+  );
+}
+
+/** The font families, typed: a CSS font list, or empty for the system's. */
+function Fonts() {
+  return (
+    <View class="gap-3">
+      {fontTokens.map((name) => (
+        <View class="gap-1.5">
+          <View class="h-5 flex-row items-center gap-1.5">
+            <TokenName>{name}</TokenName>
+            <ResetGlyph names={[name]} label={name} />
+          </View>
+          <Input
+            size="sm"
+            accessibilityLabel={name}
+            placeholder="System"
+            value={isEdited(name) ? formatValue(name) : ""}
+            onChange={({ value }) => (value.trim() === "" ? resetToken(name) : setToken("theme", name, value))}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Each text tier: its size, then its line height. */
+function TextTiers() {
+  return (
+    <View class="gap-2">
+      <View class="h-5 flex-row items-center gap-2">
+        <Text class="flex-1 text-xs" style={{ color: site().muted }}>Tier</Text>
+        <Text class="w-[104px] text-center text-xs" style={{ color: site().muted }}>Size</Text>
+        <Text class="w-[104px] text-center text-xs" style={{ color: site().muted }}>Line height</Text>
+        <View class="w-5" />
+      </View>
+      {textTiers.map((tier) => (
+        <View class="h-7 flex-row items-center gap-2">
+          <TokenName>{tier.replace(/^text-/, "")}</TokenName>
+          <NumberEdit name={tier} />
+          <NumberEdit name={`${tier}--line-height`} />
+          <ResetGlyph names={[tier, `${tier}--line-height`]} label={tier} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The semantic numbers no seed moves: motion, lines and focus, states, weights, touch sizes. */
+function Foundation() {
+  return (
+    <View class="gap-2">
+      {foundationTokens.map((name) => (
+        <View class="h-7 flex-row items-center gap-2">
+          <TokenName>{name}</TokenName>
+          <NumberEdit name={name} />
+          <ResetGlyph names={[name]} label={name} />
         </View>
       ))}
     </View>
@@ -299,6 +391,15 @@ function PanelBody() {
       </PanelSection>
       <PanelSection title="Seeds" note="Each one moves every component in proportion.">
         <Seeds />
+      </PanelSection>
+      <PanelSection title="Type" note="Font families, and each text tier's size and line height. An empty family is the system's.">
+        <View class="gap-5">
+          <Fonts />
+          <TextTiers />
+        </View>
+      </PanelSection>
+      <PanelSection title="Foundation" note="Motion, lines and focus, states, weights and touch sizes: what no seed moves.">
+        <Foundation />
       </PanelSection>
       <PanelSection
         title="Colors"
