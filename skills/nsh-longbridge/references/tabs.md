@@ -53,8 +53,8 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `variant` | `variant` | `"default"` \| `"line"` \| `"enclosed"` (`TabsVariant`) | `"default"` | `default`: a segmented list; `line`: underlined tabs on no fill; `enclosed`: folder tabs on a line along the panels, the selected one joined to its panel (see Variants) |
-| `size` | `size` | `Size` | `"md"` | The list's height and the triggers' type, icon and padding |
+| `variant` | `variant` | `"default"` \| `"line"` \| `"enclosed"` \| `"metric"` (`TabsVariant`) | `"default"` | `default`: a segmented list; `line`: underlined tabs on no fill; `enclosed`: folder tabs on a line along the panels, the selected one joined to its panel; `metric`: figures to compare, each a label over its `count`, in equal framed columns (see Variants) |
+| `size` | `size` | `Size` | `"md"` | The list's height and the triggers' type, icon and padding. In `metric`, only the label and icon scale |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the list ("Sections") |
 | `role` | `role` | `AccessibilityRole \| null` | `null` (a tab list) | The list's role. `"radiogroup"`: a radio group and its triggers radios, for a list that filters or sets what the page shows rather than switching between panels; see Accessibility. Other roles are not taken (a debug build warns). Read when made |
 | `children` | `.child(..)` | `TabsTrigger`s, elements | — | The triggers, or views around them (a badge beside one) |
@@ -67,12 +67,14 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 | `value` | `value` | `string` | — | Its value, unique in its `Tabs` |
 | `children` | `.child(..)` | text, elements | — | Its label, in a `label` part; an element (an icon) as it is, beside it |
 | `icon` | `icon` | `IconName` | — | An icon before the label |
+| `count` | `count` | `string \| null` | — | A count or figure for the tab ("12", "1.2k", "$3,400"): muted after the label, or in a `metric` list large under it. Tabular digits |
 | `disabled` | `disabled` | `boolean` | `false` | No presses, passed over by the keys, dimmed |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | Its name, when its children have no text (an icon-only tab) |
 | `accessibilityDescription` | `accessibility_description` | `string` | — | Read after the name |
 | `hitSlop` | `hit_slop` | `number` \| `Partial<Edges>` (`EdgeInsets`) | 0 | How far outside its bounds presses still count (`nsh/base`'s): for triggers that stand apart; in a list they touch. No `null`, unlike `Button`'s (see Decisions) |
 | `class` / `style` | `class` / `style` | | | The tab |
 | `labelClass` / `labelStyle`, `iconClass` / `iconStyle` | `label_class` …, `icon_class` … | | | The `label` and `icon` parts |
+| `countClass` / `countStyle` | `count_class` / `count_style` | | | The `count` part |
 
 Selecting is the root's `onChange`. A trigger's own events (`TabsTriggerEvent`) are for what a press does besides
 selecting (pressing the selected tab again scrolls its view to the top) and for the focus:
@@ -131,6 +133,7 @@ it in its own signals, or shows and hides its own views with the value.
 | trigger | `nsh/base`'s tab | `TabsTrigger`'s `class` / `style` |
 | `label` | The text wrapping each string child of a trigger | `labelClass` / `labelStyle` |
 | `icon` | A trigger's icon | `iconClass` / `iconStyle` |
+| `count` | A trigger's `count` | `countClass` / `countStyle` |
 | close | A trigger's `TabsClose` | `TabsClose`'s `class` / `style`, its "×" `iconClass` / `iconStyle` |
 | content | A panel | `TabsContent`'s `class` / `style` |
 
@@ -190,6 +193,18 @@ const tab = signal("account");
 </Tabs>
 ```
 
+```tsx
+// Each tab shows a label above its count.
+const queue = signal("pending");
+<Tabs value={queue()} onChange={(e) => queue.set(e.value)}>
+  <TabsList variant="metric" accessibilityLabel="Queues">
+    <TabsTrigger value="pending" count="128"><Text>Pending</Text></TabsTrigger>
+    <TabsTrigger value="today" count="56"><Text>Resolved today</Text></TabsTrigger>
+    <TabsTrigger value="overdue" count="3"><Text>Overdue</Text></TabsTrigger>
+  </TabsList>
+</Tabs>
+```
+
 With NSH 0.7.0, write a string child inside `<Text>` for now (Button's G0). The icons named here are lucide names the
 library adds to `IconName` as needed.
 
@@ -216,7 +231,7 @@ tabs()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `tabs-gap`, `tabs-list`, `tabs-list-border`, `tabs-list-radius`, `tabs-list-padding`, `tabs-list-height-xs`, `tabs-list-height-sm`, `tabs-list-height-md`, `tabs-list-height-lg`, `tabs-trigger-radius`, `tabs-trigger-padding-x`, `tabs-trigger-foreground`, `tabs-trigger-hover-foreground`, `tabs-trigger-selected`, `tabs-trigger-selected-foreground`, `tabs-trigger-selected-border`, `tabs-trigger-selected-shadow`, `tabs-trigger-border-focus`, `tabs-trigger-ring`, `tabs-line-gap`, `tabs-line-border`, `tabs-line-indicator`, `tabs-line-indicator-width`, `tabs-line-selected`, `tabs-line-selected-foreground`, `tabs-enclosed-selected`, `tabs-enclosed-border`, `tabs-close-radius`, `tabs-close-hover`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `tabs-gap`, `tabs-list`, `tabs-list-border`, `tabs-list-radius`, `tabs-list-padding`, `tabs-list-height-xs`, `tabs-list-height-sm`, `tabs-list-height-md`, `tabs-list-height-lg`, `tabs-trigger-radius`, `tabs-trigger-padding-x`, `tabs-trigger-foreground`, `tabs-trigger-hover-foreground`, `tabs-trigger-selected`, `tabs-trigger-selected-foreground`, `tabs-trigger-selected-border`, `tabs-trigger-selected-shadow`, `tabs-trigger-border-focus`, `tabs-trigger-ring`, `tabs-line-gap`, `tabs-line-border`, `tabs-line-indicator`, `tabs-line-indicator-width`, `tabs-line-selected`, `tabs-line-selected-foreground`, `tabs-enclosed-selected`, `tabs-enclosed-border`, `tabs-count-foreground`, `tabs-metric-border`, `tabs-metric-radius`, `tabs-metric-padding-x`, `tabs-metric-padding-y`, `tabs-metric-gap`, `tabs-metric-foreground`, `tabs-metric-count-foreground`, `tabs-metric-count-font-size`, `tabs-metric-hover`, `tabs-metric-selected-foreground`, `tabs-metric-indicator`, `tabs-metric-indicator-width`, `tabs-close-radius`, `tabs-close-hover`.
 
 ## Full spec
 

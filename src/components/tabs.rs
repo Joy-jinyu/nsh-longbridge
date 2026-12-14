@@ -34,7 +34,7 @@ use crate::{
         press::{PressEvent, Reports, press_by},
         shadow,
         size::{Size, pointer},
-        typography::{font_size_token, label_or_as_is, line_height, medium},
+        typography::{font_size_token, label_or_as_is, line_height, medium, semibold},
     },
     theme::{
         TRANSPARENT, Token, kind,
@@ -43,8 +43,8 @@ use crate::{
             ACCENT, BACKGROUND, BORDER, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FOREGROUND, INPUT,
-            MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_LG, RADIUS_SM, RING, RING_OPACITY,
-            RING_WIDTH, SCALE_ACTIVE_SM,
+            MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, PRIMARY, RADIUS_LG, RADIUS_SM, RADIUS_XL,
+            RING, RING_OPACITY, RING_WIDTH, SCALE_ACTIVE_SM, TEXT_XL,
         },
         theme,
     },
@@ -119,6 +119,33 @@ tokens! {
     /// An `enclosed` list's line along its panel side, and the selected
     /// tab's edge on its other sides.
     TABS_ENCLOSED_BORDER: Color = "tabs-enclosed-border" => |t| t.color(BORDER),
+    /// A trigger's `count` beside its label (every variant but `metric`).
+    TABS_COUNT_FOREGROUND: Color = "tabs-count-foreground" => |t| t.color(MUTED_FOREGROUND),
+    /// A `metric` list's frame and the dividers between its tabs.
+    TABS_METRIC_BORDER: Color = "tabs-metric-border" => |t| t.color(BORDER),
+    /// A `metric` list's corner radius.
+    TABS_METRIC_RADIUS: Length = "tabs-metric-radius" => |t| t.length(RADIUS_XL),
+    /// A `metric` tab's horizontal padding.
+    TABS_METRIC_PADDING_X: Length = "tabs-metric-padding-x" => |t| t.length(SPACING) * 4.0,
+    /// A `metric` tab's vertical padding.
+    TABS_METRIC_PADDING_Y: Length = "tabs-metric-padding-y" => |t| t.length(SPACING) * 3.0,
+    /// The gap between a `metric` tab's label and its count.
+    TABS_METRIC_GAP: Length = "tabs-metric-gap" => |t| t.length(SPACING),
+    /// A `metric` tab's label.
+    TABS_METRIC_FOREGROUND: Color = "tabs-metric-foreground" => |t| t.color(MUTED_FOREGROUND),
+    /// A `metric` tab's count.
+    TABS_METRIC_COUNT_FOREGROUND: Color = "tabs-metric-count-foreground" => |t| t.color(FOREGROUND),
+    /// A `metric` tab's count's text size.
+    TABS_METRIC_COUNT_FONT_SIZE: Length = "tabs-metric-count-font-size" => |t| t.length(TEXT_XL),
+    /// A `metric` tab's fill under the pointer.
+    TABS_METRIC_HOVER: Color = "tabs-metric-hover" => |t| t.color(MUTED).opacity(0.5),
+    /// The selected `metric` tab's label and count: the one tab whose text
+    /// takes the primary color.
+    TABS_METRIC_SELECTED_FOREGROUND: Color = "tabs-metric-selected-foreground" => |t| t.color(PRIMARY),
+    /// The bar under the selected `metric` tab, its whole width.
+    TABS_METRIC_INDICATOR: Color = "tabs-metric-indicator" => |t| t.color(PRIMARY),
+    /// That bar's height.
+    TABS_METRIC_INDICATOR_WIDTH: Length = "tabs-metric-indicator-width" => |t| t.px(2.0),
     /// A `TabsClose`'s corner radius.
     TABS_CLOSE_RADIUS: Length = "tabs-close-radius" => |t| t.length(RADIUS_SM),
     /// A `TabsClose`'s fill under the pointer.
@@ -137,6 +164,10 @@ pub enum TabsVariant {
     /// drawn in the panels' fill with an edge on its other sides, so it
     /// joins the panel it shows.
     Enclosed,
+    /// Metric tabs: each tab a figure to compare (a label over its
+    /// `count`), in equal columns of a framed row with dividers; the
+    /// selected one in the primary color, a bar under its whole width.
+    Metric,
 }
 
 nsh_core::static_reactive!(TabsVariant: TabsVariant);
@@ -267,7 +298,8 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct TabsListProps {
     /// Its look: `default` (a segmented list), `line` (underlined
-    /// tabs on no fill) or `enclosed` (folder tabs joined to the panel).
+    /// tabs on no fill), `enclosed` (folder tabs joined to the panel) or
+    /// `metric` (equal columns with a count below each label).
     #[prop(default)]
     pub variant: Prop<TabsVariant>,
     /// Its size (`xs`, `sm`, `md`, `lg`): the list's height and the
@@ -288,8 +320,8 @@ pub struct TabsListProps {
 }
 
 /// The row (or column) of a [`Tabs`]' triggers: one stop of the keyboard
-/// focus, whose arrows move between the tabs and select them. As wide as
-/// its content; `class="w-full"` stretches it.
+/// focus, whose arrows move between the tabs and select them. A `metric`
+/// row fills its parent. Other lists fit their content by default.
 #[component]
 pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
@@ -310,6 +342,7 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     });
     let line = move || props.variant.get() == TabsVariant::Line;
     let enclosed = move || props.variant.get() == TabsVariant::Enclosed;
+    let metric = move || props.variant.get() == TabsVariant::Metric;
     if let Some(c) = tabs {
         effect(move || {
             let on = enclosed();
@@ -331,11 +364,15 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 // its triggers where the root stretches its children, while a row's
                 // `items-center` still centers it (an `align-self` would override
                 // the row's alignment). The app's class goes over it.
-                .app_class(Some(SharedString::from(if horizontal {
-                    "w-fit"
-                } else {
-                    "w-fit h-fit"
-                })))
+                // A `metric` row is as wide as its parent: equal columns.
+                .app_class(move || {
+                    Some(SharedString::from(match (metric(), horizontal) {
+                        (true, true) => "w-full",
+                        (true, false) => "h-fit",
+                        (false, true) => "w-fit",
+                        (false, false) => "w-fit h-fit",
+                    }))
+                })
                 .when(horizontal, |v| {
                     v.flex_row()
                         .items_center()
@@ -343,6 +380,11 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                         .h(move || t.length(list_height_token(props.size.get())))
                 })
                 .when(!horizontal, |v| v.flex_col().items_stretch())
+                // A `metric` list is as tall as its tabs, which stretch.
+                .style_when(
+                    move || metric() && horizontal,
+                    |s| s.h(Length::Auto).items_stretch().justify_start(),
+                )
                 // Folder tabs start at the start of their line.
                 .style_when(enclosed, |s| s.justify_start())
                 .gap(move || {
@@ -356,12 +398,25 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 .rounded(move || {
                     if line() || enclosed() {
                         px(0.0)
+                    } else if metric() {
+                        t.length(TABS_METRIC_RADIUS)
                     } else {
                         t.length(TABS_LIST_RADIUS)
                     }
                 })
+                // A `metric` list's frame, its tabs' fills and bar inside
+                // its corners.
+                .border(move || {
+                    if metric() {
+                        t.length(BORDER_WIDTH)
+                    } else {
+                        px(0.0)
+                    }
+                })
+                .border_color(move || t.color(TABS_METRIC_BORDER))
+                .style_when(metric, |s| s.overflow_hidden())
                 .bg(move || {
-                    if line() || enclosed() {
+                    if line() || enclosed() || metric() {
                         AdaptiveColor::TRANSPARENT
                     } else {
                         t.color(TABS_LIST)
@@ -369,9 +424,11 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 })
                 // Behind the triggers: drawn before them, the segmented
                 // track's edge, and the line under the indicator, which
-                // covers it at the selected tab.
+                // covers it at the selected tab. A metric list draws its
+                // own frame, and its indicator sits over the dividers by
+                // its z-index.
                 .child(dynamic(move || {
-                    (!line() && !enclosed()).then(|| list_edge(t))
+                    (!line() && !enclosed() && !metric()).then(|| list_edge(t))
                 }))
                 .child(dynamic(move || {
                     if enclosed() {
@@ -405,7 +462,7 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
 /// The space between a list's edge and its triggers: none in an
 /// `enclosed` list, whose tabs stand on its line.
 fn list_padding(t: crate::theme::Theme, variant: TabsVariant) -> Points {
-    if variant == TabsVariant::Enclosed {
+    if matches!(variant, TabsVariant::Enclosed | TabsVariant::Metric) {
         px(0.0)
     } else {
         t.length(TABS_LIST_PADDING)
@@ -447,13 +504,11 @@ fn baseline(t: crate::theme::Theme, horizontal: bool, color: Token<kind::Color>)
     }
 }
 
-/// The view that marks the selected trigger, behind the triggers: the
-/// raised segment (`default`), the underline on the list's edge (a `line`
-/// row), the fill (a `line` column) or the folder tab (`enclosed`). Along the list it spans the selected
-/// trigger, natively placed after each layout, and travels to the next one
-/// with a spring (at once with reduced motion); across it, its style
-/// places it. Hidden while no trigger is selected, dimmed while the
-/// selected one is disabled, and hidden from screen readers.
+/// The selection mark spans the whole trigger along the list's axis.
+/// The native layout tracks that trigger and moves the mark with a
+/// spring, or immediately with reduced motion. Only the `metric` bar
+/// sits above the triggers. The other variants paint behind them.
+/// No selection hides the mark. A disabled selection dims it.
 fn indicator(
     t: crate::theme::Theme,
     active: Signal<Option<ActiveTab>>,
@@ -463,10 +518,8 @@ fn indicator(
 ) -> View {
     let line = move || variant.get() == TabsVariant::Line;
     let enclosed = move || variant.get() == TabsVariant::Enclosed;
-    // A row's `line` list underlines; every other list has a segment
-    // (raised, a `line` column's fill, or a folder tab) where the trigger
-    // is.
-    let underline = move || line() && horizontal;
+    let metric = move || variant.get() == TabsVariant::Metric;
+    let underline = move || (line() || metric()) && horizontal;
     let raised = move || variant.get() == TabsVariant::Default;
     let padding = move || list_padding(t, variant.get());
     // The trigger's height (as `TabsTrigger`'s): the segment's corners are
@@ -493,17 +546,39 @@ fn indicator(
             })
             .bottom(move || if underline() { px(0.0) } else { padding() })
             .h(move || {
-                if underline() {
+                if metric() {
+                    t.length(TABS_METRIC_INDICATOR_WIDTH).into()
+                } else if underline() {
                     t.length(TABS_LINE_INDICATOR_WIDTH).into()
                 } else {
                     Length::Auto
                 }
             })
     } else {
-        indicator.left(padding).right(padding)
+        // A `metric` column's bar stands at its start edge.
+        indicator
+            .left(padding)
+            .right(move || {
+                if metric() {
+                    Length::Auto
+                } else {
+                    padding().into()
+                }
+            })
+            .style_when(metric, move |s| {
+                s.w(move || t.length(TABS_METRIC_INDICATOR_WIDTH))
+            })
     };
     let indicator = indicator
-        .rounded(move || if underline() { px(0.0) } else { corner() })
+        // The metric bar follows the whole trigger, above its divider.
+        .style_when(metric, |s| s.z_index(1))
+        .rounded(move || {
+            if underline() || metric() {
+                px(0.0)
+            } else {
+                corner()
+            }
+        })
         .border(move || {
             if raised() || enclosed() {
                 t.length(BORDER_WIDTH)
@@ -530,7 +605,9 @@ fn indicator(
             }
         })
         .bg(move || {
-            if underline() {
+            if metric() {
+                t.color(TABS_METRIC_INDICATOR)
+            } else if underline() {
                 t.color(TABS_LINE_INDICATOR)
             } else if line() {
                 t.color(TABS_LINE_SELECTED)
@@ -567,6 +644,14 @@ pub struct TabsTriggerProps {
     pub value: Prop<SharedString>,
     /// An icon before the label.
     pub icon: Prop<Option<IconName>>,
+    /// A count or figure for the tab ("12", "1.2k", "$3,400"): muted after
+    /// the label, or in a `metric` list large under it.
+    pub count: Prop<Option<SharedString>>,
+    /// Tailwind classes of the count part.
+    pub count_class: Prop<Option<SharedString>>,
+    /// The inline style of the count part.
+    #[prop(default)]
+    pub count_style: Prop<TextPartStyle>,
     /// No presses, passed over by the arrows, at half opacity.
     #[prop(default)]
     pub disabled: Prop<bool>,
@@ -645,6 +730,7 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
     let variant = move || list.map(|l| l.variant.get()).unwrap_or_default();
     let line = move || variant() == TabsVariant::Line;
     let enclosed = move || variant() == TabsVariant::Enclosed;
+    let metric = move || variant() == TabsVariant::Metric;
     let selected =
         move || tabs.is_some_and(|c| c.value.with(|v| v.as_ref() == Some(&props.value.get())));
     let disabled = move || props.disabled.get();
@@ -658,7 +744,13 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
     // list's indicator), whose text is a selected tab's.
     let filled = move || selected() && line() && !horizontal;
     let foreground = move || {
-        if filled() {
+        if metric() {
+            if selected() {
+                t.color(TABS_METRIC_SELECTED_FOREGROUND)
+            } else {
+                t.color(TABS_METRIC_FOREGROUND)
+            }
+        } else if filled() {
             t.color(TABS_LINE_SELECTED_FOREGROUND)
         } else if selected() {
             t.color(TABS_TRIGGER_SELECTED_FOREGROUND)
@@ -668,7 +760,7 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
     };
     // Under the pointer or held: an unselected enabled tab's text darkens.
     let lit = move || {
-        if disabled() || selected() {
+        if disabled() || selected() || metric() {
             foreground()
         } else {
             t.color(TABS_TRIGGER_HOVER_FOREGROUND)
@@ -812,25 +904,55 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
             if is_terminal() {
                 return root
                     .children_each(props.children, |child, _| text("").child(child))
+                    .child(dynamic(move || {
+                        props.count.get().map(|n| text(format!(" {n}")))
+                    }))
                     .into_element();
             }
             let root = root
                 .element_ref(&target)
                 .flex_row()
                 .items_center()
-                // Grows from its content (`flex: 1 1 auto`): a plain `flex-1` relies
-                // on a flex item's content minimum (`min-width: auto`), which NSH
-                // does not apply, so from 0 a long label would get less than its
-                // width in a list as wide as its triggers.
-                .when(horizontal, |v| v.flex_auto().justify_center())
+                .when(horizontal, |v| v.justify_center())
                 .when(!horizontal, |v| v.justify_start())
-                // Folder tabs keep their own width, from the start of the
-                // line.
-                .style_when(move || enclosed() && horizontal, |s| s.flex_none())
-                .gap(move || content_gap(t, size()))
+                // Only metric columns divide the row from a zero basis.
+                // Folder tabs keep their width. Other rows grow from
+                // content because NSH has no automatic content minimum.
+                .style_when(
+                    move || horizontal && !metric() && !enclosed(),
+                    |s| s.flex_auto(),
+                )
+                .style_when(move || horizontal && enclosed(), |s| s.flex_none())
+                .style_when(
+                    move || horizontal && metric(),
+                    |s| s.flex_1().min_w(px(0.0)),
+                )
+                .gap(move || {
+                    if metric() {
+                        t.length(TABS_METRIC_GAP)
+                    } else {
+                        content_gap(t, size())
+                    }
+                })
                 .h(height)
                 .px(move || t.length(TABS_TRIGGER_PADDING_X))
                 .rounded(move || t.length(TABS_TRIGGER_RADIUS).clamp(px(0.0), height() / 2.0))
+                // The focus edge occupies part of the inset on all four
+                // sides, including the last column without a divider.
+                .style_when(metric, move |s| {
+                    s.flex_col()
+                        .items_stretch()
+                        .justify_start()
+                        .h(Length::Auto)
+                        .px(move || {
+                            (t.length(TABS_METRIC_PADDING_X) - t.length(BORDER_WIDTH)).max(px(0.0))
+                        })
+                        .py(move || {
+                            (t.length(TABS_METRIC_PADDING_Y) - t.length(BORDER_WIDTH)).max(px(0.0))
+                        })
+                        .rounded(px(0.0))
+                        .ring_inset()
+                })
                 // A folder tab's corners (and focus ring) are square on
                 // its panel side.
                 .style_when(enclosed, move |s| {
@@ -840,10 +962,25 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                         s.rounded_r(px(0.0))
                     }
                 })
-                // An edge of no color, for the focus ring's: the selected look is
-                // the list's indicator, behind the trigger.
+                // Reserve the focus border on every tab. Its trailing
+                // edge doubles as a divider between metrics.
                 .border(move || t.length(BORDER_WIDTH))
-                .border_color(AdaptiveColor::TRANSPARENT)
+                .app_class(move || {
+                    let mut c = Classes::new().push("border-transparent");
+                    if metric() {
+                        let side = if horizontal { "border-e" } else { "border-b" };
+                        c = c.color("", side, t.color(TABS_METRIC_BORDER)).color(
+                            "last",
+                            side,
+                            AdaptiveColor::TRANSPARENT,
+                        );
+                        if !disabled() && !selected() {
+                            let fill = t.color(TABS_METRIC_HOVER);
+                            c = c.color("hover", "bg", fill).color("active", "bg", fill);
+                        }
+                    }
+                    Some(c.build())
+                })
                 .text_color(foreground)
                 .text_size(font_size)
                 .line_height(move || line_height(font_size()))
@@ -877,21 +1014,62 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                     }
                 });
 
-            root.child(dynamic(move || {
-                props.icon.get().map(|name| {
-                    icon_view(t, move || name, icon_side)
-                        .app_class(props.icon_class)
-                        .inline_style(move || props.icon_style.get())
-                })
-            }))
-            .children_each(props.children, move |child, _| {
-                label_or_as_is(child, || {
-                    text("")
-                        .app_class(props.label_class)
-                        .inline_style(move || Style::from(props.label_style.get()))
-                })
-            })
-            .into_element()
+            // Keep the icon and children together even in a narrow
+            // metric column. A separate count never relies on wrapping.
+            let label = view()
+                .flex_row()
+                .items_center()
+                .gap(move || content_gap(t, size()))
+                .child(dynamic(move || {
+                    props.icon.get().map(|name| {
+                        icon_view(t, move || name, icon_side)
+                            .app_class(props.icon_class)
+                            .inline_style(move || props.icon_style.get())
+                    })
+                }))
+                .children_each(props.children, move |child, _| {
+                    label_or_as_is(child, || {
+                        text("")
+                            .style_when(metric, |s| s.flex_shrink(1.0).min_w(px(0.0)).truncate())
+                            .app_class(props.label_class)
+                            .inline_style(move || Style::from(props.label_style.get()))
+                    })
+                });
+            root.child(label)
+                .child(dynamic(move || {
+                    props.count.get().map(|count| {
+                        let size = move || {
+                            if metric() {
+                                t.length(TABS_METRIC_COUNT_FONT_SIZE)
+                            } else {
+                                font_size()
+                            }
+                        };
+                        text(count)
+                            .font_weight(medium(t))
+                            .style_when(metric, move |s| s.font_weight(semibold(t)))
+                            .app_class(move || {
+                                let color = if metric() && selected() {
+                                    TABS_METRIC_SELECTED_FOREGROUND
+                                } else if metric() {
+                                    TABS_METRIC_COUNT_FOREGROUND
+                                } else {
+                                    TABS_COUNT_FOREGROUND
+                                };
+                                Some(
+                                    Classes::new()
+                                        .push("tabular-nums")
+                                        .push_if(metric(), "truncate")
+                                        .length("", "text", size())
+                                        .length("", "leading", line_height(size()))
+                                        .color("", "text", t.color(color))
+                                        .then(props.count_class.get()),
+                                )
+                            })
+                            .inline_style(move || Style::from(props.count_style.get()))
+                    })
+                }))
+                .into_element()
         }};
     }
     if list.is_some_and(|l| l.radio) {

@@ -24,10 +24,12 @@ use nsh_core::{
 use nsh_longbridge::{
     IconName, PressEvent, ScopeTokens, Size, TabsVariant,
     components::tabs::{
-        TABS_CLOSE_HOVER, TABS_ENCLOSED_BORDER, TABS_ENCLOSED_SELECTED, TABS_LINE_BORDER,
-        TABS_LINE_GAP, TABS_LINE_INDICATOR, TABS_LINE_INDICATOR_WIDTH, TABS_LINE_SELECTED,
-        TABS_LIST, TABS_LIST_BORDER, TABS_LIST_PADDING, TABS_LIST_RADIUS,
-        TABS_TRIGGER_HOVER_FOREGROUND, TABS_TRIGGER_SELECTED,
+        TABS_CLOSE_HOVER, TABS_COUNT_FOREGROUND, TABS_ENCLOSED_BORDER, TABS_ENCLOSED_SELECTED,
+        TABS_LINE_BORDER, TABS_LINE_GAP, TABS_LINE_INDICATOR, TABS_LINE_INDICATOR_WIDTH,
+        TABS_LINE_SELECTED, TABS_LIST, TABS_LIST_BORDER, TABS_LIST_PADDING, TABS_LIST_RADIUS,
+        TABS_METRIC_BORDER, TABS_METRIC_COUNT_FOREGROUND, TABS_METRIC_FOREGROUND,
+        TABS_METRIC_INDICATOR, TABS_METRIC_SELECTED_FOREGROUND, TABS_TRIGGER_HOVER_FOREGROUND,
+        TABS_TRIGGER_SELECTED,
     },
     icon, tabs, tabs_close, tabs_content, tabs_list, tabs_trigger, theme_scope,
 };
@@ -1511,4 +1513,258 @@ fn by_default_a_list_draws_no_edge_and_no_baseline() {
         (activity.origin.x - overview.origin.x - overview.size.width).0,
         length(TABS_LINE_GAP)
     );
+}
+
+/// A `metric` row of three tabs with counts, 400 wide, the second
+/// selected; and a `line` row whose tab has a count beside its label.
+#[component]
+fn Metrics() -> impl IntoElement {
+    view()
+        .w(px(400.0))
+        .gap(px(16.0))
+        .child(
+            tabs()
+                .default_value(Some(SharedString::from("pending")))
+                .child(
+                    tabs_list()
+                        .test_id("metric")
+                        .variant(TabsVariant::Metric)
+                        .child(
+                            tabs_trigger()
+                                .test_id("all")
+                                .value("all")
+                                .count(Some(SharedString::from("128")))
+                                .child("All"),
+                        )
+                        .child(
+                            tabs_trigger()
+                                .test_id("pending")
+                                .value("pending")
+                                .count(Some(SharedString::from("42")))
+                                .child("Pending"),
+                        )
+                        .child(
+                            tabs_trigger()
+                                .test_id("done")
+                                .value("done")
+                                .count(Some(SharedString::from("98")))
+                                .child("Done"),
+                        ),
+                ),
+        )
+        .child(
+            tabs()
+                .default_value(Some(SharedString::from("open")))
+                .child(
+                    tabs_list().variant(TabsVariant::Line).child(
+                        tabs_trigger()
+                            .test_id("open")
+                            .value("open")
+                            .count(Some(SharedString::from("7")))
+                            .child("Open"),
+                    ),
+                ),
+        )
+}
+
+#[test]
+fn a_metric_list_spans_its_parent_in_equal_columns_with_a_label_over_its_count() {
+    let mut app = start::<Metrics>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    let list = bounds(&app, "id:metric");
+    assert_eq!(list.size.width.0, 400.0);
+    let widths: Vec<f32> = ["all", "pending", "done"]
+        .iter()
+        .map(|id| size(&app, &format!("id:{id}")).0)
+        .collect();
+    assert!(
+        widths.iter().all(|w| (w - 398.0 / 3.0).abs() <= 1.0),
+        "{widths:?}"
+    );
+    // Padding 12 above and below, the label's line (20), the gap (4), the
+    // count's line (`text-xl`: 28). The focus edge is inside the padding.
+    let tab = size(&app, "id:pending").1;
+    assert_eq!(tab, 12.0 * 2.0 + 20.0 + 4.0 + 28.0);
+    assert_eq!(list.size.height.0, tab + 2.0);
+    let label = bounds(&app, "text:Pending");
+    let count = bounds(&app, "text:42");
+    assert!(
+        count.origin.y.0 >= label.origin.y.0 + 20.0,
+        "the count is under the label"
+    );
+    assert_eq!(count.origin.x.0, label.origin.x.0, "both from the start");
+}
+
+#[test]
+fn metric_dividers_are_the_trailing_edges_of_all_but_the_last_tab() {
+    let (mut app, styles) = start_styled::<Metrics>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    for id in ["id:all", "id:pending", "id:done"] {
+        let border = common::style(&app, &styles, id).borders;
+        assert_eq!(border.widths.right, px(1.0));
+        if id == "id:done" {
+            assert!(!border.is_visible(), "{id}: {border:?}");
+        } else {
+            assert_eq!(Some(border.colors[1].0), light(TABS_METRIC_BORDER), "{id}");
+            assert!(border.colors[3].is_transparent());
+        }
+    }
+    let color = |words: &str| {
+        Some(
+            app.screen()
+                .span_style(&format!("text:{words}"))
+                .unwrap()
+                .color
+                .0,
+        )
+    };
+    assert_eq!(color("Pending"), light(TABS_METRIC_SELECTED_FOREGROUND));
+    assert_eq!(color("42"), light(TABS_METRIC_SELECTED_FOREGROUND));
+    assert_eq!(color("All"), light(TABS_METRIC_FOREGROUND));
+    assert_eq!(color("128"), light(TABS_METRIC_COUNT_FOREGROUND));
+}
+
+#[test]
+fn a_count_sits_muted_beside_the_label_in_other_variants() {
+    let app = start::<Metrics>(true);
+    let label = bounds(&app, "text:Open");
+    let count = bounds(&app, "text:7");
+    assert!(count.origin.x.0 > label.origin.x.0 + label.size.width.0);
+    assert_eq!(count.origin.y.0, label.origin.y.0);
+    let color = app.screen().span_style("text:7").unwrap().color.0;
+    assert_eq!(Some(color), light(TABS_COUNT_FOREGROUND));
+}
+
+/// Exercise the gallery's mapped TSX children, with the list centered
+/// away from the origin. Compare the text and bar to the frame itself.
+#[test]
+fn the_metric_gallery_fills_the_frame_and_the_bar_follows_each_column() {
+    let mut app = common::start_tsx("tests/tsx/tabs_metric.tsx", true);
+    let list = bounds(&app, "id:metric");
+    assert_eq!(list.size.width, px(560.0));
+    let mut x = list.origin.x + px(1.0);
+    for (id, label, count) in [
+        ("id:pending", "Pending", "128"),
+        ("id:today", "Resolved today", "56"),
+        ("id:overdue", "Overdue", "3"),
+    ] {
+        app.press(id).unwrap();
+        app.run_for(Duration::from_millis(600)).unwrap();
+        let tab = bounds(&app, id);
+        assert_eq!(tab.origin.x, x, "{id}");
+        assert_eq!(tab.size.width, px(186.0), "{id}");
+        let label = bounds(&app, &format!("text:{label}"));
+        let count = bounds(&app, &format!("text:{count}"));
+        for part in [label, count] {
+            assert_eq!(part.origin.x, x + px(16.0), "{id}");
+            assert!(part.origin.x + part.size.width <= x + tab.size.width - px(16.0));
+        }
+        assert_eq!(label.origin.y, tab.origin.y + px(12.0));
+        assert_eq!(count.origin.y, label.origin.y + label.size.height + px(4.0));
+        let (_, bar) = indicator(&app, "id:metric").unwrap();
+        assert_eq!(
+            indicator_fill(&app, "id:metric"),
+            light(TABS_METRIC_INDICATOR)
+        );
+        assert_eq!(bar.origin.x, x, "{id}");
+        assert_eq!(bar.size.width, tab.size.width, "{id}");
+        assert_eq!(bar.size.height, px(2.0));
+        assert_eq!(
+            bar.origin.y + bar.size.height,
+            list.origin.y + list.size.height - px(1.0)
+        );
+        x += tab.size.width;
+    }
+    assert_eq!(x, list.origin.x + list.size.width - px(1.0));
+}
+
+#[component]
+fn NarrowMetrics() -> impl IntoElement {
+    view().w(px(245.0)).child(
+        tabs().default_value(Some("today".into())).child(
+            tabs_list()
+                .variant(TabsVariant::Metric)
+                .test_id("metrics")
+                .child(
+                    tabs_trigger()
+                        .value("today")
+                        .test_id("today")
+                        .count(Some("123456789012345".into()))
+                        .count_class(Some("text-[#e11d48]".into()))
+                        .child("Resolved today"),
+                )
+                .child(
+                    tabs_trigger()
+                        .value("all")
+                        .test_id("all")
+                        .count(Some("3".into()))
+                        .child("All"),
+                ),
+        ),
+    )
+}
+
+#[test]
+fn long_metric_text_stays_in_its_column_and_the_count_class_wins() {
+    let app = start::<NarrowMetrics>(true);
+    let tab = bounds(&app, "id:today");
+    let next = bounds(&app, "id:all");
+    assert_eq!(tab.origin.x + tab.size.width, next.origin.x);
+    assert!((tab.size.width.0 - next.size.width.0).abs() <= 1.0);
+    assert_eq!(
+        next.origin.x + next.size.width,
+        bounds(&app, "id:metrics").origin.x + px(244.0)
+    );
+    for id in ["text:Resolved today", "text:123456789012345"] {
+        let part = bounds(&app, id);
+        assert_eq!(part.origin.x, tab.origin.x + px(16.0));
+        assert!(
+            part.origin.x + part.size.width <= next.origin.x - px(16.0),
+            "{part:?}"
+        );
+    }
+    let count = app.screen().span_style("text:123456789012345").unwrap();
+    assert_eq!(Some(count.color.0), css("#e11d48"));
+}
+
+#[component]
+fn VerticalMetrics() -> impl IntoElement {
+    tabs()
+        .orientation(Axis::Vertical)
+        .default_value(Some("done".into()))
+        .child(
+            tabs_list()
+                .test_id("metrics")
+                .variant(TabsVariant::Metric)
+                .child(
+                    tabs_trigger()
+                        .test_id("open")
+                        .value("open")
+                        .count(Some("18".into()))
+                        .child("Open"),
+                )
+                .child(
+                    tabs_trigger()
+                        .test_id("done")
+                        .value("done")
+                        .count(Some("4".into()))
+                        .child("Done"),
+                ),
+        )
+}
+
+#[test]
+fn a_vertical_metric_divides_rows_and_marks_the_selected_rows_full_height() {
+    let (mut app, styles) = start_styled::<VerticalMetrics>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    let first = common::style(&app, &styles, "id:open").borders;
+    assert_eq!(Some(first.colors[2].0), light(TABS_METRIC_BORDER));
+    assert!(first.colors[1].is_transparent());
+    assert!(!common::style(&app, &styles, "id:done").borders.is_visible());
+    let row = bounds(&app, "id:done");
+    let (_, bar) = indicator(&app, "id:metrics").unwrap();
+    assert_eq!(bar.origin, row.origin);
+    assert_eq!(bar.size.height, row.size.height);
+    assert_eq!(bar.size.width, px(2.0));
+    assert_eq!(bounds(&app, "text:4").origin.x, row.origin.x + px(16.0));
 }

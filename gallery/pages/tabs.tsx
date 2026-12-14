@@ -127,6 +127,35 @@ export function TabsPage() {
         </Demos>
       </Section>
 
+      <Section
+        title="Metric"
+        description={`variant="metric": each tab a figure to compare, its label over its count, in equal framed columns; the selected one in the primary color with a bar under it. A count in the other variants follows the label, muted.`}
+      >
+        {/* A row of its own: the columns need the width a long label ("Resolved today") takes. */}
+        <Demos>
+          <Demo label="metric" class="items-stretch">
+            <MetricDemo />
+          </Demo>
+        </Demos>
+        <Demos>
+          <Demo label="count on a segmented list">
+            <Tabs defaultValue="all">
+              <TabsList accessibilityLabel="Tickets">
+                <TabsTrigger value="all" count="128">
+                  <Text>All</Text>
+                </TabsTrigger>
+                <TabsTrigger value="review" count="12">
+                  <Text>In review</Text>
+                </TabsTrigger>
+                <TabsTrigger value="approved" count="98">
+                  <Text>Approved</Text>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </Demo>
+        </Demos>
+      </Section>
+
       <TokensSection prefix="tabs" component="Tabs" />
     </Page>
   );
@@ -384,6 +413,29 @@ function Setting(props: { label: string; on?: boolean }) {
       <Switch checked={on()} onChange={(e) => on.set(e.checked)}>
         <Text>{props.label}</Text>
       </Switch>
+    </View>
+  );
+}
+
+function MetricDemo() {
+  const queue = signal("pending");
+  const queues = [
+    { value: "pending", label: "Pending", count: "128" },
+    { value: "today", label: "Resolved today", count: "56" },
+    { value: "overdue", label: "Overdue", count: "3" },
+  ];
+  return (
+    <View class="w-full max-w-[560px] gap-3 self-center">
+      <Tabs value={queue()} onChange={(e) => queue.set(e.value)}>
+        <TabsList variant="metric" accessibilityLabel="Queues">
+          {queues.map((q) => (
+            <TabsTrigger value={q.value} count={q.count}>
+              <Text>{q.label}</Text>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      <Text class="text-sm text-muted-foreground">Showing: {queues.find((q) => q.value === queue())?.label}</Text>
     </View>
   );
 }
