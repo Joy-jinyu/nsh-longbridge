@@ -216,7 +216,7 @@ tabs()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `tabs-gap`, `tabs-list`, `tabs-list-radius`, `tabs-list-padding`, `tabs-list-height-xs`, `tabs-list-height-sm`, `tabs-list-height-md`, `tabs-list-height-lg`, `tabs-trigger-radius`, `tabs-trigger-padding-x`, `tabs-trigger-foreground`, `tabs-trigger-hover-foreground`, `tabs-trigger-selected`, `tabs-trigger-selected-foreground`, `tabs-trigger-selected-border`, `tabs-trigger-selected-shadow`, `tabs-trigger-border-focus`, `tabs-trigger-ring`, `tabs-line-indicator`, `tabs-line-indicator-width`, `tabs-line-selected`, `tabs-line-selected-foreground`, `tabs-enclosed-selected`, `tabs-enclosed-border`, `tabs-close-radius`, `tabs-close-hover`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `tabs-gap`, `tabs-list`, `tabs-list-border`, `tabs-list-radius`, `tabs-list-padding`, `tabs-list-height-xs`, `tabs-list-height-sm`, `tabs-list-height-md`, `tabs-list-height-lg`, `tabs-trigger-radius`, `tabs-trigger-padding-x`, `tabs-trigger-foreground`, `tabs-trigger-hover-foreground`, `tabs-trigger-selected`, `tabs-trigger-selected-foreground`, `tabs-trigger-selected-border`, `tabs-trigger-selected-shadow`, `tabs-trigger-border-focus`, `tabs-trigger-ring`, `tabs-line-gap`, `tabs-line-border`, `tabs-line-indicator`, `tabs-line-indicator-width`, `tabs-line-selected`, `tabs-line-selected-foreground`, `tabs-enclosed-selected`, `tabs-enclosed-border`, `tabs-close-radius`, `tabs-close-hover`.
 
 ## Full spec
 

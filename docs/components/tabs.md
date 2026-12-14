@@ -189,7 +189,7 @@ In classes (the list's `h-9` is `lg`):
 
 | | `default` (segmented) | `line` |
 |---|---|---|
-| List | Fill `tabs-list`, corners `tabs-list-radius` (10), padding `tabs-list-padding` (2) | No fill, square, the same padding, triggers `spacing` (4) apart |
+| List | Fill `tabs-list`, corners `tabs-list-radius` (10), padding `tabs-list-padding` (2); an edge `border-width` × `tabs-list-border` (transparent) inside its bounds, over the fill and under the triggers, taking no room (an inset ring) | No fill, square, the same padding, triggers `tabs-line-gap` (4) apart; a `border-width` line in `tabs-line-border` (transparent) along its panel side (under a row, at the end of a column), the whole list long, under the underline |
 | Trigger at rest | No fill, a 1 pt edge in transparent, text `tabs-trigger-foreground` | Same |
 | Trigger hovered | Text `tabs-trigger-hover-foreground` | Same |
 | Trigger selected | Text `tabs-trigger-selected-foreground`, on the indicator: fill `tabs-trigger-selected`, edge `tabs-trigger-selected-border`, shadow tier `tabs-trigger-selected-shadow` (2, `sm`), the trigger's corners | Text `tabs-trigger-selected-foreground`; the indicator an underline `tabs-line-indicator-width` (2) thick in `tabs-line-indicator`, as long as the trigger, its bottom edge on the list's; a column: the indicator a fill `tabs-line-selected` with the trigger's corners, text `tabs-line-selected-foreground` |
@@ -309,6 +309,7 @@ Values are those of `nsh/base`'s default theme.
 |---|---|---|---|
 | `tabs-gap` | length | `spacing × 2` | 8 |
 | `tabs-list` | color | `muted` |  |
+| `tabs-list-border` | color | `transparent` |  |
 | `tabs-list-radius` | length | `radius-lg` | 10 |
 | `tabs-list-padding` | length | `spacing × 0.5` | 2 |
 | `tabs-list-height-xs` | length | `pointer_touch(control-height-xs, control-height-touch-xs)` | 24 (touch 32) |
@@ -325,6 +326,8 @@ Values are those of `nsh/base`'s default theme.
 | `tabs-trigger-selected-shadow` | number | `2` | 2 |
 | `tabs-trigger-border-focus` | color | `ring` |  |
 | `tabs-trigger-ring` | color | `ring × ring-opacity` |  |
+| `tabs-line-gap` | length | `spacing` | 4 |
+| `tabs-line-border` | color | `transparent` |  |
 | `tabs-line-indicator` | color | `foreground` |  |
 | `tabs-line-indicator-width` | length | `2` | 2 |
 | `tabs-line-selected` | color | `accent` |  |

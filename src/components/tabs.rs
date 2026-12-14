@@ -56,6 +56,9 @@ tokens! {
     TABS_GAP: Length = "tabs-gap" => |t| t.length(SPACING) * 2.0,
     /// The list's fill (the `default` variant).
     TABS_LIST: Color = "tabs-list" => |t| t.color(MUTED),
+    /// The list's edge (the `default` variant): none. Drawn inside the
+    /// list, over its fill, so it takes no room.
+    TABS_LIST_BORDER: Color = "tabs-list-border" => |_| TRANSPARENT,
     /// The list's corner radius (the `default` variant).
     TABS_LIST_RADIUS: Length = "tabs-list-radius" => |t| t.length(RADIUS_LG),
     /// The space between the list's edge and its triggers, even on every
@@ -94,6 +97,11 @@ tokens! {
     TABS_TRIGGER_BORDER_FOCUS: Color = "tabs-trigger-border-focus" => |t| t.color(RING),
     /// The focus ring around a trigger.
     TABS_TRIGGER_RING: Color = "tabs-trigger-ring" => |t| t.color(RING).opacity(t.number(RING_OPACITY)),
+    /// The space between a `line` list's triggers.
+    TABS_LINE_GAP: Length = "tabs-line-gap" => |t| t.length(SPACING),
+    /// A `line` list's line along its panel side (under a row, at the end
+    /// of a column): none. The underline covers it at the selected tab.
+    TABS_LINE_BORDER: Color = "tabs-line-border" => |_| TRANSPARENT,
     /// The `line` variant's underline under the selected trigger.
     TABS_LINE_INDICATOR: Color = "tabs-line-indicator" => |t| t.color(FOREGROUND),
     /// The `line` variant's underline thickness.
@@ -337,7 +345,13 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 .when(!horizontal, |v| v.flex_col().items_stretch())
                 // Folder tabs start at the start of their line.
                 .style_when(enclosed, |s| s.justify_start())
-                .gap(move || if line() { t.length(SPACING) } else { px(0.0) })
+                .gap(move || {
+                    if line() {
+                        t.length(TABS_LINE_GAP)
+                    } else {
+                        px(0.0)
+                    }
+                })
                 .p(move || list_padding(t, props.variant.get()))
                 .rounded(move || {
                     if line() || enclosed() {
@@ -353,9 +367,21 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                         t.color(TABS_LIST)
                     }
                 })
-                // Behind the triggers: drawn before them, the line under
-                // the indicator, which covers it at the selected tab.
-                .child(dynamic(move || enclosed().then(|| baseline(t, horizontal))))
+                // Behind the triggers: drawn before them, the segmented
+                // track's edge, and the line under the indicator, which
+                // covers it at the selected tab.
+                .child(dynamic(move || {
+                    (!line() && !enclosed()).then(|| list_edge(t))
+                }))
+                .child(dynamic(move || {
+                    if enclosed() {
+                        Some(baseline(t, horizontal, TABS_ENCLOSED_BORDER))
+                    } else if line() {
+                        Some(baseline(t, horizontal, TABS_LINE_BORDER))
+                    } else {
+                        None
+                    }
+                }))
                 .child(indicator(t, active, props.variant, props.size, horizontal))
                 .child(props.children)
                 .into_element()
@@ -386,14 +412,28 @@ fn list_padding(t: crate::theme::Theme, variant: TabsVariant) -> Points {
     }
 }
 
-/// An `enclosed` list's line along its panel side (under a row, at the
-/// end of a column), hidden from screen readers.
-fn baseline(t: crate::theme::Theme, horizontal: bool) -> View {
+/// A segmented list's edge, `tabs-list-border`: a `border-width` frame
+/// inside the list with its corners, over its fill and under its triggers,
+/// taking no room (an inset ring). Hidden from screen readers.
+fn list_edge(t: crate::theme::Theme) -> View {
+    view()
+        .absolute()
+        .inset(px(0.0))
+        .pointer_events(PointerEvents::None)
+        .accessibility_elements_hidden(true)
+        .rounded(move || t.length(TABS_LIST_RADIUS))
+        .border(move || t.length(BORDER_WIDTH))
+        .border_color(move || t.color(TABS_LIST_BORDER))
+}
+
+/// An `enclosed` or `line` list's line along its panel side (under a row,
+/// at the end of a column), in `color`, hidden from screen readers.
+fn baseline(t: crate::theme::Theme, horizontal: bool, color: Token<kind::Color>) -> View {
     let line = view()
         .absolute()
         .pointer_events(PointerEvents::None)
         .accessibility_elements_hidden(true)
-        .bg(move || t.color(TABS_ENCLOSED_BORDER));
+        .bg(move || t.color(color));
     if horizontal {
         line.left(px(0.0))
             .right(px(0.0))

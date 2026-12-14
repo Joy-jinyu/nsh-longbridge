@@ -24,9 +24,10 @@ use nsh_core::{
 use nsh_longbridge::{
     IconName, PressEvent, ScopeTokens, Size, TabsVariant,
     components::tabs::{
-        TABS_CLOSE_HOVER, TABS_ENCLOSED_BORDER, TABS_ENCLOSED_SELECTED, TABS_LINE_INDICATOR,
-        TABS_LINE_INDICATOR_WIDTH, TABS_LINE_SELECTED, TABS_LIST, TABS_LIST_PADDING,
-        TABS_LIST_RADIUS, TABS_TRIGGER_HOVER_FOREGROUND, TABS_TRIGGER_SELECTED,
+        TABS_CLOSE_HOVER, TABS_ENCLOSED_BORDER, TABS_ENCLOSED_SELECTED, TABS_LINE_BORDER,
+        TABS_LINE_GAP, TABS_LINE_INDICATOR, TABS_LINE_INDICATOR_WIDTH, TABS_LINE_SELECTED,
+        TABS_LIST, TABS_LIST_BORDER, TABS_LIST_PADDING, TABS_LIST_RADIUS,
+        TABS_TRIGGER_HOVER_FOREGROUND, TABS_TRIGGER_SELECTED,
     },
     icon, tabs, tabs_close, tabs_content, tabs_list, tabs_trigger, theme_scope,
 };
@@ -1402,4 +1403,112 @@ fn RadioPanel() -> impl IntoElement {
                 .value("all")
                 .child(view().test_id("results").h(px(20.0))),
         )
+}
+
+/// A segmented list and a `line` row inside a scope that gives the track
+/// an edge, the line row a baseline and its triggers a wider gap.
+#[component]
+fn Edged() -> impl IntoElement {
+    let list = |name: &'static str, variant: TabsVariant, a: &'static str, b: &'static str| {
+        tabs().default_value(Some(SharedString::from(a))).child(
+            tabs_list()
+                .variant(variant)
+                .accessibility_label(name)
+                .child(tabs_trigger().value(a).child(a))
+                .child(tabs_trigger().value(b).child(b)),
+        )
+    };
+    view().items_start().child(
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("tabs-list-border", "#2563eb")
+                    .set("tabs-line-border", "#16a34a")
+                    .set("tabs-line-gap", "24px"),
+            )
+            .child(list("Segments", TabsVariant::Default, "All", "Open"))
+            .child(list("Pages", TabsVariant::Line, "Overview", "Activity")),
+    )
+}
+
+/// The views inside list `selector` that draw an edge, with their bounds.
+fn edged_children(
+    app: &Headless,
+    styles: &common::Styles,
+    selector: &str,
+) -> Vec<(nsh_core::ViewStyle, Bounds<Points>)> {
+    let screen = app.screen();
+    let list = screen.id(selector).unwrap();
+    screen
+        .layout_nodes()
+        .into_iter()
+        .filter(|n| n.parent == list && !n.hidden)
+        .map(|n| {
+            (
+                common::style(app, styles, &format!("view:{}", n.id)),
+                n.bounds,
+            )
+        })
+        .filter(|(s, _)| s.borders.widths.top.0 > 0.0)
+        .collect()
+}
+
+/// `tabs-list-border` frames the segmented track inside its bounds, with
+/// its corners and taking no room; `tabs-line-border` lines a `line` row's
+/// bottom edge the list long, the underline over it; `tabs-line-gap`
+/// spaces a `line` list's triggers. By default none of them shows.
+#[test]
+fn the_list_edge_the_line_baseline_and_the_line_gap_follow_their_tokens() {
+    let (mut app, styles) = start_styled::<Edged>(true);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let track = bounds(&app, "role:tablist[Segments]");
+    // The triggers' own edges are transparent at rest.
+    let edges: Vec<_> = edged_children(&app, &styles, "role:tablist[Segments]")
+        .into_iter()
+        .filter(|(s, _)| s.borders.colors[0].0 & 0xff != 0)
+        .collect();
+    assert_eq!(edges.len(), 1, "{edges:?}");
+    let (edge, frame) = &edges[0];
+    assert_eq!(*frame, track);
+    assert_eq!(Some(edge.borders.colors[0].0), css("#2563eb"));
+    assert_eq!(edge.border_radius.0, length(TABS_LIST_RADIUS));
+    // The triggers keep the track's padding inside it.
+    let all = bounds(&app, "role:tab[All]");
+    assert_eq!((all.origin.x - track.origin.x).0, length(TABS_LIST_PADDING));
+
+    let row = bounds(&app, "role:tablist[Pages]");
+    let filled = filled_children(&app, "role:tablist[Pages]");
+    let line = filled
+        .iter()
+        .find(|(id, _)| fill(&app, &format!("view:{id}")) == css("#16a34a"))
+        .map(|(_, b)| *b)
+        .expect("a baseline");
+    assert_eq!(line.size.width, row.size.width);
+    assert_eq!(line.size.height.0, 1.0);
+    assert_eq!(
+        line.origin.y + line.size.height,
+        row.origin.y + row.size.height
+    );
+    let overview = bounds(&app, "role:tab[Overview]");
+    let activity = bounds(&app, "role:tab[Activity]");
+    assert_eq!(
+        (activity.origin.x - overview.origin.x - overview.size.width).0,
+        24.0
+    );
+}
+
+#[test]
+fn by_default_a_list_draws_no_edge_and_no_baseline() {
+    assert_eq!(light(TABS_LIST_BORDER), None, "transparent");
+    assert_eq!(light(TABS_LINE_BORDER), None, "transparent");
+    let (app, styles) = start_styled::<Variants>(true);
+    for (edge, _) in edged_children(&app, &styles, "role:tablist[Segmented]") {
+        assert_eq!(edge.borders.colors[0].0 & 0xff, 0, "an unseen edge");
+    }
+    let overview = bounds(&app, "role:tab[Gamma]");
+    let activity = bounds(&app, "role:tab[Delta]");
+    assert_eq!(
+        (activity.origin.x - overview.origin.x - overview.size.width).0,
+        length(TABS_LINE_GAP)
+    );
 }

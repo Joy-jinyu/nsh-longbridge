@@ -5,6 +5,13 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 
 ## Unreleased
 
+### Tabs: a segmented track's edge, a line list's baseline and gap
+
+Three `Tabs` tokens, for design systems whose segmented control has an edge and whose underlined tabs stand on a line:
+`tabs-list-border` (the `default` list's edge, drawn inside it as an inset ring), `tabs-line-border` (a `line` list's
+line along its panel side, the underline over it) and `tabs-line-gap` (the space between a `line` list's triggers,
+`spacing` as before). Additive; both colors default to transparent, so the components look the same.
+
 ### Small and large controls' text is 14 and 16
 
 The controls' four text sizes now follow the steps most desktop and web design systems give their controls, 12 / 14 /
