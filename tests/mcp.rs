@@ -10,7 +10,7 @@
 
 use std::{
     collections::BTreeMap,
-    io::{BufRead, BufReader, Write},
+    io::{BufRead, Write},
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -58,7 +58,7 @@ fn session_in(dir: &Path, requests: &[Value]) -> Option<Vec<Value>> {
         .env("NSH_LONGBRIDGE_REV", REV)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::inherit())
+        .stderr(Stdio::piped())
         .spawn()
         .expect("node runs the server");
     let mut stdin = child.stdin.take().unwrap();
@@ -66,11 +66,18 @@ fn session_in(dir: &Path, requests: &[Value]) -> Option<Vec<Value>> {
         writeln!(stdin, "{request}").unwrap();
     }
     drop(stdin);
-    let answers: Vec<Value> = BufReader::new(child.stdout.take().unwrap())
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let answers: Vec<Value> = output
+        .stdout
+        .as_slice()
         .lines()
         .map(|l| serde_json::from_str(&l.unwrap()).unwrap())
         .collect();
-    assert!(child.wait().unwrap().success());
     Some(answers)
 }
 
@@ -181,6 +188,7 @@ fn it_serves_every_components_reference_and_spec() {
         return;
     };
     let (list, _) = text(&answers[0]);
+    assert!(list.contains("Not for:"));
     assert!(list.starts_with(&format!("{} components.", references.len())));
     for (i, (name, file)) in references.iter().enumerate() {
         let (reference, error) = text(&answers[2 * i + 1]);
@@ -227,7 +235,135 @@ fn it_finds_parts_searches_and_serves_tokens_presets_and_rules() {
     assert!(text(&answers[7]).0.contains("default, "));
     let rules = text(&answers[8]).0;
     assert!(rules.starts_with("# nsh-longbridge"));
-    assert!(!rules.contains("](references/"));
+    assert!(!rules.contains("references/"));
+    assert!(rules.contains("`list_components`"));
+    assert!(rules.contains("`get_tokens`"));
+    assert!(rules.contains("`get_component`"));
+    assert!(!rules.contains("get_component theming"));
+}
+
+#[test]
+fn only_valid_requests_can_dispatch_a_tool() {
+    let app = temp("notifications");
+    let config = app.join("nsh.json");
+    std::fs::write(&config, "{}").unwrap();
+    let edit = json!({"name":"add_to_project", "arguments":{"dir":app, "apply":true}});
+    let Some(answers) = session(&[
+        Value::Null,
+        json!([]),
+        json!({"id":1, "method":"tools/call", "params":edit}),
+        json!({"jsonrpc":"2.0", "method":false}),
+        json!({"jsonrpc":"2.0", "id":null, "method":"tools/call", "params":edit}),
+        json!({"jsonrpc":"2.0", "id":{}, "method":"tools/call", "params":edit}),
+        json!({"jsonrpc":"2.0", "method":"initialize"}),
+        json!({"jsonrpc":"2.0", "method":"tools/list"}),
+        json!({"jsonrpc":"2.0", "method":"tools/call", "params":edit}),
+        json!({"jsonrpc":"2.0", "method":"tools/call", "params":{"name":"unknown"}}),
+        json!({"jsonrpc":"2.0", "id":0, "method":"tools/call", "params":[]}),
+        json!({"jsonrpc":"2.0", "id":"bad", "method":"tools/call", "params":{}}),
+        json!({"jsonrpc":"2.0", "id":"ok", "method":"ping"}),
+    ]) else {
+        return;
+    };
+    assert_eq!(std::fs::read_to_string(config).unwrap(), "{}");
+    assert_eq!(answers.len(), 9);
+    for answer in &answers[..6] {
+        assert_eq!(answer["error"]["code"], -32600);
+        assert!(answer["id"].is_null());
+    }
+    assert_eq!(answers[6]["id"], 0);
+    assert_eq!(answers[6]["error"]["code"], -32602);
+    assert_eq!(answers[7]["error"]["code"], -32602);
+    assert_eq!(answers[8], json!({"jsonrpc":"2.0","id":"ok","result":{}}));
+    std::fs::remove_dir_all(app).unwrap();
+}
+
+#[test]
+fn tool_arguments_follow_the_advertised_schemas_before_any_edit() {
+    let app = temp("schema");
+    let config = app.join("nsh.json");
+    std::fs::write(&config, "{}").unwrap();
+    let invalid = [
+        ("list_components", json!({"extra":false})),
+        ("get_rules", Value::Null),
+        ("get_rules", json!([])),
+        ("search_components", json!({})),
+        ("get_component", json!({"name":"Button","full":"false"})),
+        ("get_tokens", json!({"component":" "})),
+        ("get_tokens", json!({"component":"Badge","preset":"blue"})),
+        ("check_usage", json!({})),
+        ("check_usage", json!({"code":12})),
+        ("check_usage", json!({"code":"<Button/>","language":"js"})),
+        ("check_usage", json!({"code":"<Button/>","dir":false})),
+        ("add_to_project", json!({"dir":app,"apply":"true"})),
+        (
+            "add_to_project",
+            json!({"dir":app,"apply":true,"rev":1234567}),
+        ),
+        (
+            "add_to_project",
+            json!({"dir":app,"apply":true,"dryRun":true}),
+        ),
+        ("create_theme", json!({})),
+        ("create_theme", json!({"tokens":null})),
+        ("create_theme", json!({"tokens":[]})),
+        ("create_theme", json!({"tokens":{},"name":3})),
+    ];
+    let requests: Vec<_> = invalid
+        .iter()
+        .enumerate()
+        .map(|(id, (name, args))| call(id as u64, name, args.clone()))
+        .collect();
+    let Some(answers) = session(&requests) else {
+        return;
+    };
+    assert_eq!(answers.len(), requests.len());
+    for (request, answer) in requests.iter().zip(answers) {
+        assert_eq!(answer["id"], request["id"]);
+        assert!(text(&answer).1, "{request}: {answer}");
+    }
+    assert_eq!(std::fs::read_to_string(config).unwrap(), "{}");
+    std::fs::remove_dir_all(app).unwrap();
+}
+
+#[test]
+fn unexpected_file_errors_are_private_and_do_not_end_the_session() {
+    let app = temp("unreadable");
+    std::fs::create_dir(app.join("nsh.json")).unwrap();
+    let Some(answers) = session(&[
+        call(1, "add_to_project", json!({"dir":app})),
+        json!({"jsonrpc":"2.0","id":2,"method":"ping"}),
+    ]) else {
+        return;
+    };
+    assert_eq!(
+        answers[0]["error"],
+        json!({"code":-32603,"message":"Internal error"})
+    );
+    assert_eq!(answers[1]["result"], json!({}));
+    std::fs::remove_dir_all(app).unwrap();
+}
+
+#[test]
+fn lookup_requires_a_real_name_and_serves_shared_token_sections() {
+    let Some(answers) = session(&[
+        call(1, "get_component", json!({"name":"ButtonTypo"})),
+        call(2, "get_tokens", json!({"component":"ToggleGroupItemTypo"})),
+        call(3, "get_component", json!({"name":"SelectTrigger"})),
+        call(4, "get_component", json!({"name":"Input Group"})),
+        call(5, "get_component", json!({"name":"dismissToast()"})),
+        call(6, "get_tokens", json!({"component":"ToggleGroupItem"})),
+        call(7, "get_tokens", json!({"component":"ContextMenu"})),
+    ]) else {
+        return;
+    };
+    for answer in &answers[..3] {
+        assert!(text(answer).1);
+    }
+    assert!(text(&answers[3]).0.starts_with("# Input Group\n"));
+    assert!(text(&answers[4]).0.contains("dismissToast"));
+    assert!(text(&answers[5]).0.contains("toggle-outline-shadow"));
+    assert!(text(&answers[6]).0.contains("popover-margin"));
 }
 
 // ---- check_usage ----
@@ -475,6 +611,47 @@ fn view() -> impl IntoElement {
     }
 }
 
+#[test]
+fn check_usage_distinguishes_parts_and_static_values_from_comments_and_expressions() {
+    let tsx = r#"// token("tyop")
+import { Button, Tabs as T, TabsTrigger, TabsList } from "nsh-longbridge"
+<Button size={"medium"} />;
+<Button size={wide ? "lg" : "sm"} />;
+<TabsList value="bad" />;
+<TabsTrigger variant="line" />;
+<T.List />;
+<ButtonTypo />;
+<Button clickCount={1} />;"#;
+    let rust = r##"use nsh_longbridge::*;
+// button().on_pres(f);
+let message: Option<String> = Some(r#"Size::Wrong button().on_pres(f)"#.into());
+label.set("hello");
+button().child(")").on_pres(f);
+ScopeTokens::new().set("radiuss", 2);"##;
+    let Some(answers) = session(&[
+        call(1, "check_usage", json!({"code":tsx})),
+        call(2, "check_usage", json!({"code":rust})),
+    ]) else {
+        return;
+    };
+    let report = text(&answers[0]).0;
+    assert!(report.starts_with("6 problems"), "{report}");
+    for expected in [
+        "line 3: <Button size=\"medium\">",
+        "line 5: <TabsList>: no prop `value`",
+        "line 6: <TabsTrigger>: no prop `variant`",
+        "line 7: <T.List>: no such component",
+        "line 8: <ButtonTypo>: no such component",
+        "line 9: <Button>: no prop `clickCount`",
+    ] {
+        assert!(report.contains(expected), "{report}");
+    }
+    let report = text(&answers[1]).0;
+    assert!(report.starts_with("2 problems (1 builder"), "{report}");
+    assert!(report.contains("line 5: button(): no setter"), "{report}");
+    assert!(report.contains("line 6: .set("), "{report}");
+}
+
 // ---- add_to_project ----
 
 #[test]
@@ -600,14 +777,15 @@ fn every_result_notes_an_app_pinning_another_revision() {
     for answer in &answers {
         assert!(text(answer).0.contains(&note), "{}", text(answer).0);
     }
-    let Some(answers) = session(&[call(1, "add_to_project", json!({"dir": tsx}))]) else {
+    let Some(answers) = session(&[
+        call(1, "add_to_project", json!({"dir": tsx})),
+        call(2, "check_usage", json!({"dir":tsx, "code":"<Button />"})),
+    ]) else {
         return;
     };
-    assert!(
-        text(&answers[0]).0.contains(&note),
-        "{}",
-        text(&answers[0]).0
-    );
+    for answer in &answers {
+        assert!(text(answer).0.contains(&note), "{}", text(answer).0);
+    }
     // The library's own checkout pins nothing: no note.
     let Some((rules, _)) = one("get_rules", json!({})) else {
         return;
@@ -616,6 +794,29 @@ fn every_result_notes_an_app_pinning_another_revision() {
     for dir in [app, tsx] {
         let _ = std::fs::remove_dir_all(dir);
     }
+}
+
+#[test]
+fn add_to_project_validates_all_manifests_before_writing() {
+    let app = temp("incomplete");
+    let config = app.join("nsh.json");
+    let cargo = app.join("ok/Cargo.toml");
+    std::fs::create_dir(app.join("ok")).unwrap();
+    std::fs::write(&cargo, "[package]\n").unwrap();
+    for original in [
+        "[]",
+        r#"{"dependencies":[]}"#,
+        r#"{"rust":["ok","missing"]}"#,
+    ] {
+        std::fs::write(&config, original).unwrap();
+        let Some((_, error)) = one("add_to_project", json!({"dir":app,"apply":true})) else {
+            return;
+        };
+        assert!(error, "{original}");
+        assert_eq!(std::fs::read_to_string(&config).unwrap(), original);
+        assert_eq!(std::fs::read_to_string(&cargo).unwrap(), "[package]\n");
+    }
+    std::fs::remove_dir_all(app).unwrap();
 }
 
 // ---- create_theme ----
@@ -687,6 +888,81 @@ fn create_theme_makes_checked_theme_files() {
     assert!(text(&answers[5]).1);
 }
 
+#[test]
+fn theme_checks_reject_invalid_shapes_values_and_references_in_the_right_section() {
+    let code = r##"{
+  "cssVars": {
+    "theme": null,
+    "light": {"primary":"#fff"},
+    "dark": {
+      "primary":"#12345",
+      "secondary":"var(--primray)"
+    }
+  }
+}"##;
+    let Some(answers) = session(&[
+        call(1, "check_usage", json!({"code":code})),
+        call(2, "check_usage", json!({"code":"{\"cssVars\":[]}"})),
+        call(
+            3,
+            "create_theme",
+            json!({"tokens":{"primary":null,"font-mono":false}}),
+        ),
+        call(4, "create_theme", json!({"tokens":{"primary":true}})),
+        call(5, "create_theme", json!({"tokens":{"primary":"nonsense"}})),
+        call(
+            6,
+            "create_theme",
+            json!({"tokens":{"primary":{"light":["#fff"],"dark":"#000"}}}),
+        ),
+        call(
+            7,
+            "create_theme",
+            json!({"tokens":{"primary":"var(--radius)"}}),
+        ),
+        call(8, "create_theme", json!({"tokens":{"primary":"#12345"}})),
+        call(
+            9,
+            "create_theme",
+            json!({"tokens":{"primary":"red","radius":4}}),
+        ),
+        call(
+            10,
+            "check_usage",
+            json!({"code":r#"{"cssVars": {"light":"#}),
+        ),
+        call(11, "create_theme", json!({"tokens":{"primary":"#777"}})),
+    ]) else {
+        return;
+    };
+    let report = text(&answers[0]).0;
+    assert!(report.starts_with("3 problems"), "{report}");
+    for expected in [
+        "line 3: cssVars.theme",
+        "line 6: cssVars.dark: primary",
+        "line 7: cssVars.dark: secondary",
+        "closest: primary",
+    ] {
+        assert!(report.contains(expected), "{report}");
+    }
+    assert!(text(&answers[1]).0.starts_with("1 problem"));
+    for answer in &answers[2..8] {
+        assert!(text(answer).1, "{answer}");
+    }
+    assert!(text(&answers[9]).0.contains("not JSON"));
+    let gray: Value = serde_json::from_str(text(&answers[10]).0).unwrap();
+    assert_eq!(gray["cssVars"]["light"]["primary-foreground"], "#000");
+    let made = &answers[8];
+    let theme: Value = serde_json::from_str(text(made).0).unwrap();
+    assert_eq!(theme["cssVars"]["light"]["primary"], "red");
+    assert!(
+        made["result"]["content"][1]["text"]
+            .as_str()
+            .unwrap()
+            .contains("primary-foreground")
+    );
+}
+
 // ---- The package and the site ----
 
 /// The package an app runs with `npx` holds every file the server reads.
@@ -736,6 +1012,7 @@ fn llms_full_txt_holds_every_reference() {
     assert!(status.success());
     let full = std::fs::read_to_string(&out).unwrap();
     assert!(full.starts_with("# nsh-longbridge\n"));
+    assert_eq!(full.matches("# nsh-longbridge\n").count(), 1);
     let references = references();
     // The rules, the index, theming and each component.
     assert_eq!(full.matches("\n---\n\n# ").count(), references.len() + 2);

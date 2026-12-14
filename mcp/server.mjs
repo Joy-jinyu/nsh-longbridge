@@ -28,8 +28,10 @@ import {
   SKILL,
   SPECS,
   THEMES,
+  ToolError,
   components,
   findComponent,
+  isObject,
   lower,
   markdown,
   presets,
@@ -44,10 +46,10 @@ const version = JSON.parse(read(join(ROOT, "package.json"))).version;
 
 const componentList = () =>
   components()
-    .map((c) => `- ${c.name}${c.parts.length ? ` (${c.parts.join(", ")})` : ""}: ${c.for}`)
+    .map((c) => `- ${c.name}${c.parts.length ? ` (${c.parts.join(", ")})` : ""}: ${c.for}\n  Not for: ${c.notFor}`)
     .join("\n");
 
-const dirOf = (dir) => (dir ? String(dir) : process.cwd());
+const dirOf = (dir) => dir ?? process.cwd();
 
 // ---- Tools ----
 
@@ -71,7 +73,7 @@ const TOOLS = [
     },
     run: ({ query }) => {
       const words = lower(query).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
-      if (!words.length) throw new Error("query has no words");
+      if (!words.length) throw new ToolError("query has no words");
       const scored = components()
         .map((c) => {
           const head = lower(`${c.name} ${c.parts.join(" ")}`);
@@ -109,7 +111,7 @@ const TOOLS = [
     },
     run: ({ name, full }) => {
       const c = findComponent(name);
-      if (!c) throw new Error(`No component "${name}". list_components lists them all.`);
+      if (!c) throw new ToolError(`No component "${name}". list_components lists them all.`);
       return full ? read(join(SPECS, `${c.key}.md`)) : markdown(join(REFERENCES, `${c.key}.md`));
     },
   },
@@ -123,17 +125,18 @@ const TOOLS = [
         component: { type: "string", description: "A component name" },
         preset: { type: "string", description: "A theme preset: default, compact, a color preset" },
       },
+      not: { required: ["component", "preset"] },
       additionalProperties: false,
     },
     run: ({ component, preset }) => {
       if (preset) {
         const p = lower(preset);
-        if (!presets().includes(p)) throw new Error(`No preset "${preset}": ${presets().join(", ")}`);
+        if (!presets().includes(p)) throw new ToolError(`No preset "${preset}": ${presets().join(", ")}`);
         return read(join(THEMES, `${p}.json`));
       }
       if (component) {
         const c = findComponent(component);
-        if (!c) throw new Error(`No component "${component}". list_components lists them all.`);
+        if (!c) throw new ToolError(`No component "${component}". list_components lists them all.`);
         const table = tokenTable(c.key);
         if (!table) return `${c.name} declares no tokens of its own.`;
         return `# ${c.name} tokens\n\nSet them in the app's theme file, or for one region in a ThemeScope.\n\n${table}`;
@@ -155,7 +158,7 @@ const TOOLS = [
       required: ["code"],
       additionalProperties: false,
     },
-    run: ({ code, language, dir }) => checkUsage({ code: String(code), language, dir: dirOf(dir) }).text,
+    run: ({ code, language, dir }) => checkUsage({ code, language, dir: dirOf(dir) }).text,
   },
   {
     name: "add_to_project",
@@ -172,7 +175,7 @@ const TOOLS = [
     },
     run: ({ dir, apply, rev }) => {
       const { text, failed } = addToProject({ dir: dirOf(dir), apply: apply === true, rev });
-      if (failed) throw new Error(text);
+      if (failed) throw new ToolError(text);
       return text;
     },
   },
@@ -196,11 +199,7 @@ const TOOLS = [
       required: ["tokens"],
       additionalProperties: false,
     },
-    run: ({ tokens, preset, name }) => {
-      const { theme, notes } = createTheme({ tokens: tokens ?? {}, preset, name });
-      const text = `${JSON.stringify(theme, null, 2)}\n`;
-      return notes.length ? `${text}\n${notes.map((n) => `Note: ${n}`).join("\n")}` : text;
-    },
+    run: createTheme,
   },
   {
     name: "get_rules",
@@ -210,7 +209,10 @@ const TOOLS = [
     run: () =>
       read(join(SKILL, "SKILL.md"))
         .replace(/^---[\s\S]*?---\n+/, "")
-        .replace(/\]\(references\/([\w-]+)\.md\)/g, "] (get_component $1)"),
+        .replace(/^Resolve `references\/` paths[^.]*\. /m, "")
+        .replace(/\[[^\]]+\]\(references\/components\.md\)/g, "`list_components`")
+        .replace(/\[[^\]]+\]\(references\/theming\.md\)/g, "`get_tokens` without arguments")
+        .replaceAll("references/<name>.md", "get_component"),
   },
 ];
 
@@ -220,9 +222,64 @@ const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);
 const reply = (id, result) => send({ jsonrpc: "2.0", id, result });
 const fail = (id, code, message) => send({ jsonrpc: "2.0", id, error: { code, message } });
 
+// The tools have closed, flat argument lists. create_theme checks the
+// open token map against the theme registry.
+function validate(schema, args) {
+  if (!isObject(args)) throw new ToolError("Expected an arguments object.");
+  for (const key of schema.required ?? []) {
+    if (!Object.hasOwn(args, key)) throw new ToolError(`Missing argument "${key}".`);
+  }
+  for (const [key, value] of Object.entries(args)) {
+    if (!Object.hasOwn(schema.properties, key)) throw new ToolError(`Unknown argument "${key}".`);
+    const { type, enum: values } = schema.properties[key];
+    if (type === "object" ? !isObject(value) : typeof value !== type || (type === "string" && !value.trim())) {
+      throw new ToolError(`Invalid "${key}", expected ${type}.`);
+    }
+    if (values && !values.includes(value)) throw new ToolError(`"${key}" must be one of ${values.join(", ")}.`);
+  }
+  if (schema.not?.required.every((key) => Object.hasOwn(args, key))) {
+    throw new ToolError(`Choose only one of ${schema.not.required.join(", ")}.`);
+  }
+}
+
+function callTool(tool, args = {}) {
+  let body;
+  let notes = [];
+  let isError = false;
+  let dir = process.cwd();
+  try {
+    validate(tool.inputSchema, args);
+    dir = dirOf(args.dir);
+    const result = tool.run(args);
+    if (tool.name === "create_theme") {
+      body = JSON.stringify(result.theme, null, 2) + "\n";
+      notes = result.notes.map((n) => `Note: ${n}`);
+    } else body = result;
+  } catch (e) {
+    if (!(e instanceof ToolError)) throw e;
+    body = e.message;
+    isError = true;
+  }
+  // Keep a theme file usable as JSON even when there is a revision
+  // mismatch or a color needs a foreground chosen by hand.
+  const note = versionNote(dir);
+  if (note) {
+    if (!isError && (tool.name === "create_theme" || (tool.name === "get_tokens" && args.preset))) notes.push(note);
+    else body += `\n\n${note}`;
+  }
+  const content = [body, ...notes].map((text) => ({ type: "text", text }));
+  return isError ? { content, isError } : { content };
+}
+
 function handle(message) {
+  if (!isObject(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
+    return fail(null, -32600, "Invalid request");
+  }
   const { id, method, params } = message;
-  const request = id !== undefined && id !== null;
+  // No notification can invoke a tool, in particular a file edit.
+  if (id === undefined) return;
+  if (typeof id !== "string" && !Number.isSafeInteger(id)) return fail(null, -32600, "Invalid request id");
+  if (params !== undefined && !isObject(params)) return fail(id, -32602, "Expected an object for params");
   switch (method) {
     case "initialize": {
       const asked = params?.protocolVersion;
@@ -235,31 +292,19 @@ function handle(message) {
       });
     }
     case "ping":
-      return request && reply(id, {});
+      return reply(id, {});
     case "tools/list":
       return reply(id, {
         tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
       });
     case "tools/call": {
-      const tool = TOOLS.find((t) => t.name === params?.name);
-      if (!tool) return fail(id, -32602, `No tool ${String(params?.name)}`);
-      const args = params?.arguments ?? {};
-      // Every result says when the app pins another revision than these
-      // docs (add_to_project's app is the one it was given).
-      const note = () => versionNote(dirOf(tool.name === "add_to_project" ? args.dir : undefined));
-      const text = (body) => {
-        const n = note();
-        return n ? `${body}\n\n${n}` : body;
-      };
-      try {
-        return reply(id, { content: [{ type: "text", text: text(tool.run(args)) }] });
-      } catch (e) {
-        return reply(id, { content: [{ type: "text", text: text(e.message) }], isError: true });
-      }
+      if (typeof params?.name !== "string") return fail(id, -32602, "Expected a tool name");
+      const tool = TOOLS.find((t) => t.name === params.name);
+      if (!tool) return fail(id, -32602, `No tool ${params.name}`);
+      return reply(id, callTool(tool, params.arguments));
     }
     default:
-      // Notifications (`notifications/initialized`, ...) get no answer.
-      if (request) fail(id, -32601, `No method ${method}`);
+      return fail(id, -32601, `No method ${method}`);
   }
 }
 
@@ -275,6 +320,6 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     handle(message);
   } catch (e) {
     process.stderr.write(`nsh-longbridge mcp: ${e.stack ?? e}\n`);
-    if (message.id !== undefined) fail(message.id, -32603, String(e.message ?? e));
+    fail(message.id, -32603, "Internal error");
   }
 });

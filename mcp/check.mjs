@@ -4,7 +4,7 @@
 // token names in strings) and lists what it cannot judge rather than
 // guessing.
 
-import { apiOf, closest, findComponent, library, pascal, snake, tokenKind, tokens } from "./data.mjs";
+import { apiOf, closest, componentFamily, library, pascal, snake, tokenKind, tokens } from "./data.mjs";
 import { appTokens, checkTheme, unknownToken } from "./theme.mjs";
 
 /** Props every element takes: NSH's host props (`nsh_core`'s
@@ -61,11 +61,14 @@ const IDENT = /[\w$]/;
 function parseTsx(src) {
   const elements = [];
   const strings = []; // { offset, value }
+  const calls = [];
+  const comments = new Map(); // end → start, to look back across comments
   let i = 0;
 
   const skipSpace = () => {
     for (;;) {
       while (i < src.length && /\s/.test(src[i])) i++;
+      const start = i;
       if (src.startsWith("//", i)) {
         const end = src.indexOf("\n", i);
         i = end < 0 ? src.length : end;
@@ -73,6 +76,7 @@ function parseTsx(src) {
         const end = src.indexOf("*/", i + 2);
         i = end < 0 ? src.length : end + 2;
       } else return;
+      comments.set(i, start);
     }
   };
 
@@ -96,8 +100,13 @@ function parseTsx(src) {
    * a name). */
   const jsxAllowed = (at) => {
     let j = at - 1;
-    while (j >= 0 && /\s/.test(src[j])) j--;
-    if (j < 0) return true;
+    while (j >= 0) {
+      if (comments.has(j + 1)) j = comments.get(j + 1) - 1;
+      else if (/\s/.test(src[j])) j--;
+      else break;
+    }
+    // A JSX statement after a semicolon-free import starts on a new line.
+    if (j < 0 || src.slice(j + 1, at).includes("\n") && /["']/.test(src[j])) return true;
     if ("(,={}[:?!&|;>".includes(src[j])) return true;
     const word = src.slice(0, j + 1).match(/(\w+)$/)?.[1];
     return word === "return" || word === "default" || word === "yield";
@@ -111,7 +120,11 @@ function parseTsx(src) {
       if (src.startsWith("//", i) || src.startsWith("/*", i)) skipSpace();
       else if (ch === '"' || ch === "'") quoted(ch);
       else if (ch === "`") template();
-      else if (ch === "<" && (src[i + 1] === ">" || IDENT_START.test(src[i + 1] ?? "")) && jsxAllowed(i)) element();
+      else if (src.startsWith("token", i) && !IDENT.test(src[i - 1] ?? "")) {
+        const call = src.slice(i).match(/^token\s*\(\s*["']([^"']+)["']\s*\)/);
+        if (call) calls.push({ offset: i, name: call[1] });
+        i += 5;
+      } else if (ch === "<" && (src[i + 1] === ">" || IDENT_START.test(src[i + 1] ?? "")) && jsxAllowed(i)) element();
       else if (ch === "{" || ch === "(" || ch === "[") {
         depth++;
         i++;
@@ -192,6 +205,11 @@ function parseTsx(src) {
           const from = ++i;
           js("}");
           attr.expression = { from, to: i };
+          // A brace-wrapped string is just as checkable as size="sm".
+          // Dynamic expressions are not a single literal.
+          const expr = src.slice(from, i).trim();
+          const literal = expr.match(/^(?:"([^"\\]*)"|'([^'\\]*)'|`([^`$\\]*)`)$/);
+          if (literal) attr.string = literal[1] ?? literal[2] ?? literal[3];
           i++;
         } else if (src[i] === "<") element();
       }
@@ -220,7 +238,9 @@ function parseTsx(src) {
   }
 
   js(null);
-  return { elements, strings };
+  const source = src.split("");
+  for (const [end, start] of comments) source.fill(" ", start, end);
+  return { elements, strings, calls, source: source.join("") };
 }
 
 /** The names a TSX file imports from the library: local name → export
@@ -338,6 +358,7 @@ export function checkUsage({ code, language, dir }) {
 
 function detect(code) {
   const t = code.trim();
+  if (/^\{\s*"/.test(t)) return "json";
   if (t.startsWith("{")) {
     try {
       JSON.parse(t);
@@ -346,7 +367,9 @@ function detect(code) {
       // Not JSON: TSX or Rust.
     }
   }
-  if (/\buse\s+\w+(::\w+)*(::\{|::\*|;)|\bfn\s+\w+\s*[(<]|\blet\s+mut\b|\w+\(\)\s*\n?\s*\.\w+\(/.test(code) && !/<[A-Z]\w*[\s/>]/.test(code)) {
+  // A Rust type argument such as Option<String> can look like JSX.
+  if (/^\s*(?:pub\s+)?(?:use\s+\w+::|fn\s+\w+\s*[(<]|let\s+mut\b)/m.test(code)) return "rust";
+  if (/\w+\(\)\s*\.\w+\(/.test(code) && !/<[A-Z]\w*[\s/>]/.test(code)) {
     return "rust";
   }
   return "tsx";
@@ -357,20 +380,32 @@ function themeReport(code, extra) {
   try {
     theme = JSON.parse(code);
   } catch (e) {
-    return report([{ line: 1, text: `not JSON: ${e.message}` }], [], "theme file");
+    const line = Number(e.message.match(/\bline (\d+)/)?.[1] ?? 1);
+    return report([{ line, text: "not JSON: invalid syntax" }], [], "theme file");
   }
   const at = lineIndex(code);
-  const problems = checkTheme(theme, extra).map((text) => {
-    const name = text.match(/: ([\w-]+) is/)?.[1];
-    const offset = name ? code.indexOf(`"${name}"`) : -1;
-    return { line: offset < 0 ? 1 : at(offset), text };
+  // A color can have the same key in both modes. Index keys by
+  // their JSON path so a bad dark value points at the dark entry.
+  const offsets = new Map();
+  const path = [];
+  let key;
+  for (const m of code.matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?|[{}\[\]]/g)) {
+    if (m[1]) {
+      key = JSON.parse(m[0].slice(0, -1));
+      offsets.set(JSON.stringify([...path.slice(1), key]), m.index);
+    } else if (m[0] === "{" || m[0] === "[") path.push(key);
+    else if (m[0] === "}" || m[0] === "]") path.pop();
+  }
+  const problems = checkTheme(theme, extra).map(({ part, name, text }) => {
+    const keys = ["cssVars", part, name].filter((k) => k !== undefined);
+    return { line: at(offsets.get(JSON.stringify(keys)) ?? 0), text };
   });
   return report(problems, [], "theme file");
 }
 
 function checkTsx(code, known) {
-  const { elements, strings } = parseTsx(code);
-  const imports = tsxImports(code);
+  const { elements, strings, calls, source } = parseTsx(code);
+  const imports = tsxImports(source);
   const at = lineIndex(code);
   const { exports } = library();
   const problems = [];
@@ -397,15 +432,10 @@ function checkTsx(code, known) {
     if (!ours) {
       // `SelectTrigger`, `Tabs.List`: a part API the library does not
       // have, named after one of its components.
-      const base = ns ?? name;
-      const owner = /^[A-Z]/.test(base) && !imports.local.has(base) && findComponent(base);
-      if (owner && (ns ? exports.has(ns) : name !== owner.name && name.startsWith(owner.name) && !exports.has(name))) {
-        if (!imports.local.has(name) && (!imports.any || !imports.named.has(base))) {
-          problems.push({
-            line,
-            text: `<${el.tag}>: no such component in nsh-longbridge${partHint(owner, el.tag)}`,
-          });
-        }
+      const base = imports.named.get(ns) ?? ns ?? name;
+      const owner = /^[A-Z]/.test(base) && !imports.local.has(ns ?? name) && componentFamily(base);
+      if (owner && (ns ? exports.has(base) : name.startsWith(owner.name) && !exports.has(name))) {
+        problems.push({ line, text: `<${el.tag}>: no such component in nsh-longbridge${partHint(owner, el.tag)}` });
       }
       continue;
     }
@@ -413,10 +443,10 @@ function checkTsx(code, known) {
     if (!e) {
       // A part API's name (`SelectTrigger`) or a near miss is a mistake;
       // another export (`Icon`) has no row in the index to check it by.
-      const owner = findComponent(name);
+      const owner = componentFamily(name);
       const near = closest(name, componentNames);
       if (owner && name.startsWith(owner.name)) {
-        problems.push({ line, text: `<${el.tag}>: no such component in nsh-longbridge${partHint(owner, el.tag)}` });
+        problems.push({ line, text: `<${el.tag}>: no such component in nsh-longbridge${partHint(owner, name)}` });
       } else if (near) {
         problems.push({ line, text: `<${el.tag}>: nsh-longbridge has no component \`${name}\` (closest: \`${near}\`)` });
       } else {
@@ -487,8 +517,8 @@ function checkTsx(code, known) {
       if (!known(name)) problems.push({ line: at(s.offset), text: `--${name}: ${unknownToken(name)}` });
     }
   }
-  for (const m of code.matchAll(/\btoken\(\s*["']([^"']+)["']/g)) {
-    if (!known(m[1])) problems.push({ line: at(m.index), text: `token("${m[1]}"): ${unknownToken(m[1])}` });
+  for (const { offset, name } of calls) {
+    if (!known(name)) problems.push({ line: at(offset), text: `token("${name}"): ${unknownToken(name)}` });
   }
   if (!elements.length && !strings.length) unchecked.push({ line: 1, text: "no JSX found: pass TSX, Rust (language: rust) or a theme file" });
   return report(problems, unchecked, `${checked} library element${checked === 1 ? "" : "s"}`);
@@ -507,8 +537,19 @@ function partHint(owner, tag) {
 
 // ---- Rust ----
 
-function checkRust(code, known) {
-  const at = lineIndex(code);
+function checkRust(source, known) {
+  const at = lineIndex(source);
+  // Ignore builders, parentheses and enum paths in comments and strings.
+  // Keep string contents separately for the checks that need them.
+  const strings = [];
+  const code = source.replace(
+    /\/\/[^\n]*|\/\*[\s\S]*?\*\/|\br(#*)"([\s\S]*?)"\1|"((?:[^"\\]|\\.)*)"/g,
+    (match, hashes, raw, quoted, offset) => {
+      const value = raw ?? quoted;
+      if (value !== undefined) strings.push({ value, offset, end: offset + match.length });
+      return " ".repeat(match.length);
+    },
+  );
   const { exports, bySpec, types } = library();
   const problems = [];
   const unchecked = [];
@@ -516,9 +557,11 @@ function checkRust(code, known) {
   // snake-case name.
   const builders = new Map();
   for (const [name, e] of exports) {
-    if (e.kind === "component") builders.set(snake(name), e.key);
+    if (e.kind === "component") builders.set(snake(name), e);
   }
-  for (const [key, a] of bySpec) for (const b of a.builders) builders.set(b, key);
+  for (const [key, api] of bySpec) {
+    for (const b of api.builders) if (!builders.has(b)) builders.set(b, { key, api });
+  }
   const imported = [...code.matchAll(/use\s+nsh_longbridge::(\{[^}]*\}|[\w*]+)/g)].map((m) => m[1]);
   const glob = imported.some((i) => i === "*" || /\*/.test(i));
   const names = new Set(imported.flatMap((i) => i.replace(/[{}]/g, "").split(",").map((s) => s.trim())));
@@ -531,9 +574,7 @@ function checkRust(code, known) {
     let depth = 0;
     for (; i < code.length; i++) {
       const ch = code[i];
-      if (ch === '"') {
-        for (i++; i < code.length && code[i] !== '"'; i++) if (code[i] === "\\") i++;
-      } else if (ch === "(") depth++;
+      if (ch === "(") depth++;
       else if (ch === ")" && --depth === 0) return i + 1;
     }
     return i;
@@ -541,15 +582,15 @@ function checkRust(code, known) {
 
   for (const m of code.matchAll(/(?<![.\w])([a-z][a-z0-9_]*)\s*\(/g)) {
     const fn = m[1];
-    const key = builders.get(fn);
-    if (!key || !ours(fn, m.index) || /fn\s+$/.test(code.slice(Math.max(0, m.index - 4), m.index))) continue;
-    const api = bySpec.get(key);
+    const builder = builders.get(fn);
+    if (!builder || !ours(fn, m.index) || /fn\s+$/.test(code.slice(Math.max(0, m.index - 4), m.index))) continue;
+    const { key, api } = builder;
     checked++;
     const valid = new Set([...api.rust, ...RUST_METHODS, ...HOST_PROPS.map(snake)]);
     for (const p of api.props) valid.add(snake(p));
     let i = skipParens(m.index + fn.length);
     for (;;) {
-      const next = code.slice(i).match(/^\s*(?:\/\/[^\n]*\s*)*\.([a-z_][a-z0-9_]*)\s*(?:::<[^>]*>)?\s*\(/);
+      const next = code.slice(i).match(/^\s*\.([a-z_][a-z0-9_]*)\s*(?:::<[^>]*>)?\s*\(/);
       if (!next) break;
       const method = next[1];
       const offset = i + next[0].indexOf(`.${method}`);
@@ -580,16 +621,18 @@ function checkRust(code, known) {
   }
 
   // Strings: classes, `--` names, `ScopeTokens::set("name", …)`.
-  for (const m of code.matchAll(/\.(\w*class)\(\s*"((?:[^"\\]|\\.)*)"/g)) {
-    for (const text of classProblems(m[2], known)) problems.push({ line: at(m.index), text });
-  }
-  for (const m of code.matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
-    for (const name of varNames(m[1])) {
-      if (!known(name)) problems.push({ line: at(m.index), text: `--${name}: ${unknownToken(name)}` });
+  for (const { offset, end, value } of strings) {
+    const prefix = code.slice(0, offset);
+    if (/\.\w*class\s*\(\s*$/.test(prefix)) {
+      for (const text of classProblems(value, known)) problems.push({ line: at(offset), text });
     }
-  }
-  for (const m of code.matchAll(/\.set\(\s*"([\w-]+)"/g)) {
-    if (!known(m[1])) problems.push({ line: at(m.index), text: `.set("${m[1]}", …): ${unknownToken(m[1])}` });
+    for (const name of varNames(value)) {
+      if (!known(name)) problems.push({ line: at(offset), text: `--${name}: ${unknownToken(name)}` });
+    }
+    // A signal's .set("text") is not a two-argument token setter.
+    if (/\.set\s*\(\s*$/.test(prefix) && /^\s*,/.test(code.slice(end)) && /^[\w-]+$/.test(value) && !known(value)) {
+      problems.push({ line: at(offset), text: `.set("${value}", …): ${unknownToken(value)}` });
+    }
   }
   if (otherMethods.size) {
     unchecked.push({ line: 1, text: `${[...otherMethods].join(", ")}: not in the specs (NSH's own element methods are not checked)` });

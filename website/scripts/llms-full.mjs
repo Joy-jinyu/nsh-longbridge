@@ -44,7 +44,7 @@ const files = [
   ...[...index.matchAll(/^\| \[`\w+`\]\(([\w-]+\.md)\)/gm)].map((m) => m[1]),
 ];
 
-let out = `# nsh-longbridge\n\n${absolute(skill, `${SKILL}/`)}`;
+let out = absolute(skill, `${SKILL}/`);
 if (!out.endsWith("\n")) out += "\n";
 for (const file of files) {
   let text = absolute(body(read(`${SKILL}/references/${file}`)), `${SKILL}/references/`);

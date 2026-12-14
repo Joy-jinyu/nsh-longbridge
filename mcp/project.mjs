@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { REPOSITORY, ROOT } from "./data.mjs";
+import { REPOSITORY, ROOT, ToolError, isObject } from "./data.mjs";
 
 const PACKAGE = "nsh-longbridge";
 const GITHUB = "longbridge/nsh-longbridge";
@@ -58,7 +58,7 @@ export function pinnedRevision(dir) {
     const nsh = readText(join(d, "nsh.lock"));
     if (nsh) {
       try {
-        const entry = JSON.parse(nsh).packages?.find((p) => p.name === PACKAGE && p.commit);
+        const entry = JSON.parse(nsh).packages?.find((p) => p?.name === PACKAGE && typeof p.commit === "string" && SHA.test(p.commit));
         if (entry) return { rev: entry.commit, file: join(d, "nsh.lock") };
       } catch {
         // Not a lock this tool reads.
@@ -128,8 +128,11 @@ function nshJsonEdit(text, rev) {
   let config;
   try {
     config = JSON.parse(text);
-  } catch (e) {
-    return { error: `nsh.json is not JSON: ${e.message}` };
+  } catch {
+    return { error: "nsh.json is not valid JSON." };
+  }
+  if (config.dependencies !== undefined && !isObject(config.dependencies)) {
+    return { error: "nsh.json requires an object for dependencies." };
   }
   const entry = { github: GITHUB, rev };
   const before = config.dependencies?.[PACKAGE];
@@ -152,7 +155,11 @@ function shape(dir) {
     } catch {
       // Reported by the edit.
     }
-    const crates = typeof config.rust === "string" ? [config.rust] : Array.isArray(config.rust) ? config.rust : [];
+    if (!isObject(config)) throw new ToolError("nsh.json must contain an object.");
+    const crates = typeof config.rust === "string" ? [config.rust] : config.rust ?? [];
+    if (!Array.isArray(crates) || crates.some((c) => typeof c !== "string" || !c.trim())) {
+      throw new ToolError("nsh.json must name one or more crate directories in rust.");
+    }
     if (crates.length) {
       for (const c of crates) files.push({ kind: "cargo", path: join(dir, c, "Cargo.toml") });
       return { mode: "rust", files };
@@ -167,21 +174,21 @@ function shape(dir) {
  * (the served revision by default), written when `apply`. */
 export function addToProject({ dir, rev, apply }) {
   const app = resolve(dir);
-  if (!existsSync(app)) throw new Error(`No directory ${app}`);
+  if (!existsSync(app)) throw new ToolError(`No directory ${app}`);
   const target = rev ?? servedRevision();
   if (!target) {
-    throw new Error("The revision of these docs is not known (not installed from GitHub by npm, nor a checkout): pass rev, a commit of longbridge/nsh-longbridge");
+    throw new ToolError("The revision of these docs is not known (not installed from GitHub by npm, nor a checkout): pass rev, a commit of longbridge/nsh-longbridge");
   }
-  if (!SHA.test(target)) throw new Error(`rev is a commit (hex): ${target}`);
+  if (!SHA.test(target)) throw new ToolError(`rev is a commit (hex): ${target}`);
   const { mode, files } = shape(app);
   if (!mode) {
-    throw new Error(`${app} has no nsh.json or Cargo.toml: create the app first (\`nsh new\`), then add the library`);
+    throw new ToolError(`${app} has no nsh.json or Cargo.toml: create the app first (\`nsh new\`), then add the library`);
   }
   const out = [`App: ${app} (${mode === "tsx" ? "TSX" : "Rust"}). nsh-longbridge at ${target}.`, ""];
   if (existsSync(join(app, "package.json"))) {
     out.push("package.json: left as it is (nsh resolves the library from nsh.json or Cargo.toml, not npm).", "");
   }
-  let changed = 0;
+  const edits = [];
   let failed = 0;
   for (const f of files) {
     const shown = relative(app, f.path) || f.path;
@@ -202,11 +209,15 @@ export function addToProject({ dir, rev, apply }) {
       out.push(`${shown}: already depends on nsh-longbridge at this commit (${wanted})`);
       continue;
     }
-    changed++;
+    edits.push({ path: f.path, text: edit.text });
     const before = edit.before ? ` (was ${typeof edit.before === "string" ? edit.before.trim() : JSON.stringify(edit.before)})` : "";
-    out.push(`${shown}: ${f.kind === "cargo" ? "[dependencies]" : '"dependencies"'} ${apply ? "now has" : "gets"} ${wanted}${before}`);
-    if (apply) writeFileSync(f.path, edit.text);
+    out.push(`${shown}: ${f.kind === "cargo" ? "[dependencies]" : '"dependencies"'} gets ${wanted}${before}`);
   }
+  // A missing or unsupported crate in a multi-crate app should not
+  // leave the other manifests pinned to a different revision.
+  if (failed) return { text: ["No files written.", ...out].join("\n"), failed };
+  if (apply) for (const edit of edits) writeFileSync(edit.path, edit.text);
+  const changed = edits.length;
   out.push("");
   if (mode === "tsx") {
     out.push(

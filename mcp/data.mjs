@@ -15,7 +15,11 @@ export const SPECS = join(ROOT, "docs/components");
 export const THEMES = join(ROOT, "themes");
 export const REPOSITORY = "https://github.com/longbridge/nsh-longbridge";
 
-export const read = (path) => readFileSync(path, "utf8");
+// Only errors deliberately written for the caller go into tool results.
+export class ToolError extends Error {}
+
+export const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+export const read = (path) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
 export const lower = (s) => String(s).toLowerCase();
 export const kebab = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 export const snake = (s) => kebab(s).replace(/-/g, "_");
@@ -48,26 +52,35 @@ export const components = once(() => {
     const link = line.match(/^\| \[`(\w+)`\]\(([\w-]+)\.md\)(.*?) \| (.*) \| (.*) \|$/);
     if (!link) continue;
     const [, name, key, rest, forText, notFor] = link;
-    const parts = [...rest.matchAll(/`(\w+)/g)].map((m) => m[1]);
+    const parts = [...rest.matchAll(/`(\w+)(?:\(\))?`/g)].map((m) => m[1]);
     rows.push({ key, name, parts, for: forText, notFor });
   }
   return rows;
 });
 
-/** The component a name, a part's name or a file key names. */
+/** Prefixes are hints for check_usage, never a successful lookup. */
+export function componentFamily(name) {
+  const n = lower(name);
+  return components()
+    .filter((c) => n.startsWith(lower(c.name)))
+    .sort((a, b) => b.name.length - a.name.length)[0];
+}
+
+/** The index lists components and functions. A type such as SelectItem
+ * must occur in the family's API types, not just a migration example. */
 export function findComponent(name) {
-  const n = lower(name).replace(/\s+/g, "");
-  const all = components();
-  return (
-    all.find((c) => c.key === n || lower(c.name) === n || c.key === kebab(name)) ??
-    all.find((c) => c.parts.some((p) => lower(p) === n)) ??
-    // A part the index does not list (`SelectItem`, `TabsTrigger`): the
-    // component whose name starts it, the longest (`ToggleGroupItem` is
-    // `ToggleGroup`'s, not `Toggle`'s).
-    all
-      .filter((c) => n.startsWith(lower(c.name)))
-      .sort((a, b) => b.name.length - a.name.length)[0]
+  const n = lower(name).replace(/\s+/g, "").replace(/\(\)$/, "");
+  const indexed = components().find(
+    (c) => c.key === n || lower(c.name) === n || c.parts.some((p) => lower(p) === n),
   );
+  if (indexed) return indexed;
+  const family = componentFamily(n);
+  if (!family) return;
+  const api = section(read(join(SPECS, `${family.key}.md`)), "API") ?? "";
+  for (const { head, rows } of tables(api)) {
+    const col = head.indexOf("type");
+    if (col >= 0 && rows.some((row) => lower(row[col] ?? "").split(/\W+/).includes(n))) return family;
+  }
 }
 
 /** A Markdown file without its generated-file comment. */
@@ -85,8 +98,9 @@ export function section(text, heading) {
 export function tokenTable(key) {
   const spec = join(SPECS, `${key}.md`);
   if (!existsSync(spec)) return null;
-  const m = read(spec).match(/<!-- tokens:[\w-]+ -->\n([\s\S]*?)<!-- \/tokens -->/);
-  return m ? m[1].trim() : null;
+  const text = read(spec);
+  const m = text.match(/<!-- tokens:[\w-]+ -->\n([\s\S]*?)<!-- \/tokens -->/);
+  return m ? m[1].trim() : section(text, "Tokens");
 }
 
 export const presets = () =>
@@ -236,9 +250,8 @@ const api = () => ({
 });
 
 /** The API one spec documents: from its "API" section's tables. */
-function specApi(text) {
+function specApi(body) {
   const out = api();
-  const body = section(text, "API") ?? "";
   for (const { head, rows } of tables(body)) {
     const tsCols = head.flatMap((h, i) =>
       ["tsx", "event", "props", "takes", "customize with", "styled by", "class / style", "in classes"].includes(
@@ -306,7 +319,8 @@ function specApi(text) {
       // "`onChange` is NSH's name, not `onValueChange`".
       if (s.includes("<") || /\b(not|never|no|nor|without|instead of|rather than)\s+$/i.test(p.slice(0, m.index))) continue;
       const name = camelName(s);
-      if (name) out.props.add(name);
+      // Examples and payload fields such as clickCount are not props.
+      if (name && (/^on[A-Z]/.test(name) || /\bprops?\b/.test(p))) out.props.add(name);
       for (const m of s.matchAll(/(?:^|\.)([a-z][a-z0-9_]*_[a-z0-9_]+|on_\w+)\(/g)) out.rust.add(m[1]);
     }
   }
@@ -344,25 +358,39 @@ function themeScopeApi() {
  * types' values and the Rust enums' values. */
 export const library = once(() => {
   const bySpec = new Map();
-  const exports = new Map(); // name → { key, kind: "component" | "function" }
+  const exports = new Map(); // name → { key, kind, api }
   for (const c of components()) {
     const path = join(SPECS, `${c.key}.md`);
     if (!existsSync(path)) continue;
-    bySpec.set(c.key, specApi(read(path)));
-    for (const name of [c.name, ...c.parts]) {
-      exports.set(name, { key: c.key, kind: /^[a-z]/.test(name) ? "function" : "component" });
+    const body = section(read(path), "API") ?? "";
+    const shared = specApi(body);
+    bySpec.set(c.key, shared);
+    // A family can document each export under its own heading. Keep
+    // those props local (e.g. TabsList.variant is not a TabsTrigger prop).
+    // Other specs share tables, so keep their combined API.
+    const names = [c.name, ...c.parts];
+    const parts = new Map();
+    for (const block of body.split(/^### /m)) {
+      const name = block.startsWith("Events\n") ? c.name : block.match(/^`(\w+)`(?: props| events)?\n/)?.[1];
+      if (name) parts.set(name, (parts.get(name) ?? "") + block);
+    }
+    const separate = names.length > 1 && names.every((name) => parts.has(name));
+    for (const name of names) {
+      const kind = /^[a-z]/.test(name) ? "function" : "component";
+      exports.set(name, { key: c.key, kind, api: separate ? specApi(parts.get(name)) : shared });
     }
   }
   bySpec.set("theme-scope", themeScopeApi());
-  exports.set("ThemeScope", { key: "theme-scope", kind: "component" });
+  exports.set("ThemeScope", { key: "theme-scope", kind: "component", api: bySpec.get("theme-scope") });
+  const apis = new Set([...bySpec.values(), ...[...exports.values()].map((e) => e.api)]);
 
   // A spec whose components take another's props (`DialogClose` takes
   // `Button`'s) gets that spec's names too.
   for (let changed = true; changed; ) {
     changed = false;
-    for (const own of bySpec.values()) {
+    for (const own of apis) {
       for (const name of own.inherits) {
-        const other = bySpec.get(exports.get(name)?.key);
+        const other = exports.get(name)?.api;
         if (!other || other === own) continue;
         for (const field of ["props", "rust"]) {
           for (const n of other[field]) {
@@ -388,10 +416,10 @@ export const library = once(() => {
   const types = new Map();
   const size = sizeValues();
   if (size) types.set("Size", size);
-  for (const a of bySpec.values()) for (const [n, v] of Object.entries(a.enums ?? {})) types.set(n, v);
+  for (const a of apis) for (const [n, v] of Object.entries(a.enums ?? {})) types.set(n, v);
   // A prop typed only by a named type the tables resolve elsewhere
   // (`InputVariant`, `Size`) takes its values.
-  for (const a of bySpec.values()) {
+  for (const a of apis) {
     for (const [prop, name] of a.named) {
       if (a.values.get(prop) === null && types.has(name)) a.values.set(prop, types.get(name));
     }
@@ -401,9 +429,7 @@ export const library = once(() => {
 
 /** The API of an export, or `undefined` for one the specs do not document. */
 export function apiOf(name) {
-  const { bySpec, exports } = library();
-  const e = exports.get(name);
-  return e && bySpec.get(e.key);
+  return library().exports.get(name)?.api;
 }
 
 // ---- Tokens ----
