@@ -26,6 +26,8 @@ on:
       - "themes/**"
       - "gallery/**"
       - "website/**"
+      # The references the site's `llms-full.txt` is made of.
+      - "skills/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - ".github/workflows/gallery-pages.yml"

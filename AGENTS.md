@@ -71,7 +71,14 @@ unrelated cleanup.
   `NSH_LONGBRIDGE_WRITE=1 cargo test --test tokens` regenerates the token tables and `themes/default.json`.
 - The agent skill's references (`skills/nsh-longbridge/references/`) are generated from the specs, the component
   index and `docs/tokens.md`: a change to them is followed by `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`.
-  `skills/nsh-longbridge/SKILL.md` is written by hand; update it when a rule it states changes.
+  `skills/nsh-longbridge/SKILL.md` is written by hand; update it when a rule it states changes. The same test
+  regenerates `website/public/llms.txt` from them; the site's build makes `llms-full.txt`
+  (`website/scripts/llms-full.mjs`).
+- The MCP server (`mcp/`, run by `npx` through `package.json`) reads those files, the specs' API tables and the
+  theme files as they are. `cargo test --test mcp` runs it with Node (required; `NSH_LONGBRIDGE_SKIP_NODE=1` skips
+  it): every component, token table, preset and the rules; `check_usage` against every prop, event and value of the
+  registry and every example of the specs; `add_to_project` and `create_theme` on temporary apps. A spec's API table
+  that `check_usage` misreads fails it.
 - A change to a component's look or behavior: the gallery's tests, `nsh test --target web` in `gallery/` (CI runs
   them on pull requests; on macOS, with `AR_wasm32_unknown_unknown=llvm-ar` and LLVM's `bin` on `PATH`).
 - Screenshots: `gallery/tools/serve.mjs` serves the gallery's web build and `gallery/tools/shot.mjs` takes them; their
@@ -80,7 +87,7 @@ unrelated cleanup.
 ## Pull requests
 
 - Commit and pull request titles are `<area>: <Sentence>`, with code names in backticks. The area is the component's
-  module name (`button`, `dropdown_menu`), or `components` for a new one, or one of `theme`, `themes`, `gallery`,
+  module name (`button`, `dropdown_menu`), or `components` for a new one, or one of `theme`, `themes`, `gallery`, `mcp`,
   `website`, `skills`, `docs`, `deps`, `ci`; several are joined with commas (`gallery, website: …`).
 - A pull request that changes how a component looks (a token default or a drawn look) shows it before and after, on
   the web and macOS, light and dark, even when no API changes (`docs/api-design.md` V4).

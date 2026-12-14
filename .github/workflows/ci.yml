@@ -1,6 +1,6 @@
 # Checks the library on every pull request and on main: formatting, Clippy and
 # the headless tests (behavior, geometry, the token tables in the docs and
-# `themes/default.json`, no color literal in the components).
+# `themes/default.json`, no color literal in the components, the MCP server).
 name: CI
 
 on:
@@ -15,6 +15,12 @@ on:
       - "docs/**"
       - "Cargo.toml"
       - "Cargo.lock"
+      # The MCP server and what it reads (`tests/mcp.rs`, `tests/skill.rs`).
+      - "mcp/**"
+      - "skills/**"
+      - "package.json"
+      - "website/public/llms.txt"
+      - "website/scripts/llms-full.mjs"
       - ".github/workflows/ci.yml"
   push:
     branches: [main]
@@ -25,6 +31,12 @@ on:
       - "docs/**"
       - "Cargo.toml"
       - "Cargo.lock"
+      # The MCP server and what it reads (`tests/mcp.rs`, `tests/skill.rs`).
+      - "mcp/**"
+      - "skills/**"
+      - "package.json"
+      - "website/public/llms.txt"
+      - "website/scripts/llms-full.mjs"
       - ".github/workflows/ci.yml"
   workflow_dispatch:
 
@@ -72,6 +84,11 @@ jobs:
           echo "$bin" >> "$GITHUB_PATH"
 
       - uses: Swatinem/rust-cache@v2
+
+      # `tests/mcp.rs` runs the MCP server with Node, and fails without it.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
       - name: Format
         run: cargo fmt --check

@@ -36,6 +36,33 @@ It installs into the project's `.agents/skills/` (and `.claude/skills/` for Clau
 every project in your home folder instead. [The Agent skill page](https://longbridge.github.io/nsh-longbridge/skill)
 has the rest: where each file goes and what the skill covers.
 
+An MCP server serves the same references on demand, and does what a skill cannot: it checks code against the specs,
+adds the library to an app and makes theme files. Add it to the app's `.mcp.json` (Node 18 or later; no clone), pinned
+to the commit the app uses:
+
+```json
+{
+  "mcpServers": {
+    "nsh-longbridge": { "command": "npx", "args": ["-y", "github:longbridge/nsh-longbridge#<commit>"] }
+  }
+}
+```
+
+| Tool | Does |
+|---|---|
+| `list_components`, `search_components` | Every component, or those for what the UI needs, with what to use instead |
+| `get_component` | A component's reference (props, events, parts, examples); with `full`, its whole spec |
+| `get_tokens`, `get_rules` | A component's tokens, a preset theme file or how theming works; the skill's rules |
+| `check_usage` | Reads TSX, Rust or a theme file and reports, by line, every component, prop, event, value and token name the specs do not define, with the closest one they do |
+| `add_to_project` | The edits that make an app depend on the library at the served commit (`nsh.json` for TSX, `Cargo.toml` for Rust); `apply` writes them |
+| `create_theme` | A theme file from a few tokens (seeds, colors, type, component tokens), checked against their names and kinds |
+
+When the app's `Cargo.lock` or `nsh.lock` pins another commit than the docs served, every result says so, with the
+`npx` line that serves the matching docs. For agents that read the web,
+[llms.txt](https://longbridge.github.io/nsh-longbridge/llms.txt) indexes the references and
+[llms-full.txt](https://longbridge.github.io/nsh-longbridge/llms-full.txt), made when the site is built, holds them in
+one file.
+
 ## Platforms
 
 The web and the desktops first: reviewed on macOS, built and spot-checked on Windows and Linux. Sizes have pointer and

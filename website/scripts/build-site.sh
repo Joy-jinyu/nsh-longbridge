@@ -6,7 +6,9 @@
 #     its own (`scripts/gallery-heads.ts`: `<base href>`, the title, the
 #     description and the link previews);
 #   - the website's home page (website/, Astro) as `index.html`, its files under
-#     `_site/`.
+#     `_site/`;
+#   - `llms-full.txt`, the agent skill's references in one file
+#     (`scripts/llms-full.mjs`), beside `llms.txt` from `public/`.
 # Usage: website/scripts/build-site.sh [out-dir]   (default website/site)
 # Env: SITE_BASE (default /nsh-longbridge/), PUBLIC_SITE_URL; the gallery's web
 # build needs clang and llvm-ar for wasm32 (AR_wasm32_unknown_unknown=llvm-ar).
@@ -34,5 +36,8 @@ mv "$out/index.html" "$tmp/entry.html"
 echo "› website (astro build)"
 (cd "$website" && PUBLIC_SITE_BASE="$base" SITE_OUT_DIR="$tmp/astro" bunx --bun astro build)
 cp -R "$tmp/astro"/. "$out"/
+
+echo "› llms-full.txt"
+(cd "$website" && bun scripts/llms-full.mjs "$out/llms-full.txt")
 
 echo "✓ $out"

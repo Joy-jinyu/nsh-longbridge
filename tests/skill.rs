@@ -603,3 +603,70 @@ fn the_helpers_read_markdown() {
     });
     assert_eq!(linked, "[a](B.MD) `x` [c](#D)\n```\n[e](f)\n```\n");
 }
+
+/// Where `llms.txt` goes: the website's root. `llms-full.txt`, every
+/// reference in one file, is made when the site is built
+/// (`website/scripts/llms-full.mjs`), not kept in the repository.
+const LLMS: &str = "website/public";
+
+/// The files the site serves, raw, for links from `llms.txt`.
+const RAW: &str = "https://raw.githubusercontent.com/longbridge/nsh-longbridge/main/";
+
+/// `llms.txt` (llmstxt.org): what the library is, how an agent gets it, and
+/// a link to each component's reference with what it is for.
+fn llms_txt() -> String {
+    let rows: Vec<(String, String, String)> =
+        read("skills/nsh-longbridge/references/components.md")
+            .lines()
+            .filter_map(|line| {
+                let cells: Vec<&str> = line.strip_prefix("| [`")?.split(" | ").collect();
+                let (name, rest) = cells[0].split_once("`](")?;
+                let file = rest.split(')').next()?;
+                Some((name.to_owned(), file.to_owned(), cells.get(1)?.to_string()))
+            })
+            .collect();
+    assert!(!rows.is_empty(), "components.md has no rows");
+    let mut short = String::from(
+        "# nsh-longbridge\n\n\
+         > A component library for NSH apps: a neutral, token-customizable look on nsh/base's behavior, one Rust \
+         implementation for TSX and Rust apps.\n\n\
+         Install: `nsh add github:longbridge/nsh-longbridge` (TSX), or the `nsh-longbridge` crate from \
+         https://github.com/longbridge/nsh-longbridge (Rust). Coding agents: `npx skills add longbridge/nsh-longbridge` \
+         installs the skill; the MCP server (`npx -y github:longbridge/nsh-longbridge`) serves the same references on \
+         demand, checks code against them, adds the library to an app and makes theme files. Never invent an API: look \
+         each name up in its reference.\n\n\
+         ## Docs\n\n",
+    );
+    short.push_str(&format!(
+        "- [Rules for building with the library]({RAW}{SKILL}/SKILL.md): the library is the app's ui layer, forms, tokens, composition, tests\n\
+         - [Components]({RAW}{SKILL}/references/components.md): each component by what it is for and what to use instead\n\
+         - [Theming]({RAW}{SKILL}/references/theming.md): token tiers, scopes and theme files\n\n## Components\n\n"
+    ));
+    for (name, file, uses) in &rows {
+        short.push_str(&format!(
+            "- [{name}]({RAW}{SKILL}/references/{file}): {uses}\n"
+        ));
+    }
+    short.push_str(&format!(
+        "\n## Optional\n\n\
+         - [Everything in one file](https://longbridge.github.io/nsh-longbridge/llms-full.txt): the rules and every reference\n\
+         - [Component specs]({REPO}docs/components/README.md): each component's look, states, tokens and decisions\n\
+         - [API rules]({REPO}docs/api-design.md): how the public API is named and versioned\n"
+    ));
+    // No generated-file comment: llms.txt starts with its title.
+    short
+}
+
+#[test]
+fn llms_txt_is_current() {
+    let path = root().join(LLMS).join("llms.txt");
+    let text = llms_txt();
+    if writing() {
+        std::fs::write(&path, &text).unwrap();
+    } else {
+        assert!(
+            std::fs::read_to_string(&path).unwrap_or_default() == text,
+            "{LLMS}/llms.txt is out of date; run `NSH_LONGBRIDGE_WRITE=1 cargo test --test skill`"
+        );
+    }
+}
