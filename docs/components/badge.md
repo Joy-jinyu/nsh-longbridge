@@ -11,7 +11,8 @@ Status: implemented (P1). A small mark: a status, a category, a count.
 
 - Tags that can be pressed, removed or selected (filters, entered keywords): a badge is not interactive, and in a
   pressable view it shows no hover, press or focus. A filter that is on or off is a [Toggle](toggle.md)
-  (`variant="outline" size="xs"`), one or several of a row of filters a [ToggleGroup](toggle-group.md); an entered
+  (`variant="outline" size="xs"`), one or several of a row of filters a [ToggleGroup](toggle-group.md), a filter with a
+  value to pick ("Status: Open") a [FilterChip](filter-chip.md); an entered
   keyword with an "×" is a `Button` with `size="xs"` and the icon at its end.
 - Shortcut keys: use `Kbd`.
 - A lone dot with no words (online, unread): a round `view`, not an empty badge. A dot before a status's words is
@@ -218,7 +219,8 @@ It is a mode (A2, U1, X4), with the existing pill as the default (D3, V2).
    own would override the cross-axis alignment of a row it sits in, so a badge beside a two-line name would sit at the
    top instead of the middle.
 4. **Not pressable, and no pressable form.** A badge in a pressable view shows no hover, press or focus of its own: a
-   mark that reacts reads as a control, which a badge is not. A filter chip is a `Toggle` or a `ToggleGroup`'s item
-   (pressed state, focus ring, keyboard), an action a `Button` ("When not to use").
+   mark that reacts reads as a control, which a badge is not. A filter on or off is a `Toggle` or a `ToggleGroup`'s
+   item (pressed state, focus ring, keyboard), one with a value a `FilterChip`, an action a `Button` ("When not to
+   use").
 5. **No tooltip of its own on cut text** (as `Table`'s cut values): NSH does not tell a text that it was cut, and a
    badge's words are short by design; the app adds one where they may not fit.

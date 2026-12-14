@@ -158,6 +158,9 @@ pub use crate::{
             field_error, field_group, field_label, field_legend, field_separator, field_set,
             field_title,
         },
+        filter_chip::{
+            FilterChip, FilterChipElement, FilterChipEvent, FilterChipProps, filter_chip,
+        },
         hover_card::{HoverCard, HoverCardElement, HoverCardEvent, HoverCardProps, hover_card},
         input::{
             AutoComplete, Input, InputApi, InputCaretEvent, InputElement, InputEvent,
@@ -365,6 +368,7 @@ fn native(registry: &mut Registry) {
         .register::<FieldSeparator>()
         .register::<FieldSet>()
         .register::<FieldTitle>()
+        .register::<FilterChip>()
         .register::<HoverCard>()
         .register::<Icon>()
         .register::<Input>()

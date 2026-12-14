@@ -20,6 +20,7 @@ pub mod dialog;
 pub mod dropdown_menu;
 pub mod empty;
 pub mod field;
+pub mod filter_chip;
 pub mod hover_card;
 pub mod input;
 pub mod input_group;

@@ -785,6 +785,15 @@ fn the_tree_token_table_is_current() {
 }
 
 #[test]
+fn the_filter_chip_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/filter-chip.md"),
+        "filter-chip",
+        &token_table(nsh_longbridge::components::filter_chip::TOKENS),
+    );
+}
+
+#[test]
 fn the_toggle_token_table_is_current() {
     check_block(
         &root().join("docs/components/toggle.md"),
