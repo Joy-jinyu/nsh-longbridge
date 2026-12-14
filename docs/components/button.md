@@ -367,8 +367,8 @@ button()
 - **The cursor is an arrow** except for `link`, as desktop apps do.
 - **`onPress(e)` carries the press**, as NSH's elements' `onPress` does, rather than a second event for its data
   (api-design.md, E4 and E5). Rust's `.on_press(move || ..)` became `.on_press(move |_: &_| ..)` within `0.1.x`, for
-  every press event of the library at once: the one recorded exception to "the API only grows" (api-design.md,
-  "Exceptions"; `CHANGELOG.md`).
+  every press event of the library at once: the first recorded exception to "the API only grows" (api-design.md,
+  "Exceptions").
 - **`hasPopup` keeps its `has…` prefix**, which N2 keeps for read-only payload fields: it is `nsh/base`'s `Button`
   name for the same thing (ARIA's `aria-haspopup`), taken as it is (api-design.md, A1), as `DataTable`'s `hasMore`.
   `tests/api.rs` lists it, and `AlertDialogAction`'s, under `NAMES`.
