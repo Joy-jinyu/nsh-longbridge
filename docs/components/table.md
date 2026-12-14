@@ -230,10 +230,10 @@ No variants.
 | Part | In classes | This library |
 |---|---|---|
 | `Table` | `relative w-full overflow-x-auto` container; `w-full caption-bottom text-sm` | A column, `w-full`; text `foreground`, `font-size-<size>` (14 at `md`), tabular figures (`tabular-nums`, so a column of numbers lines up); no scroll container (Decisions 1) |
-| `TableHeader` | `[&_tr]:border-b` | Its rows keep their bottom edge (the line under the titles); no fill unless `sticky` |
+| `TableHeader` | `[&_tr]:border-b` | Its rows keep their bottom edge (the line under the titles), in `table-head-border` (`table-border` by default); no fill unless `sticky` |
 | `TableBody` | `[&_tr:last-child]:border-0` | The last row draws no bottom edge |
 | `TableFooter` | `border-t bg-muted/50 font-medium [&>tr]:last:border-b-0` | Top edge `border-width` × `table-border`, fill `table-footer`, `font-weight-medium`; its last row no bottom edge |
-| `TableRow` | `border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted` | Bottom edge `border-width` × `table-border`, an inset shadow taking no room; min height `table-row-height-<size>` (header rows `table-head-height-<size>`); hover fill `table-row-hover` (pointer only, not in the header); `selected` fill `table-row-selected`; colors transition over `duration` |
+| `TableRow` | `border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted` | Bottom edge `border-width` × `table-border` (a header row's `table-head-border`), an inset shadow taking no room; min height `table-row-height-<size>` (header rows `table-head-height-<size>`); hover fill `table-row-hover` (pointer only, not in the header); `selected` fill `table-row-selected`; colors transition over `duration` |
 | `TableHead` | `h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0` | Padding `table-cell-padding-x` at the sides, `table-cell-padding-y` above and below; centered vertically, at the start; text `table-head-foreground`, `font-weight-medium`, one line cut with an ellipsis; no end padding while it holds a `Checkbox`, none above and below while it holds a library control or block |
 | `TableCell` | `p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0` | As `TableHead`, without the weight and color (the table's) |
 | `TableCaption` | `mt-4 text-sm text-muted-foreground` | `table-caption-gap` (16) above, 14 / 20, `table-caption-foreground`, centered (HTML's caption is centered) |
@@ -321,6 +321,7 @@ titles and cells, and declares only what it alone has.
 | `table-cell-padding-x` | length | `spacing × 2` | 8 |
 | `table-cell-padding-y` | length | `spacing` | 4 |
 | `table-border` | color | `border` |  |
+| `table-head-border` | color | `table-border` |  |
 | `table-head-foreground` | color | `foreground` |  |
 | `table-row-hover` | color | `muted × 50%` |  |
 | `table-row-selected` | color | `muted` |  |

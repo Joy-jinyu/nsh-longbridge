@@ -15,13 +15,15 @@ use std::{
     time::Duration,
 };
 
-use common::{Styles, bounds, fill, light, start, start_styled, style};
+use common::{Styles, bounds, css, fill, light, start, start_styled, style};
 use nsh_core::{
     EllipsizeMode, FontVariant, MountItem, NodeId, element::TextSelectionEvent, prelude::*,
 };
 use nsh_longbridge::{
     ButtonVariant, ScopeTokens, Size, button, checkbox,
-    components::table::{TABLE_ROW_HOVER, TABLE_ROW_SELECTED, TABLE_STICKY_HEADER},
+    components::table::{
+        TABLE_BORDER, TABLE_HEAD_BORDER, TABLE_ROW_HOVER, TABLE_ROW_SELECTED, TABLE_STICKY_HEADER,
+    },
     dropdown_menu, dropdown_menu_item, progress, skeleton, table, table_body, table_caption,
     table_cell, table_footer, table_head, table_header, table_row, theme_scope, tooltip,
 };
@@ -690,4 +692,59 @@ fn a_page_taken_down_with_its_table_leaves_no_panic() {
     app.run_for(Duration::from_millis(300)).unwrap();
     assert!(app.screen().matches("text:Another page").unwrap());
     assert_eq!(disposed.load(Ordering::SeqCst), 0);
+}
+
+/// The edge color of row `selector`'s inset bottom edge.
+fn edge_color(app: &Headless, styles: &Styles, selector: &str) -> Option<u32> {
+    style(app, styles, selector).effects.as_ref().and_then(|e| {
+        e.box_shadows
+            .iter()
+            .find(|b| b.inset && b.is_visible() && b.blur.0 == 0.0)
+            .map(|b| b.color.0)
+    })
+}
+
+/// A header and two rows in a scope that sets `table-head-border` apart
+/// from `table-border`.
+#[component]
+fn HeadEdge() -> impl IntoElement {
+    view().w(px(400.0)).child(
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("table-border", "#f1f1f1")
+                    .set("table-head-border", "#d4d4d8"),
+            )
+            .child(
+                table()
+                    .accessibility_label("Edges")
+                    .child(
+                        table_header().child(
+                            table_row()
+                                .test_id("head")
+                                .child(table_head().child("Invoice")),
+                        ),
+                    )
+                    .child(
+                        table_body()
+                            .child(table_row().test_id("a").child(table_cell().child("INV-1")))
+                            .child(table_row().test_id("b").child(table_cell().child("INV-2"))),
+                    ),
+            ),
+    )
+}
+
+/// The header's row draws its edge in `table-head-border`, the body's rows
+/// theirs in `table-border`; by default the two are the same.
+#[test]
+fn the_header_edge_takes_its_own_color() {
+    let (app, styles) = start_styled::<HeadEdge>(true);
+    assert_eq!(edge_color(&app, &styles, "id:head"), css("#d4d4d8"));
+    assert_eq!(edge_color(&app, &styles, "id:a"), css("#f1f1f1"));
+    assert_eq!(light(TABLE_HEAD_BORDER), light(TABLE_BORDER));
+    let (app, styles) = start_styled::<Invoices>(true);
+    assert_eq!(
+        edge_color(&app, &styles, "id:head"),
+        edge_color(&app, &styles, "id:r1")
+    );
 }

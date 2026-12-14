@@ -141,7 +141,7 @@ The parts are `nsh/base`'s (`DataTablePart`), styled through `classes` / `styles
 | Part | The library's look | In classes |
 |---|---|---|
 | `root` | Edge `border-width` × `data-table-border`, corners `data-table-radius`, clipped; no fill; tabular figures (`tabular-nums`); the keyboard's focus (States) | The guide's `overflow-hidden rounded-md border` |
-| `header` | Bottom edge `border-width` × `table-border` | `[&_tr]:border-b` |
+| `header` | Bottom edge `border-width` × `table-head-border` | `[&_tr]:border-b` |
 | `headerCell` | Padding `table-cell-padding-x` at the start; text `table-head-foreground`, `font-weight-medium` | `TableHead`: `px-2 font-medium text-foreground` |
 | `headerContent` | Gap `spacing` between the title and the sort button | The guide's `ArrowUpDown` button after the title |
 | `headerCellSorted` | As `headerCell` | — |
@@ -221,7 +221,7 @@ after the table, which should be one stop (NSH gaps 2).
 
 ## Tokens
 
-The rows, titles and cells read `Table`'s tokens ([Table](table.md#tokens)): `table-border`, `table-row-hover`,
+The rows, titles and cells read `Table`'s tokens ([Table](table.md#tokens)): `table-border`, `table-head-border`, `table-row-hover`,
 `table-row-selected`, `table-head-foreground`, `table-cell-padding-x`, `table-row-height-<size>`,
 `table-head-height-<size>`, `table-caption-foreground`. Its own are what only a data table has. Generated
 (`<!-- tokens:data-table -->`).

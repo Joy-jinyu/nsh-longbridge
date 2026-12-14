@@ -63,6 +63,9 @@ tokens! {
     TABLE_CELL_PADDING_Y: Length = "table-cell-padding-y" => |t| t.length(SPACING),
     /// The edges between rows and above the footer.
     TABLE_BORDER: Color = "table-border" => |t| t.color(BORDER),
+    /// The header's bottom edge, between the column titles and the first
+    /// row: the rows' edge.
+    TABLE_HEAD_BORDER: Color = "table-head-border" => |t| t.color(TABLE_BORDER),
     /// A column title's text.
     TABLE_HEAD_FOREGROUND: Color = "table-head-foreground" => |t| t.color(FOREGROUND),
     /// A row's fill under the pointer, and while a popup it holds is open.
@@ -335,7 +338,11 @@ fn row_class(t: Theme, group: Group, size: Size, selected: bool, lit: bool) -> S
     let c = Classes::new()
         .push("flex-row items-stretch")
         .length("", "min-h", height);
-    let mut c = bottom_edge(c, t);
+    let edge = match group {
+        Group::Header => TABLE_HEAD_BORDER,
+        _ => TABLE_BORDER,
+    };
+    let mut c = bottom_edge(c, t, edge);
     if group != Group::Header {
         c = c.push("last:inset-shadow-none");
     }
@@ -352,12 +359,12 @@ fn row_class(t: Theme, group: Group, size: Size, selected: bool, lit: bool) -> S
 }
 
 /// A row's bottom edge as an inset shadow (`inset-shadow-[0_-1px_0_…]`) in
-/// `table-border`, `border-width` thick, in the appearance shown (as
-/// [`Classes::color`], so the app's plain class goes over it in the dark
-/// too).
-fn bottom_edge(c: Classes, t: Theme) -> Classes {
+/// `edge` (`table-border`, `table-head-border` for the header's row),
+/// `border-width` thick, in the appearance shown (as [`Classes::color`], so
+/// the app's plain class goes over it in the dark too).
+fn bottom_edge(c: Classes, t: Theme, edge: Token<kind::Color>) -> Classes {
     let width = (t.length(BORDER_WIDTH).0 * 1000.0).round() / 1000.0;
-    let color = t.color(TABLE_BORDER);
+    let color = t.color(edge);
     let shown = if dark() { color.dark } else { color.light };
     c.push(&format!("inset-shadow-[0_-{width}px_0_{}]", shown.to_hex()))
 }

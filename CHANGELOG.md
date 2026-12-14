@@ -5,6 +5,11 @@ Changes to the public API, newest first. Within `0.1.x` the API only grows ([doc
 
 ## Unreleased
 
+### Tables: the header's edge has its own token
+
+`table-head-border`, the line under a `Table`'s or a `DataTable`'s column titles, for design systems whose header line
+is stronger than the lines between rows. It defaults to `table-border`, so the components look the same. Additive.
+
 ### Tabs: a segmented track's edge, a line list's baseline and gap
 
 Three `Tabs` tokens, for design systems whose segmented control has an edge and whose underlined tabs stand on a line:

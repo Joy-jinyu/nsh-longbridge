@@ -27,8 +27,9 @@ use crate::{
     components::{
         checkbox::{self, checkbox},
         table::{
-            TABLE_BORDER, TABLE_CAPTION_FOREGROUND, TABLE_CELL_PADDING_X, TABLE_HEAD_FOREGROUND,
-            TABLE_ROW_HOVER, TABLE_ROW_SELECTED, head_height_token, row_height_token,
+            TABLE_BORDER, TABLE_CAPTION_FOREGROUND, TABLE_CELL_PADDING_X, TABLE_HEAD_BORDER,
+            TABLE_HEAD_FOREGROUND, TABLE_ROW_HOVER, TABLE_ROW_SELECTED, head_height_token,
+            row_height_token,
         },
     },
     foundation::{
@@ -722,10 +723,11 @@ fn part_classes(t: Theme, app: DataTableClasses, checkboxes: bool) -> DataTableC
     let mut c = DataTableClasses::default();
     let merge = |look: Classes, app: &Option<SharedString>| Some(look.then(app.clone()));
     c.root = app.root.clone();
+    let head_border = t.color(TABLE_HEAD_BORDER);
     c.header = merge(
         Classes::new()
             .length("", "border-b", edge)
-            .color("", "border", border),
+            .color("", "border", head_border),
         &app.header,
     );
     c.group_cell = merge(
