@@ -272,8 +272,6 @@ import { Button } from "nsh-longbridge";
 <Button variant="outline" labelClass="font-semibold" iconClass="text-primary" icon="arrow-right">Next</Button>
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now (see G0).
-
 Rust:
 
 ```rust
@@ -302,10 +300,11 @@ button()
 
 ## NSH gaps
 
-- **G0: string children fail in NSH 0.7.0.** A TSX string child of any Rust component (`nsh/base`'s `Button`
-  included) fails with `invalid op: UnknownNode` and shows nothing. Fixed on NSH main (#3324), not yet released.
-  Until then, wrap the string: `<Button><Text>Save</Text></Button>`. Rust's `.child("Save")` is not affected.
-- **G1: telling a string child from an element (fixed on NSH main, not yet released).** Through NSH 0.7.2 each
+- **G0: string children failed in NSH 0.7.0 and 0.7.1 (fixed in 0.7.2).** A TSX string child of any Rust component
+  (`nsh/base`'s `Button` included) failed with `invalid op: UnknownNode` and showed nothing, so the gallery and the
+  specs wrapped it in `<Text>`. NSH 0.7.2 places it (longbridge/nsh#3324); this library requires 0.9, where
+  `<Button>Save</Button>` shows its words and a text selector finds them.
+- **G1: telling a string child from an element (fixed in NSH 0.8.0).** Through NSH 0.7.2 each
   `Child` of `children_each` was a bare node handle, so every child got a `label` text, an element child too: an
   icon in a text was an attachment on its line, its width not counted in the text's (the label after it overlapped
   it), off the button's middle, and a `labelStyle` shorter than the words cut them on the platforms.
@@ -325,7 +324,7 @@ button()
   the library would use those.
 - **G5: a component's root takes no accessibility attributes or `focusable` from outside.** `nsh/base`'s `Button`
   has `selected`, `busy`, `expanded`, `hasPopup`, `role` and `hitSlop` props, passed through here (`expanded` and
-  `hasPopup` from NSH main, not yet released: longbridge/nsh#3768); it has none for `accessibilityValue`,
+  `hasPopup` since NSH 0.8.0: longbridge/nsh#3768); it has none for `accessibilityValue`,
   `accessibilityActions` or `focusable`, and a component element is not `Accessible` or `Interactive` in Rust. So
   there is no `accessibilityValue` or `focusable` prop. For now: one that must not be a Tab stop is a `View` with
   `focusable={false}` drawn by the app. With those props on `nsh/base`'s `Button`, they would be passed through like

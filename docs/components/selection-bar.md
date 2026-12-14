@@ -322,8 +322,7 @@ const inset = signal(0);
 </SelectionBar>
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now ([Button's G0](button.md#nsh-gaps)); an action's
-words are its `label`, a prop, so they need nothing.
+An action's words are its `label`, a prop.
 
 Rust:
 

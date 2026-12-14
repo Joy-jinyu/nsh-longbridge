@@ -119,8 +119,6 @@ import { Button } from "nsh-longbridge";
 <Button variant="outline" labelClass="font-semibold" iconClass="text-primary" icon="arrow-right">Next</Button>
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now (see G0).
-
 Rust:
 
 ```rust

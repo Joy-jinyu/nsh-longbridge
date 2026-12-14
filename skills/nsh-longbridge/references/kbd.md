@@ -54,8 +54,7 @@ import { Kbd, KbdGroup } from "nsh-longbridge";
 <Button tooltip={<Tooltip>Save <Kbd>{keymap.label("mod+s")}</Kbd></Tooltip>}>Save</Button>
 ```
 
-Each child of a cap sits in a text that takes the cap's text styles. With NSH 0.7.0, write a string child inside
-`<Text>` for now (`Button`'s G0).
+Each child of a cap sits in a text that takes the cap's text styles.
 
 ```rust
 use nsh_core::element::key_label;

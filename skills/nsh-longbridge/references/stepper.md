@@ -59,8 +59,7 @@
 | `children` | `.child(..)` | string, elements | — | Its label: a string (or a `Text`) in the `label` part; any other element placed as it is |
 | `class` / `style` | `class` / `style` | | | The root: the trigger and the connector |
 
-No events of its own: a press is the stepper's `onChange`. No ref. With NSH 0.7.0, write a string child inside
-`<Text>` (`Button`'s G0).
+No events of its own: a press is the stepper's `onChange`. No ref.
 
 ### Parts
 
@@ -102,8 +101,6 @@ const step = signal(2);
   <StepperItem step={3} icon="circle-check">Review</StepperItem>
 </Stepper>
 ```
-
-With NSH 0.7.0, write a string child inside `<Text>` for now (see [button.md, NSH gaps](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/button.md#nsh-gaps), G0).
 
 Rust:
 

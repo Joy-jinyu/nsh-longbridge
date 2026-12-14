@@ -460,8 +460,7 @@ const queue = signal("pending");
 </Tabs>
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now (Button's G0). The icons named here are lucide names the
-library adds to `IconName` as needed.
+The icons named here are lucide names the library adds to `IconName` as needed.
 
 ```rust
 use nsh_core::prelude::*;
@@ -492,7 +491,7 @@ tabs()
    spring `nsh/base`'s uses (Decisions 2).
 2. **No link between a tab and its panel** (the web's `aria-controls` / `aria-labelledby`): NSH has no labelledby
    between elements (Input's G1). Workaround: the panel's own `accessibilityLabel` when needed.
-3. **String children** (Button's G0): the gallery wraps them in `<Text>` until NSH's fix is released.
+3. **String children** (Button's G0, fixed in NSH 0.7.2).
 4. **No hit slop on a tab.** `nsh/base`'s `Tab` takes no `hitSlop`, and a component's element takes none from its
    parent, so a trigger on a touch screen is hit within its own bounds (33 tall in a 40 list at `md`), not the
    vertical (44 − list height) / 2 Input has. A `hitSlop` prop on `Tab` would add it.

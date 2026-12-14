@@ -227,8 +227,6 @@ import {
 </ButtonGroup>
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now ([Button's G0](button.md#nsh-gaps)).
-
 Rust:
 
 ```rust

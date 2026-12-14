@@ -107,8 +107,6 @@ The card's layout (a picture beside a name and a few lines) is the app's views: 
 | `class` / `style` | `class` / `style` | | | The card (the panel inside the popup), merged after its own look (`w-80`, `p-0`, `{ width: 320 }`) |
 | `children` | `.child(..)` | elements | — | The content, made on each opening |
 
-With NSH 0.7.0, write a string child inside `<Text>` for now (see [button.md, NSH gaps](button.md#nsh-gaps), G0).
-
 ### Events
 
 All are `nsh/base`'s, passed on: `onOpenChange({ open, reason })` (`"hover"`, `"triggerPress"` on touch screens,

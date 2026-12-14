@@ -283,8 +283,7 @@ const query = signal("");
 </InputGroup>
 ```
 
-With NSH 0.7.0, a string child of a Rust component is written inside `<Text>` for now ([Button's G0](button.md#nsh-gaps)):
-`<InputGroupAddon><Text>https://</Text></InputGroupAddon>`.
+A string child goes in as it is: `<InputGroupAddon>https://</InputGroupAddon>`.
 
 Rust:
 

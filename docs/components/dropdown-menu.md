@@ -576,8 +576,7 @@ import { Pencil, Pin } from "nsh-icon-lucide";
 </DropdownMenu>
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now (Button's G0). The icons named here (`settings`,
-`log-out`, `ellipsis`) are lucide names the library adds to `IconName` with this component.
+The icons named here (`settings`, `log-out`, `ellipsis`) are lucide names the library adds to `IconName` with this component.
 
 ```rust
 use nsh_core::{element::key_label, prelude::*};
@@ -656,7 +655,7 @@ dropdown_menu()
    sits in a view in `menu-item-icon-foreground` (lit on the row's group), whose color an `Icon` and an svg in
    `currentColor` take; one after the label, in the row's text color. An icon after the label is not muted, as a
    `[&_svg]` rule would make it: it reads as part of the end (a badge's, a mark's) more often than as decoration.
-7. **String children** (Button's G0): until NSH releases its fix, the gallery wraps them in `<Text>`.
+7. **String children** (Button's G0, fixed in NSH 0.7.2).
 8. **A pressable in the trigger slot takes the press** (Popover's NSH gap 7): the library keeps the open state
    (`nsh/base`'s menu is controlled) and a library `Button` as the trigger opens it through `foundation::trigger`;
    the items are drawn under a component of their own that ends the context. A TSX test guards it.

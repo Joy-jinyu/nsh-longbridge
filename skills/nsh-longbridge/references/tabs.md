@@ -205,8 +205,7 @@ const queue = signal("pending");
 </Tabs>
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now (Button's G0). The icons named here are lucide names the
-library adds to `IconName` as needed.
+The icons named here are lucide names the library adds to `IconName` as needed.
 
 ```rust
 use nsh_core::prelude::*;

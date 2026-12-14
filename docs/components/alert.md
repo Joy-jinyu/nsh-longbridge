@@ -87,8 +87,7 @@ work as usual.
 
 No events, no controlled values, no ref. Every part is optional, `AlertTitle` at most once. The parts are the alert's
 children; anything else (the app's own text, a list) goes inside `AlertDescription`; placed beside the parts, it goes
-in the text's column, under them, in the alert's text styles but without the description's color. With NSH 0.7.0, write a string child inside `<Text>`
-(`Button`'s G0).
+in the text's column, under them, in the alert's text styles but without the description's color.
 
 ### Parts
 

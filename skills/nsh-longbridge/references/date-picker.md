@@ -205,8 +205,7 @@ const period = signal<DatePickerValue>([addDays(today, -6), today]);
 />
 ```
 
-`weekStart`, `weekEnd`, `addDays`, `addMonths`, `monthStart`, `monthEnd` and `yearStart` are the app's helpers on ISO strings. With NSH 0.7.0, a string child is written
-inside `<Text>` for now ([Button's G0](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/button.md#nsh-gaps)).
+`weekStart`, `weekEnd`, `addDays`, `addMonths`, `monthStart`, `monthEnd` and `yearStart` are the app's helpers on ISO strings.
 
 Rust:
 

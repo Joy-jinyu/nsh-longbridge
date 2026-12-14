@@ -103,8 +103,6 @@ import {
 </ContextMenu>
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now (Button's G0).
-
 ```rust
 use nsh_core::prelude::*;
 use nsh_longbridge::{

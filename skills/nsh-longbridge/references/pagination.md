@@ -74,8 +74,6 @@ const page = signal(2);
 </Pagination>
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now (see [button.md, NSH gaps](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/button.md#nsh-gaps), G0).
-
 Rust:
 
 ```rust

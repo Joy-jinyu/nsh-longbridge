@@ -294,8 +294,7 @@ const picked = signal(new Set<string>());
 ```
 
 With `renderCell` every cell is the app's (`nsh/base`'s rule), so it returns the text of the columns it does not draw
-itself. With NSH 0.7.0, write a string child inside
-`<Text>` for now (see [button.md, NSH gaps](button.md#nsh-gaps), G0).
+itself.
 
 A million rows served page by page, as `nsh/base`'s: `rowCount={1_000_000}`, `dataStart={start()}`, `data={page()}`,
 and `onVisibleRowsChange={({ range }) => fetchAround(range)}`; `checkedRows` then covers the rows of `data`.

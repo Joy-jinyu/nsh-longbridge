@@ -36,8 +36,6 @@ No events.
 Each string child is wrapped in a `text` (one line, no wrapping, truncated when too long): the `label` part, whose
 text takes `labelClass` / `labelStyle`. An element child is placed as it is, its own classes alone.
 
-With NSH 0.7.0, write a string child inside `<Text>` for now (`Button`'s G0).
-
 ## Examples
 
 ```tsx

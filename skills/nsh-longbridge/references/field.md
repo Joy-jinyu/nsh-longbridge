@@ -184,8 +184,7 @@ const nameError = () => (name().trim() === "" ? "Enter your name." : null);
 </FieldGroup>
 ```
 
-With NSH 0.7.0, a string child is written inside `<Text>` for now ([Button's G0](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/button.md#nsh-gaps)). A
-`FieldError` whose child is `null` (no error) makes nothing, and shows once the child is not: verified headless
+A `FieldError` whose child is `null` (no error) makes nothing, and shows once the child is not: verified headless
 (`tests/field.rs`, a TSX app whose `FieldError` child is `null` until the value is cleared).
 
 Rust:

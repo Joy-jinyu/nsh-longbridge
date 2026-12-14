@@ -276,8 +276,7 @@ import { Pencil, Pin } from "nsh-icon-lucide";
 </DropdownMenu>
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now (Button's G0). The icons named here (`settings`,
-`log-out`, `ellipsis`) are lucide names the library adds to `IconName` with this component.
+The icons named here (`settings`, `log-out`, `ellipsis`) are lucide names the library adds to `IconName` with this component.
 
 ```rust
 use nsh_core::{element::key_label, prelude::*};

@@ -190,8 +190,6 @@ Rows with an icon, results from a server, a theme that is checked:
 />
 ```
 
-With NSH 0.7.0, a string child (`empty`'s `<Text>`) is written as shown ([Button's G0](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/button.md#nsh-gaps)).
-
 ```rust
 use nsh_core::prelude::*;
 use nsh_longbridge::{CommandItem, DialogEvent, command, command_dialog};

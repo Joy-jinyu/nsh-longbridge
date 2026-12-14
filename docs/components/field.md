@@ -407,8 +407,7 @@ const nameError = () => (name().trim() === "" ? "Enter your name." : null);
 </FieldGroup>
 ```
 
-With NSH 0.7.0, a string child is written inside `<Text>` for now ([Button's G0](button.md#nsh-gaps)). A
-`FieldError` whose child is `null` (no error) makes nothing, and shows once the child is not: verified headless
+A `FieldError` whose child is `null` (no error) makes nothing, and shows once the child is not: verified headless
 (`tests/field.rs`, a TSX app whose `FieldError` child is `null` until the value is cleared).
 
 Rust:
@@ -467,7 +466,7 @@ field_group()
    `nsh/base`'s `accessibilityDescribedBy` on each, as on `Checkbox` and `RadioGroup`; headless tests check that each
    is described by its field's description, and by its error while the field is invalid. A control of `nsh/base`'s
    without that prop could not be described from a field.
-6. **String children** (Button's G0) in TSX until NSH's fix is released.
+6. **String children** (Button's G0, fixed in NSH 0.7.2).
 7. **No handle on `nsh/base`'s `Combobox` input** (Combobox's NSH gaps): no ref, no focus method. So there is no
    `ComboboxRef`, a `FieldLabel`'s press does not reach a combobox (it joins as `Inert`), and a `Label`'s `htmlFor`
    cannot name one. A ref on the input with `focus()` would let it join as `Focus`.

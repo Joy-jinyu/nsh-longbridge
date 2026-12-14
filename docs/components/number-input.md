@@ -260,8 +260,7 @@ function Quantity() {
 <NumberInput disabled value={3} accessibilityLabel="Copies" />
 ```
 
-With NSH 0.7.0, a string child of a library component (`FieldLabel`'s) is written inside `<Text>` for now
-([Button's G0](button.md#nsh-gaps)); a slot's content is an element either way.
+A slot's content is an element.
 
 Rust:
 

@@ -278,8 +278,6 @@ import { Avatar, AvatarBadge, AvatarGroup, AvatarGroupCount, Button, DropdownMen
 </DropdownMenu>
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now (see [button.md, NSH gaps](button.md#nsh-gaps), G0).
-
 Rust:
 
 ```rust

@@ -139,9 +139,6 @@ resizable_panel_group()
     )
 ```
 
-As elsewhere in the gallery, string children of Rust components are written in a `<Text>` until NSH releases its fix
-(conventions.md, "API").
-
 ## Tokens
 
 What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `resizable-handle`, `resizable-handle-active`, `resizable-handle-thickness`, `resizable-handle-thumb`, `resizable-handle-thumb-foreground`, `resizable-handle-thumb-width`, `resizable-handle-thumb-height`, `resizable-handle-thumb-radius`, `resizable-handle-thumb-dot-size`, `resizable-handle-indicator`, `resizable-handle-indicator-thickness`, `resizable-handle-indicator-length-hover`, `resizable-handle-indicator-length-active`, `resizable-handle-indicator-opacity-hover`, `resizable-handle-indicator-opacity-active`.

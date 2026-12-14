@@ -188,8 +188,6 @@ const recent = signal<string[]>(["sin", "hnd"]);
 // withRecent: the recent items under group "Recent", then the others under "All airports" (one value, one row).
 ```
 
-With NSH 0.7.0, a string child (`empty`'s `<Text>`) is written as shown ([Button's G0](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/button.md#nsh-gaps)).
-
 ```rust
 use nsh_core::prelude::*;
 use nsh_longbridge::{SelectItem, Size, combobox};

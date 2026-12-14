@@ -88,8 +88,7 @@ No behavior: not focusable, no presses; the controls in `EmptyContent` work as u
 | `children` | `.child(..)` | element | | An `Icon`, an `Image`, an `AvatarGroup` |
 | `class` / `style` | `class` / `style` | | | The media's box (the square with `icon`) |
 
-No events, no controlled values, no ref. Every part is optional; the order is the children's order. With NSH 0.7.0,
-write a string child inside `<Text>` (`Button`'s G0).
+No events, no controlled values, no ref. Every part is optional; the order is the children's order.
 
 ### Parts
 

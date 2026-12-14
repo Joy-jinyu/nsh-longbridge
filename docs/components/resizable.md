@@ -294,8 +294,6 @@ resizable_panel_group()
     )
 ```
 
-As elsewhere in the gallery, string children of Rust components are written in a `<Text>` until NSH releases its fix
-(conventions.md, "API").
 
 ## NSH gaps
 

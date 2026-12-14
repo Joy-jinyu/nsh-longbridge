@@ -113,8 +113,6 @@ const appearance = signal("system");
 </ToggleGroup>
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now ([Button's G0](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/button.md#nsh-gaps)).
-
 Rust:
 
 ```rust

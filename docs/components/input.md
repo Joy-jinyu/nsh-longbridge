@@ -366,8 +366,6 @@ function EmailField() {
 <Input disabled value="Read from server" />
 ```
 
-With NSH 0.7.0, a `Label`'s string child is written inside `<Text>` for now ([Button's G0](button.md#nsh-gaps)).
-
 Rust:
 
 ```rust

@@ -190,8 +190,6 @@ fn display_name(locked: Signal<bool>) -> impl IntoElement {
 }
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now ([Button's G0](button.md#nsh-gaps)).
-
 (The Checkbox follows [checkbox.md](checkbox.md): its label is its children, its event NSH's `onChange({ checked })`.)
 
 ## NSH gaps

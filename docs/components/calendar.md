@@ -395,8 +395,7 @@ const trip = signal<CalendarValue>([null, null]);
 />
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now ([Button's G0](button.md#nsh-gaps)); `renderItem`'s
-elements follow the same rule. `renderItem` is called for days only.
+`renderItem` is called for days only.
 
 Rust:
 

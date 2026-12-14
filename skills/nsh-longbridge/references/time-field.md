@@ -123,9 +123,6 @@ time_field()
     .accessibility_label("Interval");
 ```
 
-The gallery wraps string children in `<Text>` until NSH's fix for string children of Rust components is released
-([conventions.md](https://github.com/longbridge/nsh-longbridge/blob/main/docs/conventions.md)); a `TimeField` has none.
-
 ## Tokens
 
 What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `time-field-segment-focus`, `time-field-segment-focus-foreground`.

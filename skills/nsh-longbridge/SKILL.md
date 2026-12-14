@@ -127,8 +127,6 @@ most often get wrong:
   enums (`ButtonVariant::Ghost`) and a ref API `FooApi` (`ComponentRef::api::<FooApi>()`). Press listeners take the
   event: `.on_press(move |_: &_| ..)`. Dates are `nsh_longbridge::chrono`'s.
 - **Known gaps**:
-  - A TSX string child of a Rust component shows nothing on NSH 0.7.0: if `<Button>Save</Button>` is empty, write
-    `<Button><Text>Save</Text></Button>`. Rust's `.child("Save")` is not affected.
   - An element that refers to an element after it keeps the ref in a signal, since JSX reads a plain variable once:
     `const name = signal<InputRef>(); <Label htmlFor={name()}>Name</Label> <Input ref={name} … />`.
   - Cut text with `class="truncate"`: `numberOfLines` is not read on a Rust component.

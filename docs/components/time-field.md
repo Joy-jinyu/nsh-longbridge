@@ -247,8 +247,6 @@ time_field()
     .accessibility_label("Interval");
 ```
 
-The gallery wraps string children in `<Text>` until NSH's fix for string children of Rust components is released
-([conventions.md](../conventions.md)); a `TimeField` has none.
 
 ## NSH gaps
 

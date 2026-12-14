@@ -432,8 +432,6 @@ const all = () => picked().length === invoices.length;
 </Scroll>
 ```
 
-With NSH 0.7.0, write a string child inside `<Text>` for now (see [button.md, NSH gaps](button.md#nsh-gaps), G0).
-
 Rust:
 
 ```rust

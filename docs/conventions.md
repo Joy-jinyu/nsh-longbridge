@@ -51,8 +51,9 @@ Building them:
 - **A component's own text** (accessibility labels, "Loading") is English by default; an app translates it with
   `labels::set_translator` in Rust or `setTranslator` in TSX. A multi-word key is kebab-case (`no-items`,
   `pick-a-date`).
-- **Examples** write a string child as a string (`<Button>Save</Button>`). Until NSH releases its fix for string
-  children of Rust components (NSH 0.7.0 shows none), the gallery wraps them in `<Text>` and each spec says so once.
+- **Examples** write a string child as a string (`<Button>Save</Button>`). NSH places a string child of a Rust
+  component since 0.7.2 ([Button's G0](components/button.md#nsh-gaps)); a `<Text>` around it, as older examples
+  and the gallery write it, is not needed.
 - **In TSX examples**, an element that refers to an element after it keeps the ref in a signal (JSX reads a plain
   variable once, before the later element sets it), and text is cut with `class="truncate"` (the `numberOfLines`
   prop is not read on a Rust component).
