@@ -141,7 +141,7 @@ tokens only for what it alone has (`select-trigger-hover`).
 
 Each component's tokens are listed in its spec (`docs/components/<component>.md`) in a block generated from its
 `tokens!` (`<!-- tokens:<component> -->`), with the columns `| Token | Type | Derived default | Value |`: the derived
-default as an expression (`light_dark(a, b)`, `pointer_touch(a, b)`, `a × 90%`, `spacing × 2`, `max(a, b)`,
+default as an expression (`light_dark(a, b)`, `pointer_touch(a, b)`, `a × 90%`, `color-mix(in oklab, var(--a) 60%, var(--b))`, `spacing × 2`, `max(a, b)`,
 `min(a, b)`), the value as it
 resolves on `nsh-base`'s default theme, with its touch value. Notes go in a paragraph under the table. A test keeps
 the block and the code the same.

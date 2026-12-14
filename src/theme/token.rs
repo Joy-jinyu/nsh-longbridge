@@ -186,7 +186,8 @@ impl Derive {
         }
     }
 
-    /// A CSS color, the same in both appearances (`"oklch(1 0 0)"`).
+    /// A CSS color. A literal is the same in both appearances.
+    /// A `var()` reference reads a semantic color in each appearance.
     pub fn css(&self, color: &'static str) -> ColorExpr {
         ColorExpr::Css(color)
     }
@@ -231,7 +232,7 @@ impl Derive {
 pub enum ColorExpr {
     /// Another token.
     Token(Token<kind::Color>),
-    /// A CSS color literal.
+    /// A CSS color, including a mix of semantic colors named by `var()`.
     Css(&'static str),
     /// A color already resolved.
     Fixed(AdaptiveColor),

@@ -14,8 +14,8 @@ use crate::{
         Theme,
         seeds::SPACING,
         semantic::{
-            BORDER, BORDER_WIDTH, CARD, CARD_FOREGROUND, DESTRUCTIVE, MUTED_FOREGROUND, RADIUS_LG,
-            TEXT_SM,
+            BORDER, BORDER_WIDTH, CARD, CARD_FOREGROUND, DESTRUCTIVE, INFO, MUTED_FOREGROUND,
+            RADIUS_LG, SUCCESS, TEXT_SM, WARNING,
         },
         theme,
     },
@@ -35,6 +35,43 @@ tokens! {
     ALERT_DESTRUCTIVE_FOREGROUND: Color = "alert-destructive-foreground" => |t| t.color(DESTRUCTIVE),
     /// The destructive variant's description (`text-destructive/90`).
     ALERT_DESTRUCTIVE_DESCRIPTION_FOREGROUND: Color = "alert-destructive-description-foreground" => |t| t.color(ALERT_DESTRUCTIVE_FOREGROUND).opacity(0.9),
+    /// The icon: the alert's text color.
+    ALERT_ICON_FOREGROUND: Color = "alert-icon-foreground" => |t| t.color(ALERT_FOREGROUND),
+    /// The destructive variant's icon: its title's color.
+    ALERT_DESTRUCTIVE_ICON_FOREGROUND: Color = "alert-destructive-icon-foreground" => |t| t.color(ALERT_DESTRUCTIVE_FOREGROUND),
+    /// The success variant's fill: `success` at 10 %, 20 % in the dark.
+    ALERT_SUCCESS: Color = "alert-success" => |t| t.light_dark(t.color(SUCCESS).opacity(0.1), t.color(SUCCESS).opacity(0.2)),
+    /// The success variant's edge: `success` at 30 %.
+    ALERT_SUCCESS_BORDER: Color = "alert-success-border" => |t| t.color(SUCCESS).opacity(0.3),
+    /// The success variant's title and text: `success` mixed 60 % with
+    /// `foreground`, a shade that reads on its tint in either appearance.
+    ALERT_SUCCESS_FOREGROUND: Color = "alert-success-foreground" => |t| t.css("color-mix(in oklab, var(--success) 60%, var(--foreground))"),
+    /// The success variant's description.
+    ALERT_SUCCESS_DESCRIPTION_FOREGROUND: Color = "alert-success-description-foreground" => |t| t.color(ALERT_SUCCESS_FOREGROUND).opacity(0.9),
+    /// The success variant's icon: its title's color.
+    ALERT_SUCCESS_ICON_FOREGROUND: Color = "alert-success-icon-foreground" => |t| t.color(ALERT_SUCCESS_FOREGROUND),
+    /// The warning variant's fill: `warning` at 10 %, 20 % in the dark.
+    ALERT_WARNING: Color = "alert-warning" => |t| t.light_dark(t.color(WARNING).opacity(0.1), t.color(WARNING).opacity(0.2)),
+    /// The warning variant's edge: `warning` at 30 %.
+    ALERT_WARNING_BORDER: Color = "alert-warning-border" => |t| t.color(WARNING).opacity(0.3),
+    /// The warning variant's title and text: `warning` mixed 60 % with
+    /// `foreground`, a shade that reads on its tint in either appearance.
+    ALERT_WARNING_FOREGROUND: Color = "alert-warning-foreground" => |t| t.css("color-mix(in oklab, var(--warning) 60%, var(--foreground))"),
+    /// The warning variant's description.
+    ALERT_WARNING_DESCRIPTION_FOREGROUND: Color = "alert-warning-description-foreground" => |t| t.color(ALERT_WARNING_FOREGROUND).opacity(0.95),
+    /// The warning variant's icon: its title's color.
+    ALERT_WARNING_ICON_FOREGROUND: Color = "alert-warning-icon-foreground" => |t| t.color(ALERT_WARNING_FOREGROUND),
+    /// The info variant's fill: `info` at 10 %, 20 % in the dark.
+    ALERT_INFO: Color = "alert-info" => |t| t.light_dark(t.color(INFO).opacity(0.1), t.color(INFO).opacity(0.2)),
+    /// The info variant's edge: `info` at 30 %.
+    ALERT_INFO_BORDER: Color = "alert-info-border" => |t| t.color(INFO).opacity(0.3),
+    /// The info variant's title and text: `info` mixed 60 % with
+    /// `foreground`, a shade that reads on its tint in either appearance.
+    ALERT_INFO_FOREGROUND: Color = "alert-info-foreground" => |t| t.css("color-mix(in oklab, var(--info) 60%, var(--foreground))"),
+    /// The info variant's description.
+    ALERT_INFO_DESCRIPTION_FOREGROUND: Color = "alert-info-description-foreground" => |t| t.color(ALERT_INFO_FOREGROUND).opacity(0.9),
+    /// The info variant's icon: its title's color.
+    ALERT_INFO_ICON_FOREGROUND: Color = "alert-info-icon-foreground" => |t| t.color(ALERT_INFO_FOREGROUND),
     /// The alert's corner radius.
     ALERT_RADIUS: Length = "alert-radius" => |t| t.length(RADIUS_LG),
     /// The padding at the alert's start and end (`px-4`).
@@ -62,6 +99,12 @@ pub enum AlertVariant {
     Default,
     /// The `destructive` text: an error, a failure.
     Destructive,
+    /// A tint of `success`: done, approved, healthy.
+    Success,
+    /// A tint of `warning`: needs attention, about to expire.
+    Warning,
+    /// A tint of `info`: in progress, for information.
+    Info,
 }
 
 nsh_core::static_reactive!(AlertVariant: AlertVariant);
@@ -107,10 +150,11 @@ fn register(count: Signal<u32>) {
 /// The props of [`Alert`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct AlertProps {
-    /// Its colors: `default`, or `destructive` for an error or a failure.
+    /// Its colors: `default`, `destructive` for an error or a failure, or
+    /// a status tint (`success`, `warning`, `info`).
     #[prop(default)]
     pub variant: Prop<AlertVariant>,
-    /// An icon at its start, beside the title, in the alert's text color.
+    /// An icon at its start, beside the title, in its variant's icon color.
     /// Decorative: screen readers do not read it.
     pub icon: Prop<Option<IconName>>,
     /// What it is for screen readers, which also says how they hear it as
@@ -156,6 +200,12 @@ pub fn Alert(props: AlertProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 .h(move || line_height(t.length(ALERT_TITLE_FONT_SIZE)))
                 .items_center()
                 .justify_center()
+                // With the default icon token, keep inheriting the app's
+                // text style on the alert as the original variants did.
+                .style_when(
+                    move || icon_foreground(t, cx.variant.get()) != foreground(t, cx.variant.get()),
+                    move |s| s.text_color(move || icon_foreground(t, cx.variant.get())),
+                )
                 .child(
                     icon_view(t, move || name, icon_side)
                         .app_class(props.icon_class)
@@ -198,8 +248,8 @@ pub fn Alert(props: AlertProps, _cx: Scope<NoEvent>) -> impl IntoElement {
         .py(move || t.length(ALERT_PADDING_Y))
         .rounded(move || t.length(ALERT_RADIUS))
         .border(move || t.length(BORDER_WIDTH))
-        .border_color(move || t.color(ALERT_BORDER))
-        .bg(move || t.color(ALERT))
+        .border_color(move || border(t, cx.variant.get()))
+        .bg(move || fill(t, cx.variant.get()))
         .text_color(move || foreground(t, cx.variant.get()))
         .text_size(font_size)
         .line_height(move || line_height(font_size()))
@@ -215,10 +265,41 @@ pub fn Alert(props: AlertProps, _cx: Scope<NoEvent>) -> impl IntoElement {
         .child(grid)
 }
 
+fn fill(t: Theme, variant: AlertVariant) -> AdaptiveColor {
+    match variant {
+        AlertVariant::Default | AlertVariant::Destructive => t.color(ALERT),
+        AlertVariant::Success => t.color(ALERT_SUCCESS),
+        AlertVariant::Warning => t.color(ALERT_WARNING),
+        AlertVariant::Info => t.color(ALERT_INFO),
+    }
+}
+
+fn border(t: Theme, variant: AlertVariant) -> AdaptiveColor {
+    match variant {
+        AlertVariant::Default | AlertVariant::Destructive => t.color(ALERT_BORDER),
+        AlertVariant::Success => t.color(ALERT_SUCCESS_BORDER),
+        AlertVariant::Warning => t.color(ALERT_WARNING_BORDER),
+        AlertVariant::Info => t.color(ALERT_INFO_BORDER),
+    }
+}
+
 fn foreground(t: Theme, variant: AlertVariant) -> AdaptiveColor {
     match variant {
         AlertVariant::Default => t.color(ALERT_FOREGROUND),
         AlertVariant::Destructive => t.color(ALERT_DESTRUCTIVE_FOREGROUND),
+        AlertVariant::Success => t.color(ALERT_SUCCESS_FOREGROUND),
+        AlertVariant::Warning => t.color(ALERT_WARNING_FOREGROUND),
+        AlertVariant::Info => t.color(ALERT_INFO_FOREGROUND),
+    }
+}
+
+fn icon_foreground(t: Theme, variant: AlertVariant) -> AdaptiveColor {
+    match variant {
+        AlertVariant::Default => t.color(ALERT_ICON_FOREGROUND),
+        AlertVariant::Destructive => t.color(ALERT_DESTRUCTIVE_ICON_FOREGROUND),
+        AlertVariant::Success => t.color(ALERT_SUCCESS_ICON_FOREGROUND),
+        AlertVariant::Warning => t.color(ALERT_WARNING_ICON_FOREGROUND),
+        AlertVariant::Info => t.color(ALERT_INFO_ICON_FOREGROUND),
     }
 }
 
@@ -226,6 +307,9 @@ fn description_foreground(t: Theme, variant: AlertVariant) -> AdaptiveColor {
     match variant {
         AlertVariant::Default => t.color(ALERT_DESCRIPTION_FOREGROUND),
         AlertVariant::Destructive => t.color(ALERT_DESTRUCTIVE_DESCRIPTION_FOREGROUND),
+        AlertVariant::Success => t.color(ALERT_SUCCESS_DESCRIPTION_FOREGROUND),
+        AlertVariant::Warning => t.color(ALERT_WARNING_DESCRIPTION_FOREGROUND),
+        AlertVariant::Info => t.color(ALERT_INFO_DESCRIPTION_FOREGROUND),
     }
 }
 

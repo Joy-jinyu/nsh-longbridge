@@ -39,7 +39,7 @@ export function AlertPage() {
         </View>
       </Demo>
 
-      <Section title="Variants" description="default on the card surface; destructive for an error or a failure, its title, icon and description in the destructive color.">
+      <Section title="Variants" description="default on the card surface; destructive for an error or a failure, its title, icon and description in the destructive color; success, warning and info as tints: the status color faint, its edge, and a shade of it for the text.">
         <Demos>
           <Demo label="default" class="items-stretch">
             <Alert icon="info" role="none">
@@ -58,6 +58,36 @@ export function AlertPage() {
               </AlertTitle>
               <AlertDescription>
                 <Text>Please verify your billing information and try again.</Text>
+              </AlertDescription>
+            </Alert>
+          </Demo>
+          <Demo label="success" class="items-stretch">
+            <Alert variant="success" icon="circle-check" role="none">
+              <AlertTitle>
+                <Text>Changes saved</Text>
+              </AlertTitle>
+              <AlertDescription>
+                <Text>Your settings apply from the next sign-in.</Text>
+              </AlertDescription>
+            </Alert>
+          </Demo>
+          <Demo label="warning" class="items-stretch">
+            <Alert variant="warning" icon="triangle-alert" role="none">
+              <AlertTitle>
+                <Text>Your trial ends in 3 days</Text>
+              </AlertTitle>
+              <AlertDescription>
+                <Text>Choose a plan to keep your projects.</Text>
+              </AlertDescription>
+            </Alert>
+          </Demo>
+          <Demo label="info" class="items-stretch">
+            <Alert variant="info" icon="info" role="none">
+              <AlertTitle>
+                <Text>Sync in progress</Text>
+              </AlertTitle>
+              <AlertDescription>
+                <Text>Large folders can take a few minutes.</Text>
               </AlertDescription>
             </Alert>
           </Demo>
@@ -137,7 +167,7 @@ export function AlertPage() {
         </Demos>
       </Section>
 
-      <Section title="Scoped tokens" description="No success or warning variant yet: a status look for one alert is a few tokens in a ThemeScope around it.">
+      <Section title="Scoped tokens" description="Any look for one alert is a few tokens in a ThemeScope around it.">
         <Demos>
           <Demo label="alert, alert-border and alert-foreground in amber, per appearance" class="items-stretch">
             <ThemeScope

@@ -14,7 +14,8 @@ Status: implemented (P1). A small mark: a status, a category, a count.
   (`variant="outline" size="xs"`), one or several of a row of filters a [ToggleGroup](toggle-group.md); an entered
   keyword with an "×" is a `Button` with `size="xs"` and the icon at its end.
 - Shortcut keys: use `Kbd`.
-- A lone dot (online, unread): a round `view`, not an empty badge.
+- A lone dot with no words (online, unread): a round `view`, not an empty badge. A dot before a status's words is
+  `presentation="dot"`.
 - Market colors such as gains and losses: business components, not in this library. Do not add badge variants for them
   (use scoped tokens or `class`).
 
@@ -39,7 +40,9 @@ exist only for links (see "Variants and sizes").
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `variant` | `variant` | `"default"` \| `"secondary"` \| `"destructive"` \| `"outline"` (`BadgeVariant`) | `"default"` | Colors |
+| `variant` | `variant` | `"default"` \| `"secondary"` \| `"destructive"` \| `"outline"` \| `"success"` \| `"warning"` \| `"info"` (`BadgeVariant`) | `"default"` | Colors |
+| `presentation` | `presentation` | `"default"` \| `"dot"` (`BadgePresentation`) | `"default"` | A pill or a colored dot before neutral text. The dot presentation removes the fill, visible edge and side padding |
+| `dotClass` / `dotStyle` | `dot_class` / `dot_style` | string / Style | — | The decorative dot in the `dot` presentation (P2, P4) |
 | `children` | `.child(..)` | Text, icons | | Content: strings, and the library's `Icon` before or after the text |
 | `class` / `style` | `class` / `style` | | | The root |
 | `labelClass` / `labelStyle` | `label_class` / `label_style` | | | The text made from string children |
@@ -59,13 +62,21 @@ With NSH 0.7.0, write a string child inside `<Text>` for now (`Button`'s G0).
 | `secondary` | `badge-secondary` | `badge-secondary-foreground` | Transparent | `bg-secondary text-secondary-foreground` |
 | `destructive` | `badge-destructive` | `badge-destructive-foreground` | Transparent | `bg-destructive text-white dark:bg-destructive/60` |
 | `outline` | Transparent | `badge-outline-foreground` | `badge-outline-border` | `border-border text-foreground` |
+| `success` | `badge-success` | `badge-success-foreground` | Transparent | `bg-success/10 text-success` (shaded) |
+| `warning` | `badge-warning` | `badge-warning-foreground` | Transparent | `bg-warning/10 text-warning` (shaded) |
+| `info` | `badge-info` | `badge-info-foreground` | Transparent | `bg-info/10 text-info` (shaded) |
 
 - No `ghost` or `link`: they differ from the others only in `[a&]:hover` (hovered as a link). Without interaction what is
   left is "transparent fill, foreground text" and "transparent fill, `primary` text", which `outline` with
   `class="border-transparent"` or a text color `class` gives. Not worth a variant each.
-- No `success` / `warning` / `info`. The semantic `success` tokens and their kin are there for scoped
-  tokens or `class="bg-success text-success-foreground"`. Decided in review: not added. `Alert` has none either, for the
-  same open question ([alert.md](alert.md)'s Open questions 1).
+- **Status tints** (`success`, `warning`, `info`): `nsh/base`'s badge has none; added for the statuses a dense list or
+  table shows by the dozen (approved, pending, in progress), where a solid fill each is too loud. A tint, not a fill:
+  the status color at 10 % (20 % in the dark), its text the status color mixed 60 % with `foreground`, a shade of the
+  same hue that reads on the tint (darker in the light appearance, lighter in the dark). An error stays `destructive`,
+  a neutral status `secondary`. They reopen Decision 2; `Alert` takes the same three ([alert.md](alert.md)).
+- **`presentation="dot"`** places a dot (`badge-dot-size`, 6) in the variant's color before neutral text
+  (`badge-dot-foreground`). The transparent border keeps the height unchanged. The dot aligns to the start even
+  when the app sets a wider column. The words convey the status to screen readers.
 - **No `size`** (none of `xs` / `sm` / `md` / `lg`): one size. A badge marks content and does not line up with
   control heights.
 
@@ -83,7 +94,8 @@ border-transparent px-2 py-px text-xs font-medium whitespace-nowrap`, icons `siz
 | Text | `badge-font-size` (12), `font-weight-medium`, line height from the foundation's font size → line height (12 → 16, Tailwind's `text-xs`), one line |
 | Icons | 12 (the `xs` icon size the badge gives as context), colored as the text; `badge-gap` (4) between icon and text |
 | Height | 16 line height + 2 × 1 padding + 2 × 1 border = 20: a line of `text-sm` (14 / 20), so a badge beside text (a table cell, a list row, a card's description) does not make the line taller (`py-0.5`'s 22 did, by 2) |
-| Least width | Its height (20), as a class (`min-w-[20px]`, from the tokens) the app's `class` goes over: one character (a count) makes a circle, not a pill narrower than it is tall |
+| Dot | With `presentation="dot"`: `badge-dot-size` (6) round, `shrink-0`, the variant's `badge-*-dot` color, `badge-gap` (4) before the text |
+| Least width | For a pill, its height (20), as a class (`min-w-[20px]`, from the tokens) the app's `class` goes over: one character (a count) makes a circle, not a pill narrower than it is tall |
 
 Long text is truncated with an ellipsis (one line, as Rust's `number_of_lines(1)`) at the parent's width, rather than
 clipped (`overflow-hidden whitespace-nowrap`) with the badge overflowing a narrower parent. An ellipsis is the desktop
@@ -121,6 +133,12 @@ Values are those of `nsh/base`'s default theme.
 | `badge-secondary-foreground` | color | `secondary-foreground` |  |
 | `badge-destructive` | color | `light_dark(destructive, destructive × 60%)` |  |
 | `badge-destructive-foreground` | color | `destructive-foreground` |  |
+| `badge-success` | color | `light_dark(success × 10%, success × 20%)` |  |
+| `badge-success-foreground` | color | `color-mix(in oklab, var(--success) 60%, var(--foreground))` |  |
+| `badge-warning` | color | `light_dark(warning × 10%, warning × 20%)` |  |
+| `badge-warning-foreground` | color | `color-mix(in oklab, var(--warning) 60%, var(--foreground))` |  |
+| `badge-info` | color | `light_dark(info × 10%, info × 20%)` |  |
+| `badge-info-foreground` | color | `color-mix(in oklab, var(--info) 60%, var(--foreground))` |  |
 | `badge-outline-border` | color | `border` |  |
 | `badge-outline-foreground` | color | `foreground` |  |
 | `badge-radius` | length | `9999` | 9999 |
@@ -128,6 +146,15 @@ Values are those of `nsh/base`'s default theme.
 | `badge-padding-y` | length | `spacing × 0.25` | 1 |
 | `badge-gap` | length | `spacing` | 4 |
 | `badge-font-size` | length | `text-control-xs` | 12 |
+| `badge-dot-size` | length | `spacing × 1.5` | 6 |
+| `badge-dot-foreground` | color | `foreground` |  |
+| `badge-default-dot` | color | `primary` |  |
+| `badge-secondary-dot` | color | `muted-foreground` |  |
+| `badge-destructive-dot` | color | `destructive` |  |
+| `badge-outline-dot` | color | `foreground` |  |
+| `badge-success-dot` | color | `success` |  |
+| `badge-warning-dot` | color | `warning` |  |
+| `badge-info-dot` | color | `info` |  |
 <!-- /tokens -->
 
 `badge-destructive` is `dark:bg-destructive/60`. `badge-destructive-foreground` follows the library's semantic
@@ -147,6 +174,8 @@ import { Badge, Icon } from "nsh-longbridge";
   <Badge variant="secondary">Secondary</Badge>
   <Badge variant="destructive">Destructive</Badge>
   <Badge variant="outline">Outline</Badge>
+  <Badge variant="warning">Pending</Badge>
+  <Badge variant="success" presentation="dot">Approved</Badge>
   <Badge variant="secondary">
     <Icon name="plus" />
     New
@@ -179,8 +208,12 @@ The count badge (`px-1 tabular-nums`) is a `class`, not a variant; the least wid
 
 ## Decisions
 
+The `variant` chooses colors. The `presentation` changes the layout, fill, padding and text treatment together.
+It is a mode (A2, U1, X4), with the existing pill as the default (D3, V2).
+
 1. No `href` (link badges).
-2. No `success` / `warning` / `info` variants; `Alert` left them open too ([alert.md](alert.md)).
+2. ~~No `success` / `warning` / `info` variants.~~ Reopened: added as tints with a `dot` form (see "Variants and
+   sizes"), for dense lists of statuses; `Alert` takes the same three.
 3. As wide as its content through `w-fit` (`width: fit-content`), not `align-self: flex-start`: an `align-self` of its
    own would override the cross-axis alignment of a row it sits in, so a badge beside a two-line name would sit at the
    top instead of the middle.

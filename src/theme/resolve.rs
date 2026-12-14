@@ -17,7 +17,7 @@ use std::{cell::Cell, sync::Arc};
 use nsh_core::{
     Color,
     color::Hsla,
-    element::{AdaptiveColor, Memo, Tokens, is_desktop, tokens, use_context},
+    element::{AdaptiveColor, Memo, Tokens, is_desktop, resolve_color_vars, tokens, use_context},
     geometry::{Points, px},
 };
 
@@ -224,15 +224,38 @@ impl<'a> Cx<'a> {
         out
     }
 
+    // A CSS default may refer to semantic colors. Use the same parser
+    // and rounding as a theme file, resolving each input in this scope.
+    // This keeps ColorExpr exhaustive for callers matching on it.
+    fn css_color(&self, css: &str) -> Option<AdaptiveColor> {
+        if !css.contains("var(") {
+            return parse_color(css).map(AdaptiveColor::from);
+        }
+        let resolve = |dark| {
+            resolve_color_vars("color default", css, |name| {
+                let color = super::semantic::TOKENS.iter().find_map(|decl| {
+                    if let super::DeclDefault::Color(default) = decl.default
+                        && decl.name == name
+                    {
+                        return Some(self.color(decl.name, default));
+                    }
+                    None
+                });
+                Ok(color.map(|c| if dark { c.dark } else { c.light }))
+            })
+            .ok()
+            .flatten()
+        };
+        Some(AdaptiveColor::new(resolve(false)?, resolve(true)?))
+    }
+
     pub(crate) fn eval_color(&self, expr: &ColorExpr) -> AdaptiveColor {
         match expr {
             ColorExpr::Token(t) => self.color(t.name(), t.default_fn()),
-            ColorExpr::Css(css) => parse_color(css)
-                .map(AdaptiveColor::from)
-                .unwrap_or_else(|| {
-                    log::warn!("nsh-longbridge: `{css}` is no color");
-                    AdaptiveColor::TRANSPARENT
-                }),
+            ColorExpr::Css(css) => self.css_color(css).unwrap_or_else(|| {
+                log::warn!("nsh-longbridge: `{css}` is no color");
+                AdaptiveColor::TRANSPARENT
+            }),
             ColorExpr::Fixed(c) => *c,
             ColorExpr::Opacity(c, a) => self.eval_color(c).opacity(self.eval_num(a)),
             ColorExpr::LightDark(l, d) => {

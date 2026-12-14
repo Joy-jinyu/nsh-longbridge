@@ -22,7 +22,11 @@ use nsh_longbridge::{
     button,
     components::alert::{
         ALERT_DESCRIPTION_FOREGROUND, ALERT_DESTRUCTIVE_DESCRIPTION_FOREGROUND,
-        ALERT_DESTRUCTIVE_FOREGROUND, ALERT_FOREGROUND,
+        ALERT_DESTRUCTIVE_FOREGROUND, ALERT_FOREGROUND, ALERT_INFO, ALERT_INFO_BORDER,
+        ALERT_INFO_DESCRIPTION_FOREGROUND, ALERT_INFO_FOREGROUND, ALERT_SUCCESS,
+        ALERT_SUCCESS_BORDER, ALERT_SUCCESS_DESCRIPTION_FOREGROUND, ALERT_SUCCESS_FOREGROUND,
+        ALERT_WARNING, ALERT_WARNING_BORDER, ALERT_WARNING_DESCRIPTION_FOREGROUND,
+        ALERT_WARNING_FOREGROUND,
     },
     theme::semantic::CARD,
     theme_scope,
@@ -528,4 +532,150 @@ fn a_page_taken_down_with_its_alerts_leaves_no_panic() {
     }
     assert!(app.screen().matches("text:Saved").unwrap());
     assert_eq!(disposed.load(Ordering::SeqCst), 0);
+}
+
+/// A status alert of each tint, with an icon, a title and a description.
+#[component]
+fn Tones() -> impl IntoElement {
+    let tone = |id: &'static str, variant, title: &'static str, description: &'static str| {
+        alert()
+            .test_id(id)
+            .variant(variant)
+            .icon(Some(IconName::Info))
+            .child(alert_title().child(title))
+            .child(alert_description().child(description))
+    };
+    view()
+        .items_start()
+        .w(px(400.0))
+        .gap(px(16.0))
+        .child(tone(
+            "success",
+            AlertVariant::Success,
+            "Saved",
+            "All changes are saved.",
+        ))
+        .child(tone(
+            "warning",
+            AlertVariant::Warning,
+            "Expiring",
+            "The key expires soon.",
+        ))
+        .child(tone(
+            "info",
+            AlertVariant::Info,
+            "Syncing",
+            "This takes a minute.",
+        ))
+}
+
+#[test]
+fn status_variants_take_a_tint_an_edge_and_a_shade_of_their_color() {
+    let (app, styles) = common::start_styled::<Tones>(true);
+    for (id, tint, edge, shade, description, title, words) in [
+        (
+            "success",
+            ALERT_SUCCESS,
+            ALERT_SUCCESS_BORDER,
+            ALERT_SUCCESS_FOREGROUND,
+            ALERT_SUCCESS_DESCRIPTION_FOREGROUND,
+            "Saved",
+            "All changes are saved.",
+        ),
+        (
+            "warning",
+            ALERT_WARNING,
+            ALERT_WARNING_BORDER,
+            ALERT_WARNING_FOREGROUND,
+            ALERT_WARNING_DESCRIPTION_FOREGROUND,
+            "Expiring",
+            "The key expires soon.",
+        ),
+        (
+            "info",
+            ALERT_INFO,
+            ALERT_INFO_BORDER,
+            ALERT_INFO_FOREGROUND,
+            ALERT_INFO_DESCRIPTION_FOREGROUND,
+            "Syncing",
+            "This takes a minute.",
+        ),
+    ] {
+        let selector = format!("id:{id}");
+        assert_eq!(fill(&app, &selector), light(tint), "{id}");
+        let style = common::style(&app, &styles, &selector);
+        assert_eq!(Some(style.borders.colors[0].0), light(edge), "{id}");
+        let color = |words: &str| {
+            Some(
+                app.screen()
+                    .span_style(&format!("text:{words}"))
+                    .unwrap()
+                    .color
+                    .0,
+            )
+        };
+        assert_eq!(color(title), light(shade), "{id}");
+        assert_eq!(color(words), light(description), "{id}");
+    }
+    // Each status is its own color.
+    assert_ne!(light(ALERT_SUCCESS), light(ALERT_WARNING));
+    assert_ne!(
+        light(ALERT_SUCCESS_FOREGROUND),
+        light(ALERT_INFO_FOREGROUND)
+    );
+}
+
+/// An alert whose icon a scope colors apart from its title.
+#[component]
+fn IconTone() -> impl IntoElement {
+    view().w(px(400.0)).child(
+        theme_scope()
+            .w_full()
+            .tokens(ScopeTokens::new().set("alert-warning-icon-foreground", "#e11d48"))
+            .child(
+                alert()
+                    .variant(AlertVariant::Warning)
+                    .icon(Some(IconName::TriangleAlert))
+                    .child(alert_title().child("Expiring")),
+            ),
+    )
+}
+
+#[test]
+fn the_icon_takes_its_own_token() {
+    let (app, strokes) = common::start_dark::<IconTone>();
+    // The alert's one drawing is its icon.
+    let drawn: Vec<_> = strokes
+        .lock()
+        .unwrap()
+        .values()
+        .flatten()
+        .copied()
+        .collect();
+    assert_eq!(drawn, vec![nsh_core::Color::parse("#e11d48").unwrap()]);
+    let title = app.screen().span_style("text:Expiring").unwrap().color;
+    assert_eq!(title, common::dark(ALERT_WARNING_FOREGROUND));
+}
+
+#[component]
+fn CustomTextAlert() -> impl IntoElement {
+    alert()
+        .text_color(AdaptiveColor::rgb(0x2563eb, 0x93c5fd))
+        .icon(Some(IconName::Info))
+        .child(alert_title().child("Ready"))
+}
+
+#[test]
+fn an_unmodified_icon_still_inherits_the_alert_text_style() {
+    let (app, strokes) = common::start_dark::<CustomTextAlert>();
+    let ink = app.screen().span_style("text:Ready").unwrap().color;
+    assert_eq!(ink, nsh_core::Color::parse("#93c5fd").unwrap());
+    let drawn: Vec<_> = strokes
+        .lock()
+        .unwrap()
+        .values()
+        .flatten()
+        .copied()
+        .collect();
+    assert_eq!(drawn, vec![ink]);
 }

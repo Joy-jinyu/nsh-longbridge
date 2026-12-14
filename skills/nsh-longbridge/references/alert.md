@@ -32,8 +32,8 @@
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `variant` | `variant` | `"default"` \| `"destructive"` (`AlertVariant`) | `"default"` | Its colors: `destructive` for an error or a failure (Variants) |
-| `icon` | `icon` | `IconName \| null` | — | An icon at its start, beside the title (the library's names: `"info"`, `"circle-check"`, `"triangle-alert"`, `"octagon-x"`, …), in the alert's text color; decorative (hidden from screen readers) |
+| `variant` | `variant` | `"default"` \| `"destructive"` \| `"success"` \| `"warning"` \| `"info"` (`AlertVariant`) | `"default"` | Its colors: `destructive` for an error or a failure, a status tint for the others (Variants) |
+| `icon` | `icon` | `IconName \| null` | — | An icon at its start, beside the title (the library's names: `"info"`, `"circle-check"`, `"triangle-alert"`, `"octagon-x"`, …), in the variant's icon color; decorative (hidden from screen readers) |
 | `role` | `role` | `AccessibilityRole \| null` | `"alert"` | What it is for screen readers, and so how they hear it as it shows (ARIA's implied live regions): `"alert"` at once (an assertive live region); `"summary"` (ARIA's `status`) once the user is idle (a polite one); any other role, `"none"` among them, not by itself (no live region), read where the reader reaches it. As `FieldError`'s (R2); declared because the component sets its own root's role, which a host `role` does not override |
 | `iconClass` / `iconStyle` | `icon_class` / `icon_style` | `string` / `StyleProp<ViewStyle>` | — | The `icon` part: the icon's `svg` |
 | `children` | `.child(..)` | `AlertTitle`, `AlertDescription`, `AlertAction` | | Its parts, in any order |
@@ -77,8 +77,11 @@ import { Alert, AlertAction, AlertDescription, AlertTitle, Button, ThemeScope } 
   <AlertTitle>This project is read-only</AlertTitle>
 </Alert>
 
-// A warning look for one alert: scoped tokens, not a variant. A value applies in both appearances unless it is
-// given per appearance: amber-700 is 5:1 on white but too dark on the dark `card`, so dark takes amber-400.
+<Alert variant="warning" icon="triangle-alert">
+  <AlertTitle>Your trial ends in 3 days</AlertTitle>
+</Alert>
+
+// Give one alert a custom title and edge on the card surface.
 <ThemeScope
   tokens={{
     "alert-foreground": { light: "#b45309", dark: "#fbbf24" },
@@ -106,7 +109,7 @@ alert()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `alert`, `alert-foreground`, `alert-border`, `alert-description-foreground`, `alert-destructive-foreground`, `alert-destructive-description-foreground`, `alert-radius`, `alert-padding-x`, `alert-padding-y`, `alert-gap`, `alert-title-gap`, `alert-description-gap`, `alert-title-font-size`, `alert-description-font-size`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `alert`, `alert-foreground`, `alert-border`, `alert-description-foreground`, `alert-destructive-foreground`, `alert-destructive-description-foreground`, `alert-icon-foreground`, `alert-destructive-icon-foreground`, `alert-success`, `alert-success-border`, `alert-success-foreground`, `alert-success-description-foreground`, `alert-success-icon-foreground`, `alert-warning`, `alert-warning-border`, `alert-warning-foreground`, `alert-warning-description-foreground`, `alert-warning-icon-foreground`, `alert-info`, `alert-info-border`, `alert-info-foreground`, `alert-info-description-foreground`, `alert-info-icon-foreground`, `alert-radius`, `alert-padding-x`, `alert-padding-y`, `alert-gap`, `alert-title-gap`, `alert-description-gap`, `alert-title-font-size`, `alert-description-font-size`.
 
 ## Full spec
 

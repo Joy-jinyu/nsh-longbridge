@@ -10,6 +10,16 @@ const variants: { variant: BadgeVariant; label: string }[] = [
   { variant: "secondary", label: "Secondary" },
   { variant: "destructive", label: "Destructive" },
   { variant: "outline", label: "Outline" },
+  { variant: "success", label: "Success" },
+  { variant: "warning", label: "Warning" },
+  { variant: "info", label: "Info" },
+];
+const tickets: { id: string; title: string; status: string; variant: BadgeVariant }[] = [
+  { id: "#1042", title: "Refund request", status: "Resolved", variant: "success" },
+  { id: "#1041", title: "Address change", status: "Waiting", variant: "warning" },
+  { id: "#1040", title: "Card not received", status: "In progress", variant: "info" },
+  { id: "#1039", title: "Duplicate charge", status: "Escalated", variant: "destructive" },
+  { id: "#1038", title: "Password reset", status: "Closed", variant: "secondary" },
 ];
 const counts = ["3", "28", "99+"];
 const inbox = [
@@ -83,6 +93,41 @@ export function BadgePage() {
             ))}
           </View>
         </Demo>
+      </Section>
+
+      <Section title="Status tints and dots" description="success, warning and info are tints: the status color faint, the text a shade of it. The dot presentation puts the color in a dot before neutral text, for a dense column.">
+        <Demos>
+          <Demo label="Tints" class="items-stretch">
+            <View class="w-full max-w-[460px] self-center rounded-lg border border-border">
+              {tickets.map((r, i) => (
+                <View class={`flex-row items-center gap-3 px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}>
+                  <Text class="font-mono text-sm text-muted-foreground">{r.id}</Text>
+                  <Text class="flex-1 text-sm text-foreground">{r.title}</Text>
+                  <View class="w-24 items-end">
+                    <Badge variant={r.variant}>
+                      <Text>{r.status}</Text>
+                    </Badge>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </Demo>
+          <Demo label="dot" class="items-stretch">
+            <View class="w-full max-w-[460px] self-center rounded-lg border border-border">
+              {tickets.map((r, i) => (
+                <View class={`flex-row items-center gap-3 px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}>
+                  <Text class="font-mono text-sm text-muted-foreground">{r.id}</Text>
+                  <Text class="flex-1 text-sm text-foreground">{r.title}</Text>
+                  <View class="w-28">
+                    <Badge variant={r.variant} presentation="dot">
+                      <Text>{r.status}</Text>
+                    </Badge>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </Demo>
+        </Demos>
       </Section>
 
       <Section title="Icons and counts" description="The library's icons are 12 inside a badge, colored as its text. A count is a class: a least width, tighter padding, tabular digits.">

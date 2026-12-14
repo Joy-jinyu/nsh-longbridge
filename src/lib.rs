@@ -56,7 +56,7 @@ pub use crate::{
             AvatarGroupProps, AvatarProps, AvatarStatus, avatar, avatar_badge, avatar_group,
             avatar_group_count,
         },
-        badge::{Badge, BadgeElement, BadgeProps, BadgeVariant, badge},
+        badge::{Badge, BadgeElement, BadgePresentation, BadgeProps, BadgeVariant, badge},
         breadcrumb::{
             Breadcrumb, BreadcrumbElement, BreadcrumbEllipsis, BreadcrumbEllipsisElement,
             BreadcrumbEllipsisProps, BreadcrumbItem, BreadcrumbItemElement, BreadcrumbItemProps,

@@ -846,3 +846,62 @@ fn the_stepper_token_table_is_current() {
         &token_table(nsh_longbridge::components::stepper::TOKENS),
     );
 }
+
+#[test]
+fn status_text_meets_body_contrast_on_its_composited_tint() {
+    use nsh_longbridge::components::{alert::*, badge::*};
+    use nsh_longbridge::theme::semantic::BACKGROUND;
+    let app = default_tokens();
+    for dark in [false, true] {
+        let color = |token| {
+            let c = resolve_color_in(&app, &[], true, token);
+            if dark { c.dark } else { c.light }
+        };
+        for (fill, ink) in [
+            (BADGE_SUCCESS, BADGE_SUCCESS_FOREGROUND),
+            (BADGE_WARNING, BADGE_WARNING_FOREGROUND),
+            (BADGE_INFO, BADGE_INFO_FOREGROUND),
+            (ALERT_SUCCESS, ALERT_SUCCESS_FOREGROUND),
+            (ALERT_WARNING, ALERT_WARNING_FOREGROUND),
+            (ALERT_INFO, ALERT_INFO_FOREGROUND),
+            (ALERT_SUCCESS, ALERT_SUCCESS_DESCRIPTION_FOREGROUND),
+            (ALERT_WARNING, ALERT_WARNING_DESCRIPTION_FOREGROUND),
+            (ALERT_INFO, ALERT_INFO_DESCRIPTION_FOREGROUND),
+        ] {
+            let tint = color(BACKGROUND).blend(color(fill));
+            let ratio = tint.contrast_ratio(tint.blend(color(ink)));
+            assert!(ratio >= 4.5, "{ink:?} on {fill:?}, dark={dark}: {ratio}");
+        }
+    }
+}
+
+#[test]
+fn status_mixes_follow_both_scoped_colors_even_over_a_copied_theme() {
+    use nsh_longbridge::components::{
+        alert::ALERT_WARNING_FOREGROUND, badge::BADGE_WARNING_FOREGROUND,
+    };
+    let copied = nsh_base::Theme::from_json(&default_theme_json())
+        .unwrap()
+        .into_tokens();
+    let scopes = [(
+        ScopeTokens::new()
+            .set_light_dark("warning", "#ff0000", "#00ff00")
+            .set_light_dark("foreground", "#000000", "#ffffff"),
+        None,
+    )];
+    let expected = AdaptiveColor::new(
+        Hsla::from(Color::parse("#ff0000").unwrap())
+            .mix_oklab(Hsla::from(Color::parse("#000000").unwrap()), 0.6),
+        Hsla::from(Color::parse("#00ff00").unwrap())
+            .mix_oklab(Hsla::from(Color::parse("#ffffff").unwrap()), 0.6),
+    );
+    for app in [default_tokens(), copied] {
+        for token in [ALERT_WARNING_FOREGROUND, BADGE_WARNING_FOREGROUND] {
+            let actual = resolve_color_in(&app, &scopes, true, token);
+            assert!(
+                close(actual, expected),
+                "{token:?}: {actual:?} vs {expected:?}"
+            );
+        }
+    }
+}

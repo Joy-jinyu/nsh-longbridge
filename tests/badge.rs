@@ -7,9 +7,15 @@ mod common;
 use common::{bounds, css, fill, light, size, start};
 use nsh_core::prelude::*;
 use nsh_longbridge::{
-    BadgeVariant, IconName, ScopeTokens, badge,
-    components::badge::{BADGE_DEFAULT, BADGE_DESTRUCTIVE, BADGE_SECONDARY},
-    icon, theme_scope,
+    BadgePresentation, BadgeVariant, IconName, ScopeTokens, badge,
+    components::badge::{
+        BADGE_DEFAULT, BADGE_DESTRUCTIVE, BADGE_DOT_FOREGROUND, BADGE_INFO, BADGE_INFO_FOREGROUND,
+        BADGE_SECONDARY, BADGE_SUCCESS, BADGE_SUCCESS_DOT, BADGE_SUCCESS_FOREGROUND, BADGE_WARNING,
+        BADGE_WARNING_FOREGROUND,
+    },
+    icon,
+    theme::semantic::SUCCESS,
+    theme_scope,
 };
 
 /// Each variant, one with an icon, and one in a scope.
@@ -177,4 +183,161 @@ fn an_icon_child_sits_beside_the_label_not_in_it() {
     let app = start::<Badges>(true);
     common::assert_beside_words(&app, "id:glyph", "Verified");
     common::assert_strut_fits_words(&app, "Verified");
+}
+
+/// The status tints and the dot form, each beside a plain badge.
+#[component]
+fn Tones() -> impl IntoElement {
+    view()
+        .items_start()
+        .gap(px(8.0))
+        .child(
+            badge()
+                .test_id("success")
+                .variant(BadgeVariant::Success)
+                .child("Approved"),
+        )
+        .child(
+            badge()
+                .test_id("warning")
+                .variant(BadgeVariant::Warning)
+                .child("Pending"),
+        )
+        .child(
+            badge()
+                .test_id("info")
+                .variant(BadgeVariant::Info)
+                .child("Running"),
+        )
+        .child(
+            badge()
+                .test_id("dot")
+                .variant(BadgeVariant::Success)
+                .presentation(BadgePresentation::Dot)
+                .child("Online"),
+        )
+        .child(
+            theme_scope()
+                .tokens(
+                    ScopeTokens::new()
+                        .set("badge-warning-dot", "#e11d48")
+                        .set("badge-dot-size", 8),
+                )
+                .child(
+                    badge()
+                        .test_id("scoped-dot")
+                        .variant(BadgeVariant::Warning)
+                        .presentation(BadgePresentation::Dot)
+                        .child("Expiring"),
+                ),
+        )
+}
+
+/// The views directly in `selector`, with their fills.
+fn children(app: &nsh_testing::Headless, selector: &str) -> Vec<(Option<u32>, (f32, f32))> {
+    let screen = app.screen();
+    let parent = screen.id(selector).unwrap();
+    screen
+        .layout_nodes()
+        .into_iter()
+        .filter(|n| n.parent == parent && !n.hidden)
+        .map(|n| {
+            let id = format!("view:{}", n.id);
+            (
+                screen
+                    .view_style(&id)
+                    .unwrap()
+                    .and_then(|s| s.background_color),
+                (n.bounds.size.width.0, n.bounds.size.height.0),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn status_variants_take_a_tint_and_a_shade_of_their_color() {
+    let app = start::<Tones>(true);
+    for (id, tint, shade, words) in [
+        (
+            "success",
+            BADGE_SUCCESS,
+            BADGE_SUCCESS_FOREGROUND,
+            "Approved",
+        ),
+        (
+            "warning",
+            BADGE_WARNING,
+            BADGE_WARNING_FOREGROUND,
+            "Pending",
+        ),
+        ("info", BADGE_INFO, BADGE_INFO_FOREGROUND, "Running"),
+    ] {
+        assert_eq!(fill(&app, &format!("id:{id}")), light(tint), "{id}");
+        let color = app
+            .screen()
+            .span_style(&format!("text:{words}"))
+            .unwrap()
+            .color
+            .0;
+        assert_eq!(Some(color), light(shade), "{id}");
+        // A tint: the status color, faint.
+        assert!(light(tint).unwrap() & 0xff < 0x40, "{id}");
+        assert_eq!(size(&app, &format!("id:{id}")).1, 20.0, "{id}");
+    }
+    // The shade is not the status color itself: on its tint it is darker.
+    assert_ne!(light(BADGE_SUCCESS_FOREGROUND), light(SUCCESS));
+}
+
+#[test]
+fn the_dot_form_has_a_colored_dot_neutral_text_and_no_fill() {
+    let app = start::<Tones>(true);
+    assert_eq!(fill(&app, "id:dot"), None);
+    assert_eq!(size(&app, "id:dot").1, 20.0);
+    let color = app.screen().span_style("text:Online").unwrap().color.0;
+    assert_eq!(Some(color), light(BADGE_DOT_FOREGROUND));
+    let dots: Vec<_> = children(&app, "id:dot")
+        .into_iter()
+        .filter(|(fill, _)| fill.is_some())
+        .collect();
+    assert_eq!(dots, vec![(light(BADGE_SUCCESS_DOT), (6.0, 6.0))]);
+    // No side padding: the dot starts at the badge's edge, past its border.
+    let badge = bounds(&app, "id:dot");
+    let text = bounds(&app, "text:Online");
+    assert_eq!(text.origin.x.0 - badge.origin.x.0, 1.0 + 6.0 + 4.0);
+    // A scope colors and sizes one variant's dot.
+    let scoped: Vec<_> = children(&app, "id:scoped-dot")
+        .into_iter()
+        .filter(|(fill, _)| fill.is_some())
+        .collect();
+    assert_eq!(scoped, vec![(css("#e11d48"), (8.0, 8.0))]);
+    // Without `dot` there is no dot.
+    assert!(
+        children(&app, "id:success")
+            .iter()
+            .all(|(fill, _)| fill.is_none())
+    );
+}
+
+#[component]
+fn WideDot() -> impl IntoElement {
+    view().child(
+        badge()
+            .test_id("status")
+            .app_class(Some("w-48".into()))
+            .presentation(BadgePresentation::Dot)
+            .dot_class(Some("bg-[#e11d48]".into()))
+            .child("Ready"),
+    )
+}
+
+#[test]
+fn a_dot_stays_at_the_start_of_a_wide_status_column_and_takes_its_class() {
+    let app = start::<WideDot>(true);
+    let status = bounds(&app, "id:status");
+    assert_eq!(status.size.width, px(192.0));
+    assert_eq!(
+        bounds(&app, "text:Ready").origin.x - status.origin.x,
+        px(11.0)
+    );
+    assert!(children(&app, "id:status").contains(&(css("#e11d48"), (6.0, 6.0))));
 }
