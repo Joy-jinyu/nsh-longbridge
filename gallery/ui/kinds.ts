@@ -32,6 +32,7 @@ export const about: Record<string, [Kind, string]> = {
   "context-menu": ["Actions", "The actions of a row, at the pointer."],
   "data-table": ["Display", "Sort, select and resize columns."],
   "date-picker": ["Forms", "A field that opens a calendar."],
+  "description-list": ["Display", "Terms and their details, side by side."],
   dialog: ["Overlays", "A modal panel that holds the focus."],
   "dropdown-menu": ["Actions", "Commands and settings in a menu."],
   empty: ["Display", "What is missing, and what to do next."],

@@ -20,6 +20,7 @@ import { ContextMenuPage } from "./pages/context-menu";
 import { CustomizePage } from "./pages/customize";
 import { DataTablePage } from "./pages/data-table";
 import { DatePickerPage } from "./pages/date-picker";
+import { DescriptionListPage } from "./pages/description-list";
 import { DialogPage } from "./pages/dialog";
 import { DropdownMenuPage } from "./pages/dropdown-menu";
 import { EmptyPage } from "./pages/empty";
@@ -104,6 +105,7 @@ export const catalog: PageGroup[] = [
       { id: "context-menu", label: "Context Menu", page: ContextMenuPage },
       { id: "data-table", label: "Data Table", page: DataTablePage },
       { id: "date-picker", label: "Date Picker", page: DatePickerPage },
+      { id: "description-list", label: "Description List", page: DescriptionListPage },
       { id: "dialog", label: "Dialog", page: DialogPage },
       { id: "dropdown-menu", label: "Dropdown Menu", page: DropdownMenuPage },
       { id: "empty", label: "Empty", page: EmptyPage },

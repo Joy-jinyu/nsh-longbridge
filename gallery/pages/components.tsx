@@ -62,6 +62,10 @@ import {
   DataTable,
   type DataTableSort,
   DatePicker,
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -783,6 +787,34 @@ const previews: Record<string, () => JSX.Element> = {
       />
     );
   },
+  "description-list": () => (
+    <DescriptionList class="w-[220px]" size="sm" accessibilityLabel="Order">
+      <DescriptionItem>
+        <DescriptionTerm class="w-[72px]">
+          <Text>Status</Text>
+        </DescriptionTerm>
+        <DescriptionDetails>
+          <Text>Shipped</Text>
+        </DescriptionDetails>
+      </DescriptionItem>
+      <DescriptionItem>
+        <DescriptionTerm class="w-[72px]">
+          <Text>Placed</Text>
+        </DescriptionTerm>
+        <DescriptionDetails>
+          <Text>Dec 12, 2026</Text>
+        </DescriptionDetails>
+      </DescriptionItem>
+      <DescriptionItem>
+        <DescriptionTerm class="w-[72px]">
+          <Text>Total</Text>
+        </DescriptionTerm>
+        <DescriptionDetails>
+          <Text>$1,280.00</Text>
+        </DescriptionDetails>
+      </DescriptionItem>
+    </DescriptionList>
+  ),
   empty: () => (
     <Empty class="p-0">
       <EmptyHeader>
@@ -946,7 +978,7 @@ const previews: Record<string, () => JSX.Element> = {
 
 /**
  * Loops stand still in the previews, and what enters with a motion is
- * already there: a page of 51 previews draws once and is done. Spinner and
+ * already there: a page of 52 previews draws once and is done. Spinner and
  * Shimmer keep theirs: their motion is what they show.
  */
 const still: Record<string, string> = {

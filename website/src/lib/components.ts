@@ -23,6 +23,7 @@ export const components: { id: string; label: string; kind: Kind; line: string }
   { id: 'context-menu', label: 'Context Menu', kind: 'Actions', line: 'The actions of a row, at the pointer.' },
   { id: 'data-table', label: 'Data Table', kind: 'Display', line: 'Sort, select and resize columns.' },
   { id: 'date-picker', label: 'Date Picker', kind: 'Forms', line: 'A field that opens a calendar.' },
+  { id: 'description-list', label: 'Description List', kind: 'Display', line: 'Terms and their details, side by side.' },
   { id: 'dialog', label: 'Dialog', kind: 'Overlays', line: 'A modal panel that holds the focus.' },
   { id: 'dropdown-menu', label: 'Dropdown Menu', kind: 'Actions', line: 'Commands and settings in a menu.' },
   { id: 'empty', label: 'Empty', kind: 'Display', line: 'What is missing, and what to do next.' },

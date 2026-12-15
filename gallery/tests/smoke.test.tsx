@@ -11,11 +11,11 @@ import { FILTER, HEIGHT, SHOTS, show, WIDTH } from "./gallery";
 const overview = ["Home", "Components", "Customize", "Agent skill"];
 const components = [
   "Accordion", "Alert", "Alert Dialog", "Avatar", "Badge", "Breadcrumb", "Button", "Button Group", "Calendar", "Card",
-  "Checkbox", "Combobox", "Command", "Context Menu", "Data Table", "Date Picker", "Dialog", "Dropdown Menu", "Empty",
-  "Field", "Filter Chip", "Hover Card", "Input", "Input Group", "Kbd", "Label", "Number Input", "Pagination", "Popover", "Progress",
-  "Radio Group", "Resizable", "Scroll Area", "Select", "Selection Bar", "Separator", "Sheet", "Shimmer", "Skeleton",
-  "Slider", "Spinner", "Stepper", "Switch", "Table", "Tabs", "Textarea", "Time Field", "Toast", "Toggle",
-  "Toggle Group", "Tooltip", "Tree",
+  "Checkbox", "Combobox", "Command", "Context Menu", "Data Table", "Date Picker", "Description List", "Dialog",
+  "Dropdown Menu", "Empty", "Field", "Filter Chip", "Hover Card", "Input", "Input Group", "Kbd", "Label",
+  "Number Input", "Pagination", "Popover", "Progress", "Radio Group", "Resizable", "Scroll Area", "Select",
+  "Selection Bar", "Separator", "Sheet", "Shimmer", "Skeleton", "Slider", "Spinner", "Stepper", "Switch", "Table",
+  "Tabs", "Textarea", "Time Field", "Toast", "Toggle", "Toggle Group", "Tooltip", "Tree",
 ];
 const foundation = ["Colors", "Typography", "Radius and sizes", "Icons"];
 

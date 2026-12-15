@@ -776,6 +776,15 @@ fn nsh_reads_every_preset_whole() {
 }
 
 #[test]
+fn the_description_list_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/description-list.md"),
+        "description-list",
+        &token_table(nsh_longbridge::components::description_list::TOKENS),
+    );
+}
+
+#[test]
 fn the_tree_token_table_is_current() {
     check_block(
         &root().join("docs/components/tree.md"),
