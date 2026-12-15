@@ -18,7 +18,7 @@ use std::{
 use common::{
     bounds, css, dark, drawn_over, length, light, radius, size, start, start_dark, start_styled,
 };
-use nsh_core::{Command, MountItem, NodeId, prelude::*};
+use nsh_core::{Command, MountItem, NodeId, platform::InputModality, prelude::*, tailwind::state};
 use nsh_longbridge::{
     DatePicker, DatePickerEvent, DateRangePreset, DateTime, HourCycle, PickedDate, ScopeTokens,
     Size, TimePrecision, button,
@@ -30,7 +30,7 @@ use nsh_longbridge::{
         menu::{MENU_ITEM_FOCUS, MENU_ITEM_RADIUS},
     },
     label,
-    theme::semantic::{POPOVER, POPOVER_FOREGROUND},
+    theme::semantic::{POPOVER, POPOVER_FOREGROUND, RING},
     theme_scope,
 };
 use nsh_testing::Headless;
@@ -1044,6 +1044,54 @@ fn the_presets_rows_take_a_menu_rows_corners_and_highlight() {
         .unwrap();
     assert!(preset.selected);
     assert_eq!(common::fill(&app, "role:button[Holidays]"), lit, "selected");
+}
+
+/// Without `confirm` the presets are `nsh/base`'s one stop of Tab (after
+/// the calendar's header); the keyboard's preset shows the ring, as a
+/// confirmed picker's does, and Down moves it to the next.
+#[test]
+fn the_keyboards_preset_shows_the_ring() {
+    let (mut app, styles) = start_styled::<Pickers>(true);
+    open(&mut app, "Stay");
+    let launch = app.screen().id("role:button[Launch]").unwrap();
+    let mut tabs = 0;
+    while common::focus_ring(&styles, launch).is_none() {
+        tabs += 1;
+        assert!(tabs <= 8, "Tab never reached the presets");
+        app.press_key("Tab").unwrap();
+        app.run_for(Duration::from_millis(100)).unwrap();
+    }
+    app.press_key("ArrowDown").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(common::focus_ring(&styles, launch).is_none());
+    let holidays = app.screen().id("role:button[Holidays]").unwrap();
+    assert!(common::focus_ring(&styles, holidays).is_some());
+}
+
+/// In the sheet the keyboard's preset shows its edge in `ring`, drawn
+/// inside the outline's edge. (Tab on a phone moves between fields only,
+/// so the focus is given as the platform reports it: an iPad's keyboard
+/// reaches the presets.)
+#[test]
+fn the_keyboards_preset_in_the_sheet_shows_its_edge_in_ring() {
+    let (mut app, styles) = start_styled::<Pickers>(false);
+    open(&mut app, "Stay");
+    let launch = app.screen().id("role:button[Launch]").unwrap();
+    let edge = |styles: &common::Styles, node| {
+        let styles = styles.lock().unwrap();
+        styles
+            .get(&node)
+            .and_then(|s| s.effects.as_ref())
+            .and_then(|e| e.box_shadows.iter().find(|b| b.inset).cloned())
+            .map(|b| b.color.0)
+    };
+    assert_eq!(edge(&styles, launch), None);
+    // The keyboard's: the tap that opened the sheet left the pointer's.
+    let control = app.engine().control();
+    control.set_input_modality(InputModality::Keyboard);
+    control.set_states(launch, state::FOCUSED | state::FOCUS_VISIBLE);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(edge(&styles, launch), light(RING));
 }
 
 /// Two of them: one as it is, one with `ring-inset` in its `triggerClass`

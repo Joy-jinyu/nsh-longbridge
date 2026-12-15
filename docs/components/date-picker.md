@@ -36,7 +36,7 @@ trigger and every part on its behavior, which is not rewritten:
 | Presentation | `Select`'s popup (`popup::dropdown`): desktops, a popup at the trigger, at least the trigger's width, growing with the calendar; touch screens, a sheet at the bottom over a backdrop |
 | Opening and closing | A press on the trigger or Return opens and closes it; a press outside, the backdrop, Escape and back close it (`onCancel`) |
 | Picking | A complete date (a day, a range's end) is the value and closes it. With `timePrecision` (a single date): on desktops the popup stays open for the time, every change is reported, a press on the selected day again closes it (and the library's Done, in `nsh/base`'s `footer`); on touch screens a tap on a day picks it at its time and closes the sheet |
-| Presets | `presets` (`{ label, value }`): buttons beside the calendar; a press sets the value and closes it; not Tab stops |
+| Presets | `presets` (`{ label, value }`): buttons beside the calendar; a press sets the value and closes it; one stop of Tab after the calendar's header, entered at the preset the focus last left (else the first), Up / Down and Home / End moving between them, Return / Space choosing one as a press does |
 | Clearing | With `cleanable`, its clear button and Delete / Backspace on the closed trigger clear the value (`onChange(null)`); without it nothing does. The library does not take `cleanable` yet (Decisions 7), so no key clears (NSH gaps 16) |
 | Value | `value` (controlled) / `defaultValue`, `onChange({ value })`: ISO dates, `[start, end]`, with `timePrecision` dates and times; `defaultTime` for a date picked before any time |
 | Focus | Opened on a desktop, the keyboard focus goes to the calendar's stop day; closing gives it back to the trigger (opened by a pointer on macOS and iOS: back where it was), except after a press outside |
@@ -308,7 +308,7 @@ The field takes the field look's states (Input's table): rest, focus-visible (`i
 | Open (`expanded:`) | Edge `input-border-focus`, no ring, even while focus-visible (Select's Decisions 2) |
 | A half range | The calendar shows its start and the preview (Calendar's states); closing drops it, the value unchanged |
 | Preset hover / press | A menu row's highlight, `menu-item-focus` (outline hover in the sheet); touch: the press as hover |
-| Preset focus-visible (`confirm`) | Beside the calendar, the focus ring outside it (`button-ring`, drawn over its neighbours); in the sheet, its edge in `ring` |
+| Preset focus-visible | Beside the calendar, the focus ring outside it (`button-ring`, drawn over its neighbours); in the sheet, its edge in `ring` |
 | Segment edited | `date-picker-segment-focus` fill and its foreground |
 | Pending (`confirm`) | The calendar, the fields and the lit preset show the pending value; the field still shows the committed one |
 | Nothing to apply (`confirm`) | Apply disabled (`opacity-disabled`): no date, a range without its end, or a field shown invalid |
@@ -348,7 +348,7 @@ and Apply are buttons, Apply `disabled` while there is nothing to apply. Tab goe
 day and its arrows, then Cancel and Apply. The presets are one stop of Tab before the fields (the lit preset, else
 the first): Up and Down (Left and Right, mirrored right to left) move the focus to the one before or after, Home and
 End to the first or last, Return and Space press it; leaving and coming back returns to the lit preset (without
-`confirm` the presets are `nsh/base`'s, not Tab stops). In the sheet, the pending
+`confirm` the presets are `nsh/base`'s single stop, Built on). In the sheet, the pending
 value line is read before the buttons. The field's combobox is the library's there, so its value is the range as the
 field shows it (`value-range`).
 
@@ -662,7 +662,7 @@ Settled in the interaction review (the presets from the keyboard):
 24. **With `confirm`, the presets are one stop of Tab with arrow keys**, a list of choices' habit (a toolbar's, a radio
     group's): reaching the fields, the calendar and the footer does not take a Tab per preset, and the presets are not
     out of the keyboard's reach. The stop is the lit preset, so coming back lands on the pending value's preset. The
-    default path's presets are `nsh/base`'s and stay out of Tab's order.
+    default path's presets are `nsh/base`'s, one stop of Tab too.
 
 Settled in the interaction review (finishing a date and time):
 
