@@ -301,6 +301,8 @@ fn the_scope_around_the_trigger_reaches_the_popup() {
 /// A trigger with a tooltip, opened from the keyboard.
 #[component]
 fn TippedTrigger() -> impl IntoElement {
+    // The button the focus is on last.
+    let focused = signal("none");
     view()
         .pt(px(100.0))
         .pl(px(100.0))
@@ -311,12 +313,19 @@ fn TippedTrigger() -> impl IntoElement {
                 .tooltip(tooltip().delay(0.0).child("Hint"))
                 .child(
                     popover()
-                        .trigger(button().child("Open"))
+                        .trigger(button().on_focus(move || focused.set("open")).child("Open"))
                         .child(view().test_id("content").child(text("Panel"))),
                 ),
         )
         // Somewhere else for the focus to go.
-        .child(view().self_start().child(button().child("Other")))
+        .child(
+            view().self_start().child(
+                button()
+                    .on_focus(move || focused.set("other"))
+                    .child("Other"),
+            ),
+        )
+        .child(text(move || format!("focused:{}", focused.get())))
 }
 
 /// The trigger's tooltip neither covers its open popover nor takes its
@@ -365,9 +374,14 @@ fn a_triggers_tooltip_stays_hidden_as_the_focus_comes_back_from_its_popover() {
     assert!(!app.shows("Hint"), "the focus coming back shows no hint");
     app.press_key("Tab").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
-    assert!(!app.shows("Hint"), "the focus is on the other button");
+    assert!(
+        app.shows("focused:other"),
+        "the focus went to the other button"
+    );
+    assert!(!app.shows("Hint"));
     app.press_key("Shift+Tab").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("focused:open"), "and back on the trigger");
     assert!(app.shows("Hint"), "the next focus shows it");
 }
 
