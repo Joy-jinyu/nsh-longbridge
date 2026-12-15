@@ -1103,3 +1103,69 @@ fn right_to_left_the_input_follows_the_last_chip_on_its_left() {
     assert_eq!(input.origin.y, astro.origin.y);
     assert_eq!((astro.origin.x - input.origin.x - input.size.width).0, 6.0);
 }
+
+/// Fields with several values whose app gave the field another height
+/// (the chips centered in it) or another padding (the chips moved in).
+#[component]
+fn Restyled() -> impl IntoElement {
+    let field = |label: &'static str, class: &'static str, values: [&'static str; 2]| {
+        let picked = signal(values.map(SharedString::from).to_vec());
+        combobox()
+            .multiple(true)
+            .items(frameworks())
+            .value(move || Some(picked.get()))
+            .on_change(move |v: &Vec<SharedString>| picked.set(v.clone()))
+            .app_class(Some(SharedString::from(class)))
+            .accessibility_label(label)
+    };
+    view()
+        .flex_col()
+        .gap(px(12.0))
+        .p(px(20.0))
+        .w(px(320.0))
+        .child(field("Tall", "h-12", ["next", "astro"]))
+        .child(field("Padded", "px-4 py-2", ["sveltekit", "remix"]))
+}
+
+/// The input follows the last chip however the app sized or padded the
+/// field, as the chips do: on their line, a chip's gap after the last one.
+#[test]
+fn the_input_follows_the_last_chip_in_a_field_the_app_restyled() {
+    for rtl in [false, true] {
+        let mut app = if rtl {
+            common::start_rtl::<Restyled>()
+        } else {
+            start::<Restyled>(true)
+        };
+        app.run_for(Duration::from_millis(100)).unwrap();
+        for (name, last) in [("Tall", "Astro"), ("Padded", "Remix")] {
+            let (chip, field) = chip_in_field(&app, name, last);
+            let input = bounds(&app, &format!("role:combobox[{name}]"));
+            if name == "Tall" {
+                assert_eq!(field.size.height.0, 48.0, "the app's height");
+                assert!(
+                    chip.origin.y > field.origin.y + px(8.0),
+                    "the chips centered"
+                );
+            } else {
+                assert!(
+                    chip.origin.y > field.origin.y + px(6.0),
+                    "the chips padded in"
+                );
+            }
+            assert_eq!(
+                input.origin.y, chip.origin.y,
+                "{name}, rtl {rtl}: on the chips' line"
+            );
+            let gap = if rtl {
+                chip.origin.x - input.origin.x - input.size.width
+            } else {
+                input.origin.x - chip.origin.x - chip.size.width
+            };
+            assert_eq!(
+                gap.0, 6.0,
+                "{name}, rtl {rtl}: a chip's gap after the last chip"
+            );
+        }
+    }
+}
