@@ -31,8 +31,8 @@ use crate::{
     foundation::{
         class::Classes,
         field::{
-            self, INPUT_BORDER_WIDTH, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, INPUT_RING,
-            Kind, field_button_frame, field_button_hover, field_button_press, field_button_radius,
+            self, INPUT_FOREGROUND, INPUT_PLACEHOLDER_FOREGROUND, INPUT_RING, Kind,
+            field_button_frame, field_button_hover, field_button_press, field_button_radius,
             field_button_side, field_rest, popup_field_focus,
         },
         icon::{IconName, icon_size_token, icon_view, provide_text_color},
@@ -530,15 +530,21 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         // padding box's, inside the edge), a chip's height; else the rest
         // of the field's row, the field's height.
         let s = if chips.get() {
-            let edge = t.length(INPUT_BORDER_WIDTH);
+            // The chip row starts at the field's padding (the field's own,
+            // above), at its start side: where the row itself is placed is
+            // not read, as `nsh/base` may hold the prefix in a view of its
+            // own (NSH 0.9.1 does), whose frame is the one in the field.
+            let inset = field::field_button_inner_inset(t);
             let at = row_frame.get().zip(slot.get()).map(|(row, slot)| {
-                (
-                    row.origin.x + slot.origin.x - edge,
-                    row.origin.y + slot.origin.y - edge,
-                    slot.size.width,
-                )
+                let from_start = if layout_rtl() {
+                    row.size.width - slot.origin.x - slot.size.width
+                } else {
+                    slot.origin.x
+                };
+                (inset + from_start, inset + slot.origin.y, slot.size.width)
             });
             match at {
+                Some((x, y, w)) if layout_rtl() => s.absolute().right(x).top(y).w(w),
                 Some((x, y, w)) => s.absolute().left(x).top(y).w(w),
                 // Not laid out yet: out of sight until it is.
                 None => s
