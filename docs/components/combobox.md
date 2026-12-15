@@ -253,7 +253,8 @@ field's inset after accounting for the two border widths (Select's Decisions 20)
 
 Select's list, the same parts and values (Select's "The list"): the popup surface (`popover`, `popover-border`,
 `popover-radius`, shadow tier 3), rows `menu-item-height-<size>` with the title and the check at the end
-(each chosen value checked), group headings in `menu-label-font-size` / `menu-label-foreground`, as wide
+(each chosen value checked; at the start while `menu-item-check-side` is 1, dropdown-menu.md Decisions 19), group
+headings in `menu-label-font-size` / `menu-label-foreground`, as wide
 as the field and at least as `menu-min-width` and as its widest title (measured in `menu-item-match-font-weight`, the
 weight a matched part takes; Select's Decisions 14), `popover-offset` (4) below it. Its height is at most
 `combobox-list-max-height` (348, its padding inside: about eight and a half rows at `md`, so a cut row shows there is

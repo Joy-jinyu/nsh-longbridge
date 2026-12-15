@@ -305,6 +305,53 @@ Rust `ToastCloseButton`; read by `Toaster`.
 | 0 | `Hidden` | No "×" | ✓ |
 | 1 | `Shown` | A "×" |  |
 | 2 | `OnHover` | A "×" shown while the pointer is on the toast or the keyboard focus on it (shown on touch screens) |  |
+
+#### `menu-item-icon-side`
+
+Rust `MenuItemIconSide`; read by `DropdownMenu`, `ContextMenu`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Start` | A row's `icon` before its label | ✓ |
+| 1 | `End` | A row's `icon` after its label and shortcut |  |
+
+#### `menu-item-check-side`
+
+Rust `MenuItemCheckSide`; read by `DropdownMenu`, `ContextMenu`, `Select`, `Combobox`, `Command`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `End` | A row's check at its end | ✓ |
+| 1 | `Start` | A row's check before its label |  |
+
+#### `menu-presentation`
+
+Rust `MenuPresentation`; read by `DropdownMenu`, `ContextMenu`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Auto` | A sheet at the bottom of a phone, a popup elsewhere | ✓ |
+| 1 | `Popover` | Always a popup |  |
+| 2 | `Sheet` | Always a sheet |  |
+
+#### `select-cover`
+
+Rust `SelectCover`; read by `Select`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Auto` | The platform's way: over the trigger on macOS, below it elsewhere | ✓ |
+| 1 | `Over` | Over the trigger, the chosen row on it |  |
+| 2 | `Below` | Below the trigger (above it where there is no room) |  |
+
+#### `select-trigger-icon`
+
+Rust `SelectTriggerIcon`; read by `Select`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `ChevronDown` | A chevron down | ✓ |
+| 1 | `ChevronsUpDown` | Chevrons up and down |  |
 <!-- /host-conventions -->
 
 - Where a component has a prop for what a token here decides, the prop is one of two kinds (api-design.md D6), by

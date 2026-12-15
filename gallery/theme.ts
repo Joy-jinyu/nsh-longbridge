@@ -195,6 +195,11 @@ export const hostTokens: HostToken[] = [
   { name: "dialog-footer-order", values: ["As written", "Reversed"] },
   { name: "toast-placement", values: ["TL", "TC", "TR", "BL", "BC", "BR"] },
   { name: "toast-close-button-visible", values: ["Off", "On", "Hover"] },
+  { name: "menu-item-icon-side", values: ["Start", "End"] },
+  { name: "menu-item-check-side", values: ["End", "Start"] },
+  { name: "menu-presentation", values: ["Auto", "Popover", "Sheet"] },
+  { name: "select-cover", values: ["Auto", "Over", "Below"] },
+  { name: "select-trigger-icon", values: ["Down", "Up-down"] },
 ];
 
 export const setSeed = (name: string, value: number) => setToken("theme", name, `${value}px`);

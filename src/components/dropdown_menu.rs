@@ -28,8 +28,9 @@ use crate::{
             MENU_ITEM_DESCRIPTION_FOREGROUND, MENU_ITEM_DESTRUCTIVE_FOREGROUND, MENU_ITEM_FOCUS,
             MENU_ITEM_FOCUS_FOREGROUND, MENU_ITEM_GAP, MENU_ITEM_ICON_FOREGROUND, MENU_MIN_WIDTH,
             MENU_PADDING, MENU_SHEET_PADDING, MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP,
-            end_lane, highlight, item_grows, item_row, leading_drawn, menu_as_sheet, menu_size,
-            provide_menu_look, row_icon_color, separator, shortcut,
+            check_at_start, end_lane, highlight, icon_at_end, item_grows, item_row, leading_drawn,
+            menu_as_sheet, menu_presentation, menu_size, provide_menu_look, row_icon_color,
+            separator, shortcut,
         },
         popup::{
             self, CloseFocus, POPOVER_BORDER, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style,
@@ -154,6 +155,7 @@ pub fn DropdownMenu(props: DropdownMenuProps, cx: Scope<DropdownMenuEvent>) -> i
         button_group::provide_place(place);
     }
     let mut root = base_menu()
+        .presentation(move || menu_presentation(t))
         .open(move || Some(is_open()))
         .placement(props.placement)
         .align(props.align)
@@ -329,10 +331,11 @@ fn row<B: ComponentBuilder + Styled>(
     row_look!(el, t, size, destructive)
 }
 
-/// A row's leading part: its icon (`menu-item-icon-foreground`, the
-/// highlight's text color while a `sub_trigger` row is lit), else a blank
-/// of the icon's side for an `inset` row (its label lines up with an icon
-/// row's), else nothing; nothing either while `menu-item-icon-visible` is 0.
+/// A row's icon (`menu-item-icon-foreground`, the highlight's text color
+/// while a `sub_trigger` row is lit) on the side `at_end` says, while
+/// `menu-item-icon-side` puts it there: at the start, else a blank of the
+/// icon's side for an `inset` row (its label lines up with an icon row's);
+/// at the end, in the end lane. Nothing while `menu-item-icon-visible` is 0.
 #[allow(clippy::too_many_arguments)]
 fn leading(
     t: Theme,
@@ -343,22 +346,35 @@ fn leading(
     style: Prop<Style>,
     destructive: impl Fn() -> bool + Copy + 'static,
     sub_trigger: bool,
+    at_end: bool,
 ) -> AnyElement {
     let side = move || t.length(icon_size_token(size.get()));
-    dynamic(move || match icon.get().filter(|_| leading_drawn(t)) {
-        Some(name) => Some(
-            row_icon_color(icon_view(t, move || name, side), t, destructive)
+    let here = move || leading_drawn(t) && icon_at_end(t) == at_end;
+    dynamic(move || match icon.get().filter(|_| here()) {
+        Some(name) => {
+            let el = row_icon_color(icon_view(t, move || name, side), t, destructive)
                 .when(sub_trigger, |el| lit_by_sub(el, t))
                 .app_class(class)
-                .inline_style(move || style.get())
-                .into_element(),
-        ),
-        None => (inset.get() && leading_drawn(t)).then(|| blank(t, size).into_element()),
+                .inline_style(move || style.get());
+            Some(if at_end {
+                end_lane(el, t).into_element()
+            } else {
+                el.into_element()
+            })
+        }
+        None => (!at_end && inset.get() && inset_blank(t)).then(|| blank(t, size).into_element()),
     })
 }
 
+/// Whether an `inset` row or label starts with a [`blank`] (tracked): where
+/// a row's icon is drawn at its start, or its check is
+/// (`menu-item-check-side` 1), so its label lines up with theirs.
+fn inset_blank(t: Theme) -> bool {
+    (leading_drawn(t) && !icon_at_end(t)) || check_at_start(t)
+}
+
 /// A blank the side of a row's icon: an `inset` row's leading part, so
-/// its label starts where an icon row's does.
+/// its label starts where an icon row's or a check's does.
 fn blank(t: Theme, size: Memo<Size>) -> View {
     let side = move || t.length(icon_size_token(size.get()));
     view().w(side).h(side).flex_shrink_0()
@@ -629,16 +645,20 @@ pub fn DropdownMenuItem(
         .accessibility_description(props.accessibility_description)
         .role(props.role)
         .on_select(move || cx.emit(DropdownMenuItemEvent::Select));
-    let el = item_grows(row(el, t, size, destructive), t, move || size.get()).child(leading(
-        t,
-        size,
-        props.icon,
-        props.inset,
-        props.icon_class,
-        props.icon_style,
-        destructive,
-        false,
-    ));
+    let icon = move |at_end| {
+        leading(
+            t,
+            size,
+            props.icon,
+            props.inset,
+            props.icon_class,
+            props.icon_style,
+            destructive,
+            false,
+            at_end,
+        )
+    };
+    let el = item_grows(row(el, t, size, destructive), t, move || size.get()).child(icon(false));
     labels_of(
         el,
         RowContent {
@@ -652,6 +672,7 @@ pub fn DropdownMenuItem(
         destructive,
         false,
     )
+    .child(icon(true))
 }
 
 /// The box holding a checkable row's check at the row's end
@@ -797,7 +818,7 @@ fn checkable(
     el: nsh_base::MenuItemElement,
     t: Theme,
     size: Memo<Size>,
-    mark: impl FnOnce() -> View,
+    mark: impl Fn() -> View,
     (icon, icon_class, icon_style): (
         Prop<Option<IconName>>,
         Prop<Option<SharedString>>,
@@ -805,21 +826,36 @@ fn checkable(
     ),
     content: RowContent,
 ) -> nsh_base::MenuItemElement {
-    let el = item_grows(row(el, t, size, || false), t, move || size.get()).child(leading(
-        t,
-        size,
-        icon,
-        Prop::from(false),
-        icon_class,
-        icon_style,
-        || false,
-        false,
-    ));
-    let el = labels_of(el, content, || false, false);
+    let icon = move |at_end| {
+        leading(
+            t,
+            size,
+            icon,
+            Prop::from(false),
+            icon_class,
+            icon_style,
+            || false,
+            false,
+            at_end,
+        )
+    };
+    let el = item_grows(row(el, t, size, || false), t, move || size.get());
+    // The mark at the start, before the icon (`menu-item-check-side` 1), or
+    // last at the end: one of the two is laid out.
+    let el = if is_terminal() {
+        el
+    } else {
+        el.child(
+            mark()
+                .flex_shrink_0()
+                .style_when(move || !check_at_start(t), |s| s.hidden()),
+        )
+    };
+    let el = labels_of(el.child(icon(false)), content, || false, false).child(icon(true));
     if is_terminal() {
         el
     } else {
-        el.child(end_lane(mark(), t))
+        el.child(end_lane(mark(), t).style_when(move || check_at_start(t), |s| s.hidden()))
     }
 }
 
@@ -997,7 +1033,7 @@ pub fn DropdownMenuLabel(props: DropdownMenuLabelProps, _cx: Scope<NoEvent>) -> 
     };
     el.role(AccessibilityRole::Header)
         .child(dynamic(move || {
-            (props.inset.get() && leading_drawn(t)).then(|| blank(t, size))
+            (props.inset.get() && inset_blank(t)).then(|| blank(t, size))
         }))
         .children_each(props.children, |child, _| {
             text("").flex_1().min_w(px(0.0)).truncate().child(child)
@@ -1299,16 +1335,20 @@ pub fn DropdownMenuSubTrigger(
             }
         })
     });
-    let el = item_grows(el, t, move || size.get()).child(leading(
-        t,
-        size,
-        props.icon,
-        props.inset,
-        props.icon_class,
-        props.icon_style,
-        || false,
-        true,
-    ));
+    let icon = move |at_end| {
+        leading(
+            t,
+            size,
+            props.icon,
+            props.inset,
+            props.icon_class,
+            props.icon_style,
+            || false,
+            true,
+            at_end,
+        )
+    };
+    let el = item_grows(el, t, move || size.get()).child(icon(false));
     let el = labels_of(
         el,
         RowContent {
@@ -1321,7 +1361,8 @@ pub fn DropdownMenuSubTrigger(
         },
         || false,
         true,
-    );
+    )
+    .child(icon(true));
     if is_terminal() {
         return el;
     }

@@ -8,6 +8,7 @@ use std::{
 
 use nsh_longbridge::{
     DialogFooterLayout, DialogFooterOrder, DialogHeaderAlign, HostConvention, HostConventions,
+    MenuItemCheckSide, MenuItemIconSide, MenuPresentation, SelectCover, SelectTriggerIcon,
     ToastCloseButton, ToastPlacement,
     theme::{
         HostConventionDecl, HostKind, default_theme_json, switch_from_token_value,
@@ -199,4 +200,9 @@ fn every_choice_goes_to_its_number_and_back() {
     round_trip::<DialogFooterOrder>();
     round_trip::<ToastPlacement>();
     round_trip::<ToastCloseButton>();
+    round_trip::<MenuItemIconSide>();
+    round_trip::<MenuItemCheckSide>();
+    round_trip::<MenuPresentation>();
+    round_trip::<SelectCover>();
+    round_trip::<SelectTriggerIcon>();
 }

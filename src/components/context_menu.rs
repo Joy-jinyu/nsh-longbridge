@@ -18,7 +18,7 @@ use nsh_core::{
 use super::dropdown_menu::{menu_content, popup_surface, sheet_look};
 use crate::{
     foundation::{
-        menu::{menu_as_sheet, provide_menu_look},
+        menu::{menu_as_sheet, menu_presentation, provide_menu_look},
         popup::{self, CloseFocus, POPOVER_MARGIN, set_popup_style},
         size::Size,
         trigger,
@@ -124,6 +124,7 @@ pub fn ContextMenu(props: ContextMenuProps, cx: Scope<ContextMenuEvents>) -> imp
     });
     trigger::report_open(is_open);
     let mut root = base_context_menu()
+        .presentation(move || menu_presentation(t))
         .open(props.open)
         .disabled(props.disabled)
         .margin(move || t.length(POPOVER_MARGIN))

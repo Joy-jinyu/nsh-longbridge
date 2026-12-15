@@ -207,8 +207,8 @@ pub use crate::{
             scroll_area,
         },
         select::{
-            Select, SelectApi, SelectElement, SelectEntry, SelectEvent, SelectItem, SelectProps,
-            SelectValue, select,
+            Select, SelectApi, SelectCover, SelectElement, SelectEntry, SelectEvent, SelectItem,
+            SelectProps, SelectTriggerIcon, SelectValue, select,
         },
         selection_bar::{
             SelectionBar, SelectionBarAction, SelectionBarActionElement, SelectionBarActionEvent,
@@ -275,6 +275,7 @@ pub use crate::{
     foundation::{
         FieldRef, Icon, IconElement, IconName, IconProps, PointerType, PressEvent, Size, icon,
         labels::{self, set_translator},
+        menu::{MenuItemCheckSide, MenuItemIconSide, MenuPresentation},
     },
     theme::{
         HostConvention, HostConventions, ScopeTokens, Theme, ThemeAppearance, ThemeScope,

@@ -118,7 +118,7 @@ As `DropdownMenuItem` without `variant` and `inset`, plus:
 | `checked` | `checked` | `boolean` | `false` | Controlled: the check shows the app's value |
 | `description` | `description` | `string` | — | A line under the label, as an item's |
 | `icon` | `icon` | `IconName` | — | An icon before the label, at the row's start (as an item's) |
-| `indicatorClass` / `indicatorStyle` | `indicator_class` / `indicator_style` | | | The box at the row's end that holds the check |
+| `indicatorClass` / `indicatorStyle` | `indicator_class` / `indicator_style` | | | The box at the row's end that holds the check (at its start while `menu-item-check-side` is 1, Decisions 19) |
 
 Event: `onChange({ checked })` (`DropdownMenuCheckboxItemEvent::Change(bool)`, `#[args(checked)]`), the value it asks
 for (the opposite of `checked`), as the library's `Checkbox`. `nsh/base` reports `onSelect`; the library turns it into
@@ -176,9 +176,9 @@ In a sheet the library fills `nsh/base`'s `back` slot with a row of the item loo
 | `label` | The text wrapping each string child of an item | `labelClass` / `labelStyle` |
 | `description` | The line under an item's label | `descriptionClass` / `descriptionStyle` |
 | `icon` | An item's or a sub trigger's leading icon | `iconClass` / `iconStyle` |
-| `indicator` | The check box of a checkbox or radio item, at the row's end | `indicatorClass` / `indicatorStyle` |
+| `indicator` | The check box of a checkbox or radio item, at the row's end (at its start while `menu-item-check-side` is 1) | `indicatorClass` / `indicatorStyle` |
 
-The indicator is a view of this library's, the row's last child, not `nsh/base`'s indicator view (whose Rust style setter takes a fixed style; Checkbox's
+The indicator is a view of this library's, the row's last child (its first while `menu-item-check-side` is 1), not `nsh/base`'s indicator view (whose Rust style setter takes a fixed style; Checkbox's
 gap 3) nor the content of its `indicator` slot (whose place in the row is `nsh/base`'s: NSH gaps 13).
 
 ## Examples
@@ -324,7 +324,7 @@ dropdown_menu()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `menu-padding`, `menu-min-width`, `menu-sub-offset`, `menu-item-height-xs`, `menu-item-height-sm`, `menu-item-height-md`, `menu-item-height-lg`, `menu-item-font-size-xs`, `menu-item-font-size-sm`, `menu-item-font-size-md`, `menu-item-font-size-lg`, `menu-item-padding-x`, `menu-item-gap`, `menu-item-end-gap`, `menu-item-radius`, `menu-item-focus`, `menu-item-focus-foreground`, `menu-item-icon-foreground`, `menu-item-destructive-foreground`, `menu-item-destructive-focus`, `menu-item-description-foreground`, `menu-item-description-focus-foreground`, `menu-item-description-font-size`, `menu-separator`, `menu-shortcut-foreground`, `menu-shortcut-font-size`, `menu-sheet-radius`, `menu-sheet-padding`, `menu-label-foreground`, `menu-label-font-size`, `menu-item-match-font-weight`, `menu-item-icon-visible`, `menu-group-separator-visible`, `menu-shortcut-visible`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `menu-padding`, `menu-min-width`, `menu-sub-offset`, `menu-item-height-xs`, `menu-item-height-sm`, `menu-item-height-md`, `menu-item-height-lg`, `menu-item-font-size-xs`, `menu-item-font-size-sm`, `menu-item-font-size-md`, `menu-item-font-size-lg`, `menu-item-padding-x`, `menu-item-gap`, `menu-item-end-gap`, `menu-item-radius`, `menu-item-focus`, `menu-item-focus-foreground`, `menu-item-icon-foreground`, `menu-item-destructive-foreground`, `menu-item-destructive-focus`, `menu-item-description-foreground`, `menu-item-description-focus-foreground`, `menu-item-description-font-size`, `menu-separator`, `menu-shortcut-foreground`, `menu-shortcut-font-size`, `menu-sheet-radius`, `menu-sheet-padding`, `menu-label-foreground`, `menu-label-font-size`, `menu-item-match-font-weight`, `menu-item-icon-visible`, `menu-group-separator-visible`, `menu-shortcut-visible`, `menu-item-icon-side`, `menu-item-check-side`, `menu-presentation`.
 
 ## Full spec
 

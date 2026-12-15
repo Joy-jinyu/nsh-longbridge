@@ -697,3 +697,23 @@ fn shortcuts_follow_menu_shortcut() {
     assert!(!app.shows("⌘P"));
     assert!(!app.shows("⌘B"));
 }
+
+/// A command in a scope putting checks at the start.
+#[component]
+fn ChecksFirst() -> impl IntoElement {
+    view().p(px(20.0)).w(px(420.0)).child(
+        theme_scope()
+            .tokens(nsh_longbridge::ScopeTokens::new().set("menu-item-check-side", 1))
+            .child(command().items(items()).accessibility_label("Commands")),
+    )
+}
+
+/// `menu-item-check-side` 1: with a checked item in the list, every row
+/// keeps the check's room before its label, so the labels line up.
+#[test]
+fn check_side_1_lines_up_the_labels_of_checked_and_other_rows() {
+    let app = start::<ChecksFirst>(true);
+    let checked = bounds(&app, "role:option[Dark theme] >> text:Dark theme");
+    let other = bounds(&app, "role:option[Billing] >> text:Billing");
+    assert_eq!(checked.origin.x, other.origin.x, "{checked:?} {other:?}");
+}

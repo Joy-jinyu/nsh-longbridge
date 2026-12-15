@@ -41,6 +41,7 @@ use crate::{
         trigger,
         typography::line_height,
     },
+    theme::host::host_choice,
     theme::{
         Theme,
         seeds::SPACING,
@@ -64,7 +65,51 @@ tokens! {
     SELECT_EMPTY_FOREGROUND: Color = "select-empty-foreground" => |t| t.color(MUTED_FOREGROUND),
     /// A searchable list's greatest height on desktops.
     SELECT_LIST_MAX_HEIGHT: Length = "select-list-max-height" => |t| t.length(SPACING) * 87.0,
+    /// Where a desktop's list opens when `cover` is left out: 0 the
+    /// platform's way (over the trigger on macOS, below it elsewhere), 1
+    /// with the chosen row over the trigger, 2 on a side of it. A searchable
+    /// list opens on a side whatever this says.
+    SELECT_COVER: Number = "select-cover" => |t| t.value(0.0),
+    /// The trigger's icon: 0 a chevron down (the default), 1 a pair of
+    /// chevrons up and down (macOS's pop-up buttons).
+    SELECT_TRIGGER_ICON: Number = "select-trigger-icon" => |t| t.value(0.0),
 }
+
+/// Where a `Select`'s list opens when `cover` is left out:
+/// `select-cover`'s values, in their numbers' order (public API: never
+/// renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum SelectCover {
+    /// The platform's way: over the trigger on macOS, below it elsewhere.
+    #[default]
+    Auto = 0,
+    /// Over the trigger, the chosen row on it.
+    Over = 1,
+    /// Below the trigger (or above it, where there is no room).
+    Below = 2,
+}
+
+host_choice!(SelectCover => SELECT_COVER {
+    Auto = 0: "The platform's way: over the trigger on macOS, below it elsewhere",
+    Over = 1: "Over the trigger, the chosen row on it",
+    Below = 2: "Below the trigger (above it where there is no room)",
+});
+
+/// The icon at a `Select` trigger's end: `select-trigger-icon`'s values,
+/// in their numbers' order (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum SelectTriggerIcon {
+    /// A chevron down.
+    #[default]
+    ChevronDown = 0,
+    /// Chevrons up and down.
+    ChevronsUpDown = 1,
+}
+
+host_choice!(SelectTriggerIcon => SELECT_TRIGGER_ICON {
+    ChevronDown = 0: "A chevron down",
+    ChevronsUpDown = 1: "Chevrons up and down",
+});
 
 /// The props of [`Select`].
 #[derive(Debug, Clone, PartialEq, Props)]
@@ -118,9 +163,9 @@ pub struct SelectProps {
     #[prop(default = Align::Start)]
     pub align: Prop<Align>,
     /// Desktops: the list opens with the chosen row over the trigger
-    /// (`true`) or on a side of it (`false`). Left out, the platform's way:
-    /// over it on macOS, on a side elsewhere; a searchable list on a side
-    /// everywhere.
+    /// (`true`) or on a side of it (`false`). Left out, as `select-cover`
+    /// says, by default the platform's way: over it on macOS, on a side
+    /// elsewhere; a searchable list on a side everywhere.
     pub cover: Prop<Option<bool>>,
     /// A search field at the top of the list filters the options by title
     /// (ignoring case); the trigger stays a button showing the value.
@@ -312,10 +357,16 @@ pub fn Select(props: SelectProps, cx: Scope<SelectEvent>) -> impl IntoElement {
         // A searchable list drops to a side, also on macOS: a field typed
         // into stays put while the query moves the rows (Decisions 6).
         .cover(move || {
-            props
-                .cover
-                .get()
-                .or_else(|| props.searchable.get().then_some(false))
+            props.cover.get().or_else(|| {
+                if props.searchable.get() {
+                    return Some(false);
+                }
+                match SelectCover::of(t) {
+                    SelectCover::Over => Some(true),
+                    SelectCover::Below => Some(false),
+                    SelectCover::Auto => None,
+                }
+            })
         })
         .offset(move || t.length(POPOVER_OFFSET))
         .margin(move || t.length(POPOVER_MARGIN))
@@ -625,7 +676,10 @@ fn trigger(
     };
     let chevron = icon_view(
         t,
-        || IconName::ChevronDown,
+        move || match SelectTriggerIcon::of(t) {
+            SelectTriggerIcon::ChevronsUpDown => IconName::ChevronsUpDown,
+            SelectTriggerIcon::ChevronDown => IconName::ChevronDown,
+        },
         move || t.length(icon_size_token(size())),
     )
     .text_color(move || t.color(SELECT_ICON_FOREGROUND))

@@ -488,6 +488,11 @@ fn row(
     query: Memo<SharedString>,
 ) -> impl Fn(&CommandEntry) -> View + 'static {
     let size = props.size;
+    // With the checks at the start, every row keeps the check's room while
+    // any item is checked: a room only the checked row had would push its
+    // label out of line with the others'.
+    let items = props.items;
+    let any_checked = computed(move || items.with(|i| i.iter().any(|i| i.checked)));
     move |entry: &CommandEntry| {
         let label = match props.render_item.get() {
             Some(render) => render
@@ -503,9 +508,27 @@ fn row(
                 .app_class(props.shortcut_class)
                 .inline_style(move || props.shortcut_style.get())
         });
-        let check = entry
-            .checked
-            .then(|| menu::end_lane(icon_view(t, || IconName::Check, side).flex_shrink_0(), t));
+        // At the end, or before the label (`menu-item-check-side` 1).
+        let checked = entry.checked;
+        let check = move |at_start: bool| {
+            if at_start {
+                let mark = icon_view(t, || IconName::Check, side)
+                    .flex_shrink_0()
+                    .opacity(if checked { 1.0_f32 } else { 0.0 })
+                    .style_when(
+                        move || !menu::check_at_start(t) || !(checked || any_checked.get()),
+                        |s| s.hidden(),
+                    );
+                Some(mark)
+            } else {
+                checked.then(|| {
+                    let mark = icon_view(t, || IconName::Check, side)
+                        .flex_shrink_0()
+                        .style_when(move || menu::check_at_start(t), |s| s.hidden());
+                    menu::end_lane(mark, t)
+                })
+            }
+        };
         view()
             .flex_row()
             .items_center()
@@ -513,9 +536,10 @@ fn row(
             .when(entry.disabled, |v| {
                 v.opacity(move || t.number(OPACITY_DISABLED))
             })
+            .child(check(true))
             .child(label)
             .child(shortcut)
-            .child(check)
+            .child(check(false))
     }
 }
 

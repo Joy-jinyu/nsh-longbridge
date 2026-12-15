@@ -37,6 +37,7 @@ use super::{
 use crate::{
     components::input,
     foundation::popup::POPOVER_RADIUS,
+    theme::host::host_choice,
     theme::{
         Theme, Token, kind,
         seeds::SPACING,
@@ -143,6 +144,17 @@ tokens! {
     /// `DropdownMenuShortcut`, a command's shortcut. 0 lays none out, for a
     /// host whose menus show no shortcuts (a phone app, with no keyboard).
     MENU_SHORTCUT_VISIBLE: Number = "menu-shortcut-visible" => |t| t.value(1.0),
+    /// Which side of a row its `icon` is on: 0 the start (the default), 1
+    /// the end, after the label and its shortcut (iOS's menus).
+    MENU_ITEM_ICON_SIDE: Number = "menu-item-icon-side" => |t| t.value(0.0),
+    /// Which side of a row its check is on: 0 the end (the default), 1 the
+    /// start, before the label (the desktops' menus). Menus' checkable
+    /// items, `Select`'s, `Combobox`'s and `Command`'s rows.
+    MENU_ITEM_CHECK_SIDE: Number = "menu-item-check-side" => |t| t.value(0.0),
+    /// How a menu presents itself: 0 as the device has it (a sheet at the
+    /// bottom of a phone, a popup elsewhere), 1 always a popup, 2 always a
+    /// sheet. `DropdownMenu`, `ContextMenu`.
+    MENU_PRESENTATION: Number = "menu-presentation" => |t| t.value(0.0),
 }
 
 /// Whether rows draw what leads their labels here (`menu-item-icon-visible`); read
@@ -150,6 +162,59 @@ tokens! {
 pub fn leading_drawn(t: Theme) -> bool {
     t.number(MENU_ITEM_ICON_VISIBLE) != 0.0
 }
+
+/// Whether a row's `icon` is at its end (`menu-item-icon-side`; tracked).
+pub fn icon_at_end(t: Theme) -> bool {
+    MenuItemIconSide::of(t) == MenuItemIconSide::End
+}
+
+/// Whether a row's check is at its start (`menu-item-check-side`;
+/// tracked).
+pub fn check_at_start(t: Theme) -> bool {
+    MenuItemCheckSide::of(t) == MenuItemCheckSide::Start
+}
+
+/// Which side of a menu row its `icon` is on: `menu-item-icon-side`'s
+/// values, in their numbers' order (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum MenuItemIconSide {
+    /// Before the label.
+    #[default]
+    Start = 0,
+    /// After the label and its shortcut.
+    End = 1,
+}
+
+host_choice!(MenuItemIconSide => MENU_ITEM_ICON_SIDE {
+    Start = 0: "A row's `icon` before its label",
+    End = 1: "A row's `icon` after its label and shortcut",
+});
+
+/// Which side of a row its check is on: `menu-item-check-side`'s values,
+/// in their numbers' order (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum MenuItemCheckSide {
+    /// After the label.
+    #[default]
+    End = 0,
+    /// Before the label.
+    Start = 1,
+}
+
+host_choice!(MenuItemCheckSide => MENU_ITEM_CHECK_SIDE {
+    End = 0: "A row's check at its end",
+    Start = 1: "A row's check before its label",
+});
+
+/// How a menu presents itself: `nsh/base`'s `MenuPresentation`, whose
+/// variants in their order are `menu-presentation`'s numbers (checked).
+pub use nsh_base::MenuPresentation;
+
+host_choice!(MenuPresentation as menu_presentation => MENU_PRESENTATION {
+    Auto = 0: "A sheet at the bottom of a phone, a popup elsewhere",
+    Popover = 1: "Always a popup",
+    Sheet = 2: "Always a sheet",
+});
 
 /// The group a menu row's parts (its icon, its chevron) take the row's
 /// highlight from.
@@ -178,12 +243,17 @@ pub fn menu_size() -> Memo<Size> {
     }
 }
 
-/// Whether `nsh/base`'s menus show as a sheet here: on a touch screen,
-/// except an iPad (not a Mac app made from one) in a regular width, whose
-/// menus are popups. The same condition as `nsh/base`'s own, which it
-/// does not export. Read it in a binding: an iPad window resized across
-/// its size class changes it.
+/// Whether `nsh/base`'s menus show as a sheet here: as `menu-presentation`
+/// says, else on a touch screen, except an iPad (not a Mac app made from
+/// one) in a regular width, whose menus are popups. The same condition as
+/// `nsh/base`'s own, which it does not export. Read it in a binding: an
+/// iPad window resized across its size class changes it.
 pub fn menu_as_sheet() -> bool {
+    match menu_presentation(crate::theme::theme()) {
+        nsh_base::MenuPresentation::Popover => return false,
+        nsh_base::MenuPresentation::Sheet => return true,
+        nsh_base::MenuPresentation::Auto => {}
+    }
     if is_desktop() {
         return false;
     }
@@ -463,7 +533,7 @@ pub(crate) fn list_surface(t: Theme, app: Style, fit: Points) -> Style {
 /// [`field_list_inset`] on both sides, and beside a title the check's
 /// room (`menu-item-end-gap` and the icon) where its row makes it
 /// ([`ListLook::keep_check_room`]: the chosen row only, unless every row
-/// keeps it). The titles are measured by the
+/// keeps it, as every row does with the checks at the start). The titles are measured by the
 /// platform in the system font at the rows' size (in `title_weight` when
 /// set), rounded up; nothing while the app draws the rows (`renderItem`,
 /// whose width the library cannot know) or on touch screens, whose sheet
@@ -490,7 +560,7 @@ pub(crate) fn fit_width(t: Theme, look: ListLook) -> impl Fn() -> Points + 'stat
                 .iter()
                 .map(|i| {
                     let title = measure_text(&title_font, &i.title);
-                    if look.keep_check_room || (look.chosen)(&i.value) {
+                    if keep_check_room(t, look.keep_check_room) || (look.chosen)(&i.value) {
                         title + check
                     } else {
                         title
@@ -652,11 +722,19 @@ pub(crate) fn list_item_class(t: Theme, app: Option<SharedString>) -> SharedStri
         .then(app)
 }
 
+/// Whether every row of a list keeps the check's room, chosen or not: as
+/// its look asks ([`ListLook::keep_check_room`]), or with the checks at the
+/// start (`menu-item-check-side`), where a room only the chosen row kept
+/// would push its title out of line with the others'.
+fn keep_check_room(t: Theme, look: bool) -> bool {
+    look || check_at_start(t)
+}
+
 /// A list row's content: the title (or the app's `renderItem`), then the
 /// check while the item is chosen. A row not chosen gives the check's room
-/// to its title (unless every row keeps it:
-/// [`ListLook::keep_check_room`]), so a list is no wider than its trigger
-/// for a long title beside an empty check column ([`fit_width`]).
+/// to its title (unless every row keeps it: [`keep_check_room`]), so a
+/// list is no wider than its trigger for a long title beside an empty
+/// check column ([`fit_width`]).
 pub(crate) fn list_row(t: Theme, look: ListLook) -> impl Fn(&SelectEntry) -> View + 'static {
     list_row_with(t, look, |entry: &SelectEntry| {
         title_text(text(entry.title.clone()))
@@ -677,7 +755,7 @@ pub(crate) fn list_row_with(
         let value = entry.value.clone();
         let chosen = look.chosen.clone();
         let chosen = computed(move || chosen(&value));
-        let room = move || keep || chosen.get();
+        let room = move || keep_check_room(t, keep) || chosen.get();
         let side = move || {
             if room() {
                 t.length(icon_size_token(size.get()))
@@ -693,8 +771,13 @@ pub(crate) fn list_row_with(
                 .into_element(),
             None => title(entry),
         };
-        let check = icon_view(t, || IconName::Check, side)
-            .opacity(move || if chosen.get() { 1.0_f32 } else { 0.0 });
+        // At the end, or at the start (`menu-item-check-side`): one of the
+        // two is laid out.
+        let check = move |at_start: bool| {
+            icon_view(t, || IconName::Check, side)
+                .opacity(move || if chosen.get() { 1.0_f32 } else { 0.0 })
+                .style_when(move || check_at_start(t) != at_start, |s| s.hidden())
+        };
         view()
             .flex_row()
             .items_center()
@@ -708,8 +791,9 @@ pub(crate) fn list_row_with(
             .when(entry.disabled, |v| {
                 v.opacity(move || t.number(OPACITY_DISABLED))
             })
+            .child(check(true))
             .child(label)
-            .child(check)
+            .child(check(false))
     }
 }
 

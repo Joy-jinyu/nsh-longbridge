@@ -144,7 +144,7 @@ those entries' `group`; `onValueChange` is `onChange`.
 | `open` / `defaultOpen` | `open` / `default_open` | `boolean` | Uncontrolled / `false` | The list's open state |
 | `placement` | `placement` | `Placement` | `"bottom"` | Desktops, below-the-trigger form: the side |
 | `align` | `align` | `Align` | `"start"` | Desktops, that form: the alignment along the side |
-| `cover` | `cover` | `boolean` | The platform's | Desktops: `true` opens with the chosen row over the trigger, `false` on a side; unset: over it on macOS, on a side elsewhere |
+| `cover` | `cover` | `boolean` | (`select-cover`) | Desktops: `true` opens with the chosen row over the trigger, `false` on a side; unset: as `select-cover` says, by default the platform's way (over it on macOS, on a side elsewhere) |
 | `searchable` | `searchable` | `boolean` | `false` | A search field at the top of the list filters the options by title |
 | `searchPlaceholder` | `search_placeholder` | `string` | "Search" (`labels`) | The search field's placeholder, which screen readers also hear as its name ("Search countries") |
 | `empty` | `empty` | element (slot) | "No items found." (`labels`) | What the list shows while no option does (a search that matches nothing) |
@@ -199,7 +199,7 @@ which describes the trigger for screen readers; its `FieldLabel` focuses the tri
 | root | `nsh/base`'s wrapper: the box the trigger fills | `class` / `style` |
 | trigger | The field: value, chevron | `triggerClass` / `triggerStyle` |
 | value | The chosen title or the placeholder; with `renderValue`, the box holding what it draws for the chosen item | `valueClass` / `valueStyle`, `renderValue` |
-| icon | The `chevron-down`, and the clear button's `x` | `iconClass` / `iconStyle` |
+| icon | The `chevron-down` (`chevrons-up-down` while `select-trigger-icon` is 1), and the clear button's `x` | `iconClass` / `iconStyle` |
 | clear | The clear button over the trigger's end (`cleanable`) | its icon: `iconClass` / `iconStyle` |
 | content | The popup or sheet | `contentClass` / `contentStyle` |
 | search | The search field at the top of the list (`searchable`) | `searchClass` / `searchStyle` |
@@ -355,6 +355,8 @@ them. Its own tokens are what a select adds. The table is generated (`<!-- token
 | `select-clear-foreground` | color | `muted-foreground` |  |
 | `select-empty-foreground` | color | `muted-foreground` |  |
 | `select-list-max-height` | length | `spacing × 87` | 348 |
+| `select-cover` | number | `0` | 0 |
+| `select-trigger-icon` | number | `0` | 0 |
 <!-- /tokens -->
 
 - `select-icon-foreground` is `text-muted-foreground opacity-50` as one color.
@@ -569,6 +571,13 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     menu on macOS), and WAI-ARIA's listbox allows it; Page Up and Page Down stop at the ends. So a held Down runs from
     the last row back to the first. The library passes the keys on as they are. `Combobox` shares the list.
 
+14. **A list's presentation cannot be chosen.** `nsh/base`'s dropdown (`popup.rs`) shows a list as a sheet on every
+    touch screen (`!is_desktop()`) and takes no presentation, as its menus do (`MenuPresentation`). So
+    `menu-presentation` reaches `DropdownMenu` and `ContextMenu` but not `Select`'s, `Combobox`'s or `DatePicker`'s
+    lists: a web page on a phone, whose lists drop below their trigger (shadcn/ui's), still gets a sheet. A
+    `presentation` on `nsh/base`'s `Select` (and the dropdown under it) would let a `list-presentation` token do the
+    same for lists.
+
 ## Decisions
 
 1. **Options are data (`items`), not `SelectItem` children**, because `nsh/base`'s list is virtualized and owns search,
@@ -663,6 +672,15 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     the same width and position, the check lines up with the chevron. A wider popup keeps the same end inset.
     An `unstyled` trigger leaves its frame to the app and the list keeps the normal field inset for its size.
     A sheet uses `menu-sheet-padding` and `menu-item-padding-x` regardless of field size. No API changes.
+
+20. **Where the list opens and the trigger's icon are a host's, with tokens** ([tokens.md](../tokens.md), "Host
+    conventions"). macOS's pop-up buttons open with the chosen item over the button and draw a pair of chevrons
+    ([Pop-up buttons](https://developer.apple.com/design/human-interface-guidelines/pop-up-buttons)); Windows'
+    `ComboBox` opens over it too; the web's selects (shadcn/ui's, a `popper`) and Material 3's menus drop below
+    with a single chevron. The platform's way is `nsh/base`'s default (over it on macOS), but a web page on a Mac
+    is a host whose lists drop below. So `select-cover` (0 the platform's way, 1 over, 2 on a side) is what
+    `cover` left out means, and `select-trigger-icon` (0 `chevron-down`, 1 `chevrons-up-down`) draws the trigger.
+    A searchable list still opens on a side (Decisions 6); the prop still wins.
 
 ## Later
 

@@ -248,7 +248,7 @@ On a touch screen the search bar is a row's height and 8 (52 at `md`), in a dial
 | Row | The menu row (DropdownMenu's): `menu-item-height-<size>`, `menu-item-padding-x` (8), `menu-item-radius`, `menu-item-gap` (4) between the label and an app's icon; the label (one line, ellipsis) takes the room left | `relative flex gap-2 rounded-sm px-2 py-1.5 text-sm` |
 | Matched part | `menu-item-match-font-weight` (600) | — |
 | Shortcut | At the row's end, `menu-item-end-gap` (8) from the label: `menu-shortcut-font-size` (12), letters 0.1 em apart, `menu-shortcut-foreground` | `ml-auto text-xs tracking-widest text-muted-foreground` |
-| Check (`checked`) | `check` at `icon-size-<size>`, after the shortcut, `menu-item-end-gap` from what is before it | — |
+| Check (`checked`) | `check` at `icon-size-<size>`, after the shortcut, `menu-item-end-gap` from what is before it; before the label while `menu-item-check-side` is 1 (dropdown-menu.md Decisions 19) | — |
 | Group heading | A row's height, `menu-item-padding-x`, `menu-label-font-size` (12) in `menu-label-foreground` | `px-2 py-1.5 text-xs font-medium text-muted-foreground` |
 | Separator | `border-width` in `menu-separator`, across the list's padding, `menu-padding` above and below | `-mx-1 h-px bg-border` |
 | Empty | Centered, 24 above and below, 14 in `command-empty-foreground` | `py-6 text-center text-sm` |

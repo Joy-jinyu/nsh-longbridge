@@ -1199,7 +1199,10 @@ fn parts(app: &Headless, selector: &str) -> Vec<nsh_core::geometry::Bounds<Point
         .layout_nodes()
         .into_iter()
         .filter(|n| n.parent == row)
-        .map(|n| common::bounds(app, &format!("view:{}", n.id)))
+        // A part not laid out (the side `menu-item-check-side` leaves) has
+        // no bounds.
+        .filter_map(|n| screen.layout(&format!("view:{}", n.id)).ok().flatten())
+        .map(|l| l.bounds)
         .collect()
 }
 
@@ -2411,4 +2414,153 @@ fn a_rows_shortcut_follows_menu_shortcut() {
     assert!(app.shows("⌘S"));
     let keys = common::bounds(&app, "id:save-row >> text:⌘S");
     assert_eq!(end(keys), row_end - 8.0, "at the row's end");
+}
+
+/// A menu, open, in a scope putting the icons at the rows' end and the
+/// checks at their start (iOS's icons, the desktops' checks).
+#[component]
+fn Sides() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("menu-item-icon-side", 1)
+                    .set("menu-item-check-side", 1),
+            )
+            .child(
+                dropdown_menu()
+                    .default_open(true)
+                    .trigger(button().child("Open"))
+                    .child(
+                        dropdown_menu_item()
+                            .test_id("icon-row")
+                            .icon(IconName::Settings)
+                            .child("Settings")
+                            .child(dropdown_menu_shortcut().child("⌘,")),
+                    )
+                    .child(
+                        dropdown_menu_checkbox_item()
+                            .test_id("check-row")
+                            .icon(IconName::Activity)
+                            .checked(true)
+                            .child("Checked"),
+                    ),
+            ),
+    )
+}
+
+/// `menu-item-icon-side` 1: the label starts the row and the icon ends it,
+/// after the shortcut. `menu-item-check-side` 1: the check starts the row,
+/// before the label.
+#[test]
+fn icons_and_checks_take_the_side_their_tokens_say() {
+    let mut app = start::<Sides>(true);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let row = common::bounds(&app, "id:icon-row");
+    let label = common::bounds(&app, "id:icon-row >> text:Settings");
+    let keys = common::bounds(&app, "id:icon-row >> text:⌘,");
+    let boxes = parts(&app, "id:icon-row");
+    let icon = *boxes.last().unwrap();
+    assert_eq!(label.origin.x.0 - row.origin.x.0, 8.0, "the label first");
+    assert_eq!(end(icon), end(row) - 8.0, "the icon at the end");
+    assert!(icon.origin.x.0 > end(keys), "after the shortcut");
+    let check_row = common::bounds(&app, "id:check-row");
+    let boxes = parts(&app, "id:check-row");
+    let mark = boxes[0];
+    assert_eq!((mark.size.width.0, mark.size.height.0), (16.0, 16.0));
+    assert_eq!(
+        mark.origin.x.0 - check_row.origin.x.0,
+        8.0,
+        "the check first"
+    );
+    let checked = common::bounds(&app, "id:check-row >> text:Checked");
+    assert_eq!(checked.origin.x.0, end(mark) + 4.0, "then the label");
+    assert_eq!(
+        end(*boxes.last().unwrap()),
+        end(check_row) - 8.0,
+        "the icon last"
+    );
+}
+
+/// A menu, open, with the icons at the rows' end and the checks at their
+/// start: a checkbox row, an `inset` row and an `inset` label.
+#[component]
+fn InsetSides() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("menu-item-icon-side", 1)
+                    .set("menu-item-check-side", 1),
+            )
+            .child(
+                dropdown_menu()
+                    .default_open(true)
+                    .trigger(button().child("Open"))
+                    .child(dropdown_menu_label().inset(true).child("Heading"))
+                    .child(dropdown_menu_checkbox_item().checked(true).child("Checked"))
+                    .child(dropdown_menu_item().inset(true).child("Inset")),
+            ),
+    )
+}
+
+/// With the checks at the start, an `inset` row and label keep the check's
+/// room, so their labels line up with a checkbox row's, wherever the icons
+/// are.
+#[test]
+fn inset_rows_line_up_with_checks_at_the_start() {
+    let mut app = start::<InsetSides>(true);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let checked = common::bounds(&app, "text:Checked");
+    let inset = common::bounds(&app, "text:Inset");
+    let heading = common::bounds(&app, "text:Heading");
+    assert_eq!(inset.origin.x, checked.origin.x, "{inset:?} {checked:?}");
+    assert_eq!(
+        heading.origin.x, checked.origin.x,
+        "{heading:?} {checked:?}"
+    );
+}
+
+/// `menu-presentation` 2 shows a desktop's menu as a sheet; 1 a touch
+/// screen's as a popup.
+#[component]
+fn AsSheet() -> impl IntoElement {
+    theme_scope()
+        .tokens(ScopeTokens::new().set("menu-presentation", 2))
+        .child(sizes_menu())
+}
+
+#[component]
+fn AsPopup() -> impl IntoElement {
+    theme_scope()
+        .tokens(ScopeTokens::new().set("menu-presentation", 1))
+        .child(sizes_menu())
+}
+
+fn sizes_menu() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        dropdown_menu()
+            .default_open(true)
+            .trigger(button().child("Small"))
+            .child(dropdown_menu_item().child("Tiny")),
+    )
+}
+
+#[test]
+fn menu_presentation_overrides_the_devices_way() {
+    let mut desktop = start::<AsSheet>(true);
+    desktop.run_for(Duration::from_millis(600)).unwrap();
+    let popup = popup_of_item(&desktop, "role:menuitem[Tiny]");
+    assert_eq!(
+        common::size(&desktop, &format!("view:{popup}")).0,
+        800.0,
+        "a sheet"
+    );
+    let mut touch = start::<AsPopup>(false);
+    touch.run_for(Duration::from_millis(600)).unwrap();
+    let popup = popup_of_item(&touch, "role:menuitem[Tiny]");
+    assert!(
+        common::size(&touch, &format!("view:{popup}")).0 < 800.0,
+        "a popup"
+    );
 }

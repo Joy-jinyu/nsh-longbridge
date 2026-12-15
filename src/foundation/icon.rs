@@ -111,6 +111,10 @@ pub enum IconName {
     /// `file`: a file in a file tree.
     #[prop(rename = "file")]
     File,
+    /// `chevrons-up-down`: a select's trigger as macOS's pop-up buttons
+    /// draw it (`select-trigger-icon`).
+    #[prop(rename = "chevrons-up-down")]
+    ChevronsUpDown,
 }
 
 nsh_core::static_reactive!(IconName: IconName);
@@ -134,6 +138,7 @@ impl IconName {
             IconName::ChevronRight => include_str!("icons/chevron-right.svg"),
             IconName::ChevronLeft => include_str!("icons/chevron-left.svg"),
             IconName::ChevronUp => include_str!("icons/chevron-up.svg"),
+            IconName::ChevronsUpDown => include_str!("icons/chevrons-up-down.svg"),
             IconName::Ellipsis => include_str!("icons/ellipsis.svg"),
             IconName::Settings => include_str!("icons/settings.svg"),
             IconName::LogOut => include_str!("icons/log-out.svg"),
