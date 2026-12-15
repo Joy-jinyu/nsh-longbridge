@@ -173,8 +173,9 @@ one, macOS's and the web's do not), a square button with a cross sits at the fie
   once.
 - The button takes no focus, so the keyboard stays in the field; screen readers name it "Clear" (`labels`).
 - The field is then a frame (the root, with the field look and its focus ring while the input inside has the focus)
-  around a transparent input and the button. `class` / `style` / `testID` land on the frame; the input's text styles
-  go in `inputClass` / `inputStyle`, its test id in `inputTestID`. Without the button, nothing changes: the root is the input.
+  around a transparent input and the button. `class` / `style` / `testID` land on the frame; the input's text styles go
+  in `inputClass` / `inputStyle`, its test id in `inputTestID`. Without the button, nothing changes: the root is the
+  input.
 - A host that sets `input-clear-button-visible` to 1 gives the button, and so the frame, to every field that leaves
   `cleanable` out: its `testID`, `class` and `style` then land on the frame. A field whose UI tests type into what
   `testID` finds, or whose classes style the text, says `cleanable={false}` or gives `inputTestID` / `inputClass` /

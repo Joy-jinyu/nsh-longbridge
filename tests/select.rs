@@ -1537,3 +1537,72 @@ fn check_side_1_lines_up_the_titles_of_chosen_and_other_rows() {
     let other = bounds(&app, "role:option[Apple] >> text:Apple");
     assert_eq!(chosen.origin.x, other.origin.x, "{chosen:?} {other:?}");
 }
+
+/// Selects in scopes setting `select-cover`, each with Carrot chosen: 1
+/// (over the trigger) left to the token, 2 (on a side) with `cover`
+/// true, and 1 with `searchable`.
+#[component]
+fn CoverChoices() -> impl IntoElement {
+    let one = |cover: u8, label: &'static str| {
+        theme_scope()
+            .tokens(ScopeTokens::new().set("select-cover", cover))
+            .child(
+                select()
+                    .items(fruits())
+                    .default_value(Some(SharedString::from("carrot")))
+                    .accessibility_label(label),
+            )
+    };
+    view()
+        .pt(px(200.0))
+        .pl(px(40.0))
+        .gap(px(40.0))
+        .items_start()
+        .child(one(1, "Token"))
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("select-cover", 2))
+                .child(
+                    select()
+                        .items(fruits())
+                        .default_value(Some(SharedString::from("carrot")))
+                        .cover(Some(true))
+                        .accessibility_label("Prop"),
+                ),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("select-cover", 1))
+                .child(
+                    select()
+                        .items(fruits())
+                        .default_value(Some(SharedString::from("carrot")))
+                        .searchable(true)
+                        .accessibility_label("Search"),
+                ),
+        )
+}
+
+/// Whether the open list's chosen row (Carrot) lies over the trigger
+/// `name`.
+fn covers(app: &Headless, name: &str) -> bool {
+    let trigger = bounds(app, &format!("role:combobox[{name}]"));
+    let row = bounds(app, "role:option[Carrot]");
+    row.origin.y < trigger.origin.y + trigger.size.height
+        && row.origin.y + row.size.height > trigger.origin.y
+}
+
+/// On Windows, whose lists open on a side of their trigger:
+/// `select-cover` 1 puts the chosen row over the trigger; `cover` given
+/// wins over the token; a searchable list opens on a side whatever the
+/// token, its field first.
+#[test]
+fn select_cover_the_cover_prop_and_searchable_choose_where_the_list_opens() {
+    let mut app = start_on::<CoverChoices>(Os::Windows);
+    for (name, over) in [("Token", true), ("Prop", true), ("Search", false)] {
+        open(&mut app, name);
+        assert_eq!(covers(&app, name), over, "{name}");
+        app.press_key("Escape").unwrap();
+        app.run_for(Duration::from_millis(300)).unwrap();
+    }
+}

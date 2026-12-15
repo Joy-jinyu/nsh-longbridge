@@ -324,12 +324,13 @@ Rust `TabsListOverflow`; read by `TabsList`.
     the part away. `false` leaves it out, and `true`, its default, leaves it to the token. Where toasts stack
     (`toast-placement`) has no prop; a screen that needs another value sets the token in a `ThemeScope`.
   - A screen's choice (`NumberInput`'s `controlsRight`, a compact control in a table cell; `DataTable`'s `stripe`,
-    a table that wants its rows told apart; `Input`'s `cleanable`, a search or filter field; `TabsList`'s `overflow`, a list whose tabs must all
-    stay in sight): the prop is optional. Left out, the token decides; given, the prop
-    wins.
+    a table that wants its rows told apart; `Input`'s `cleanable`, a search or filter field; `TabsList`'s
+    `overflow`, a list whose tabs must all stay in sight): the prop is optional. Left out, the token decides; given,
+    the prop wins.
 - They are read in bindings: a theme or a `ThemeScope` that changes one changes what is on screen, an open menu
-  included. `number-input-controls` and `input-clear-button-visible` change which elements a field is made of, so
-  they are read when the field is made.
+  included. `number-input-controls` and `input-clear-button-visible` change which elements a field is made of, and
+  `tabs-list-overflow` whether a list measures its tabs for a menu, so they are read when the field or the list is
+  made.
 - `link-cursor` and `link-hover-underline` are about real links only: `Button`'s `link` variant and a
   `BreadcrumbLink`. An app's own pressable text or card is the app's to draw.
 - A host that sets `link-hover-underline` to 0 tells links apart from the text around them some other way (a color
@@ -339,12 +340,15 @@ Rust `TabsListOverflow`; read by `TabsList`.
 
 ### Setting them from a host
 
-A host writes a convention by its name, not as a bare number. The tables above and `docs/host-conventions.json`, a
-machine-readable list of the same, are generated from the code (`NSH_LONGBRIDGE_WRITE=1 cargo test --test
-host_conventions` regenerates them; the test fails while they are out of date). The list has an entry per token: its
-`name`, its `kind` (`switch` or `choice`), the Rust `enum` of a choice, its `doc`, its `values` (each a `value`, an
-UpperCamelCase `name`, the Rust variant's, `Off` and `On` for a switch, and a `doc`), its `default` and the components
-that read it (`read_by`).
+A host writes a convention by its name, not as a bare number. The tables above and
+[`docs/host-conventions.json`](https://raw.githubusercontent.com/longbridge/nsh-longbridge/main/docs/host-conventions.json),
+a machine-readable list of the same, are generated from the code (`NSH_LONGBRIDGE_WRITE=1 cargo test --test
+host_conventions` regenerates them; the test fails while they are out of date). The file is an object with a `name` (the
+list's title, `"nsh-longbridge host conventions"`) and `tokens`, an entry per token: its `name`, its `kind` (`switch` or
+`choice`), the Rust `enum` of a choice, its `doc`, its `values` (each a `value`, an UpperCamelCase `name`, the Rust
+variant's, `Off` and `On` for a switch, and a `doc`), its `default` and the components that read it (`read_by`). It has
+no version of its own: it is the library's at the commit or release tag it is read at, and what it holds only grows
+within `0.1.x` (the numbers below), so a host that pins a release reads the file at that release's tag.
 
 A choice's numbers are its Rust enum's discriminants, written out (`TopLeft = 0`). Where a prop chooses the same
 thing, the enum is that prop's own, so the token's numbers are the prop's values in order. The numbers are public API:
@@ -366,7 +370,7 @@ string (`"1"`).
 
 - **Other languages** (a TSX package, a Swift or Kotlin host): write the numbers the tables give. The library ships
   no constants for them (NSH's registry exports no constants to TypeScript either); a host that wants named
-  constants generates them from `docs/host-conventions.json`.
+  constants generates them from [`docs/host-conventions.json`](https://raw.githubusercontent.com/longbridge/nsh-longbridge/main/docs/host-conventions.json).
 
 ## Resolution
 

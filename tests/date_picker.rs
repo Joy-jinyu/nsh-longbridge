@@ -1485,7 +1485,8 @@ fn IconSides() -> impl IntoElement {
     view().w(px(300.0)).child(picker("Start")).child(
         theme_scope()
             .tokens(ScopeTokens::new().set("date-picker-icon-side", "1"))
-            .child(picker("End")),
+            .child(picker("End"))
+            .child(picker("Classed").icon_class("flex")),
     )
 }
 
@@ -1511,6 +1512,8 @@ fn the_calendar_icon_takes_the_side_date_picker_icon_side_says() {
     let end = row_parts(&app, &combobox("End"));
     assert_eq!(start.len(), 2);
     assert_eq!(end.len(), 2);
+    // The app's `iconClass` (`flex` here) does not show the other side's.
+    assert_eq!(row_parts(&app, &combobox("Classed")).len(), 2);
     // The icon, 16 wide, before the value; after it with 1.
     assert_eq!(start[0].1, 16.0);
     assert!(start[1].1 > 16.0);

@@ -725,3 +725,54 @@ fn on_a_touch_screen_the_clear_buttons_slop_makes_a_touch_target() {
         "{button:?} {slop:?}"
     );
 }
+
+/// Fields asking for a clear button: one disabled, one read-only, each with
+/// text, and one counting its blurs.
+#[component]
+fn ClearStates() -> impl IntoElement {
+    let blurs = signal(0u32);
+    view()
+        .w(px(320.0))
+        .child(
+            input()
+                .cleanable(true)
+                .disabled(true)
+                .default_value("locked")
+                .accessibility_label("Off"),
+        )
+        .child(
+            input()
+                .cleanable(true)
+                .readonly(true)
+                .default_value("shown")
+                .accessibility_label("Read"),
+        )
+        .child(
+            input()
+                .cleanable(true)
+                .on_blur(move || blurs.update(|n| *n += 1))
+                .accessibility_label("Live"),
+        )
+        .child(text(move || format!("blur:{}", blurs.get())))
+}
+
+/// A disabled or read-only field shows no clear button, text or not; a
+/// press on the button keeps the focus in the field, so typing goes on.
+#[test]
+fn a_clear_button_is_not_shown_on_a_locked_field_and_keeps_the_focus() {
+    let mut app = start::<ClearStates>(true);
+    assert_eq!(app.screen().count("role:button[Clear]").unwrap(), 0);
+    app.type_text("label:Live", "abc").unwrap();
+    assert_eq!(app.screen().count("role:button[Clear]").unwrap(), 1);
+    app.press("role:button[Clear]").unwrap();
+    app.wait_until(
+        "the live field empty",
+        std::time::Duration::from_secs(1),
+        |s| s.input_text("label:Live") == Ok(Some("")),
+    )
+    .unwrap();
+    assert!(app.shows("blur:0"));
+    app.type_text("label:Live", "d").unwrap();
+    assert!(app.shows("blur:0"));
+    assert_eq!(app.screen().input_text("label:Live").unwrap(), Some("d"));
+}

@@ -113,7 +113,9 @@ tokens! {
     /// The order of a dialog's buttons, written dismissing first and
     /// confirming last: 0 as written (the confirming one at the row's end,
     /// at the column's top), 1 the other way round (the confirming one at
-    /// the row's start, at the column's bottom).
+    /// the row's start, at the column's bottom). Only the order drawn: Tab
+    /// and screen readers keep the order written (NSH gaps 9 of the
+    /// dialog's spec).
     DIALOG_FOOTER_ORDER: Number = "dialog-footer-order" => |t| t.value(0.0),
 }
 

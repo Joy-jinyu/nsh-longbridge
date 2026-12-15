@@ -142,7 +142,7 @@
       "name": "dialog-footer-order",
       "kind": "choice",
       "enum": "DialogFooterOrder",
-      "doc": "The order of a dialog's buttons, written dismissing first and confirming last: 0 as written (the confirming one at the row's end, at the column's top), 1 the other way round (the confirming one at the row's start, at the column's bottom).",
+      "doc": "The order of a dialog's buttons, written dismissing first and confirming last: 0 as written (the confirming one at the row's end, at the column's top), 1 the other way round (the confirming one at the row's start, at the column's bottom). Only the order drawn: Tab and screen readers keep the order written (NSH gaps 9 of the dialog's spec).",
       "values": [
         { "value": 0, "name": "AsWritten", "doc": "As written: the confirming button at a row's end, a column's top" },
         { "value": 1, "name": "Reversed", "doc": "Reversed: the confirming button at a row's start, a column's bottom" }

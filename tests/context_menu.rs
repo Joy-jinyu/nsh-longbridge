@@ -494,3 +494,50 @@ fn otherwise_the_focus_goes_back_to_the_trigger() {
     assert!(!app.shows("Rename"));
     assert!(app.shows("log other Roadmap auto Roadmap"));
 }
+
+/// A context menu in a scope putting the checks at the rows' start and the
+/// menus in sheets.
+#[component]
+fn HostMenu() -> impl IntoElement {
+    view().child(
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("menu-item-check-side", 1)
+                    .set("menu-presentation", 2),
+            )
+            .child(
+                context_menu()
+                    .trigger(view().test_id("area").w(px(200.0)).h(px(40.0)))
+                    .child(dropdown_menu_item().child("Rename"))
+                    .child(dropdown_menu_checkbox_item().checked(true).child("Pinned")),
+            ),
+    )
+}
+
+/// A context menu follows the menu tokens as a dropdown menu does:
+/// `menu-presentation` 2 opens it as a sheet on a desktop, and
+/// `menu-item-check-side` 1 puts a checkbox row's check at its start.
+#[test]
+fn a_context_menu_follows_the_hosts_menu_tokens() {
+    let mut app = start::<HostMenu>(true);
+    right_click(&mut app, "id:area");
+    let popup = popup_of(&app, "role:menuitem[Rename]");
+    let b = common::bounds(&app, &format!("view:{popup}"));
+    assert_eq!((b.origin.y + b.size.height).0, 600.0, "a sheet: {b:?}");
+    let row = "role:menuitemcheckbox[Pinned]";
+    let screen = app.screen();
+    let id = screen.id(row).unwrap();
+    let first = screen
+        .layout_nodes()
+        .into_iter()
+        .filter(|n| n.parent == id && n.bounds.size.width.0 > 0.0)
+        .min_by(|a, b| a.bounds.origin.x.0.total_cmp(&b.bounds.origin.x.0))
+        .unwrap();
+    let label = common::bounds(&app, &format!("{row} >> text:Pinned"));
+    assert!(first.bounds.origin.x < label.origin.x, "the check first");
+    assert_eq!(
+        (first.bounds.size.width.0, first.bounds.size.height.0),
+        (16.0, 16.0)
+    );
+}

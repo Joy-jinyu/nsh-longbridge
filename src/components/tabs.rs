@@ -17,7 +17,9 @@ use nsh_base::{
     terminal::is_terminal,
 };
 use nsh_core::{
-    element::{LayoutTransition, Spring, Style, TextPartStyle, after_render},
+    element::{
+        LayoutTransition, OrderWatch, Spring, Style, TextPartStyle, after_render, watch_order,
+    },
     geometry::Axis,
     keymap::When,
     prelude::*,
@@ -256,10 +258,13 @@ struct ListContext {
 /// A list's "More" menu: its triggers, measured, and those that do not fit.
 #[derive(Clone, Copy)]
 struct Overflow {
-    /// The triggers in the list's order, as they registered.
+    /// The triggers in the list's order: the tree's, which is not the
+    /// order they are made in (a tab behind a condition is made later).
     entries: Signal<Vec<Entry>>,
     /// The ids of the triggers that do not fit, which the menu lists.
     hidden: Memo<Vec<u64>>,
+    /// Puts `entries` in the tree's order once a trigger comes.
+    order: Stored<OrderWatch>,
 }
 
 /// A trigger as a list's "More" menu needs it.
@@ -275,6 +280,8 @@ struct Entry {
     /// Where it starts in its parent, the last time it was in the row: the
     /// first trigger's is how far in from the list's edge its room starts.
     start: Signal<f32>,
+    /// Its element, whose place in the tree orders the entries.
+    node: ElementRef,
 }
 
 /// The selected trigger of a list, as its indicator needs it.
@@ -452,7 +459,20 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                     .collect()
             })
         });
-        Overflow { entries, hidden }
+        let order = watch_order(
+            move || entries.with_untracked(|e| e.iter().map(|e| e.node).collect()),
+            move |order| {
+                entries.update(|e| {
+                    let mut taken: Vec<Option<Entry>> = e.drain(..).map(Some).collect();
+                    e.extend(order.iter().filter_map(|&i| taken[i].take()));
+                })
+            },
+        );
+        Overflow {
+            entries,
+            hidden,
+            order: stored(order),
+        }
     });
     provide_context(ListContext {
         variant: props.variant,
@@ -1131,8 +1151,10 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 disabled: props.disabled,
                 width,
                 start,
+                node: target,
             })
         });
+        o.order.with(|w| w.invalidate());
         // The list may go first (as for `active` below).
         cleanup(move || {
             if let Some(mut e) = untracked(|| o.entries.try_get()) {

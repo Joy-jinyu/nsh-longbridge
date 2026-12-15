@@ -576,10 +576,12 @@ pub struct DropdownMenuItemProps {
     /// deleting or leaving.
     #[prop(default)]
     pub variant: Prop<MenuItemVariant>,
-    /// An icon before the label.
+    /// An icon before the label; after it and its shortcut while
+    /// `menu-item-icon-side` is 1.
     pub icon: Prop<Option<IconName>>,
     /// The label starts where an icon's label would, lining up with the
-    /// rows that have one.
+    /// rows that have one, or with a check at the start
+    /// (`menu-item-check-side` 1); no blank where neither leads the rows.
     #[prop(default)]
     pub inset: Prop<bool>,
     /// Not chosen, skipped by the keys, at half opacity.
@@ -675,8 +677,8 @@ pub fn DropdownMenuItem(
     .child(icon(true))
 }
 
-/// The box holding a checkable row's check at the row's end
-/// (`icon-size-<size>` square, kept while unchecked so the labels and what
+/// The box holding a checkable row's check, at the row's end or, while
+/// `menu-item-check-side` is 1, at its start (`icon-size-<size>` square, kept while unchecked so the labels and what
 /// sits at the end line up), with the app's `indicatorClass` /
 /// `indicatorStyle`. Checkbox and radio items draw the same check.
 fn check_box(
@@ -718,7 +720,8 @@ pub struct DropdownMenuCheckboxItemProps {
     pub accessibility_label: Prop<Option<SharedString>>,
     /// More about it, read after its name.
     pub accessibility_description: Prop<Option<SharedString>>,
-    /// An icon before the label, at the row's start.
+    /// An icon before the label (after a check at the start); after the
+    /// label while `menu-item-icon-side` is 1.
     pub icon: Prop<Option<IconName>>,
     /// Tailwind classes of the icon.
     pub icon_class: Prop<Option<SharedString>>,
@@ -809,8 +812,9 @@ pub fn DropdownMenuCheckboxItem(
 /// A checkable row on `el` (`nsh/base`'s `MenuItem`): its icon, its
 /// children in their labels, then its `mark` box last, in the end lane
 /// ([`end_lane`]) after what sits at the end (a shortcut), as shadcn/ui's
-/// indicator at `right-2` with the row's `pr-8`. The row's start is a
-/// plain row's: its icon or leading element, else its label. The box is a
+/// indicator at `right-2` with the row's `pr-8`; or, while
+/// `menu-item-check-side` is 1, its `mark` first. The icon is before the
+/// label, or after it and the shortcut while `menu-item-icon-side` is 1. The box is a
 /// child of the row, not the content of `nsh/base`'s `indicator` slot,
 /// whose place in the row is `nsh/base`'s. In a terminal no mark is made:
 /// `nsh/base` draws its own.
@@ -916,7 +920,8 @@ pub struct DropdownMenuRadioItemProps {
     pub accessibility_label: Prop<Option<SharedString>>,
     /// More about it, read after its name.
     pub accessibility_description: Prop<Option<SharedString>>,
-    /// An icon before the label, at the row's start.
+    /// An icon before the label (after a check at the start); after the
+    /// label while `menu-item-icon-side` is 1.
     pub icon: Prop<Option<IconName>>,
     /// Tailwind classes of the icon.
     pub icon_class: Prop<Option<SharedString>>,
@@ -1010,7 +1015,8 @@ pub fn DropdownMenuRadioItem(
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct DropdownMenuLabelProps {
     /// It starts where an icon's label would, lining up with the rows
-    /// that have one.
+    /// that have one, or with a check at the start
+    /// (`menu-item-check-side` 1); no blank where neither leads the rows.
     #[prop(default)]
     pub inset: Prop<bool>,
     /// Its text.
@@ -1260,10 +1266,12 @@ struct SubTriggerState {
 /// The props of [`DropdownMenuSubTrigger`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct DropdownMenuSubTriggerProps {
-    /// An icon before the label.
+    /// An icon before the label; after it and its shortcut while
+    /// `menu-item-icon-side` is 1.
     pub icon: Prop<Option<IconName>>,
     /// The label starts where an icon's label would, lining up with the
-    /// rows that have one.
+    /// rows that have one, or with a check at the start
+    /// (`menu-item-check-side` 1); no blank where neither leads the rows.
     #[prop(default)]
     pub inset: Prop<bool>,
     /// What screen readers say and typeahead matches, when the text is not

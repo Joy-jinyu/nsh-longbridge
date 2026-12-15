@@ -157,8 +157,8 @@ a need comes.
 |---|---|---|---|---|
 | `children` | `.child(..)` | text, elements | — | Its content, in order (see [A row's content](#a-rows-content)): an element before the label (an icon, a logo) at the row's start, the label (a string, in a `label` part), then what sits at its end (a `DropdownMenuShortcut`, a `Badge`) |
 | `variant` | `variant` | `"default"` \| `"destructive"` (`MenuItemVariant`) | `"default"` | `destructive`: red text and highlight, for deleting or leaving |
-| `icon` | `icon` | `IconName` | — | An icon before the label, in `menu-item-icon-foreground` (`destructive` in the destructive variant); not drawn while `menu-item-icon-visible` is 0 (Decisions 18) |
-| `inset` | `inset` | `boolean` | `false` | The label starts where an icon's label would, lining up with the rows that have an icon (checkable ones too); at the row's start while `menu-item-icon-visible` is 0 |
+| `icon` | `icon` | `IconName` | — | An icon before the label, in `menu-item-icon-foreground` (`destructive` in the destructive variant); after the label and its shortcut while `menu-item-icon-side` is 1 (Decisions 19); not drawn while `menu-item-icon-visible` is 0 (Decisions 18) |
+| `inset` | `inset` | `boolean` | `false` | The label starts where an icon's label would, lining up with the rows that have an icon (checkable ones too), or with a check at the start (`menu-item-check-side` 1); at the row's start where neither leads the rows (`menu-item-icon-visible` 0, or the icons at the end with the checks there too) |
 | `description` | `description` | `string` / `Prop<Option<SharedString>>` | — | A line under the label that says more about it (what a choice does): muted, smaller, one line cut with an ellipsis. The row grows to its two lines; screen readers read it with the label |
 | `disabled` | `disabled` | `boolean` | `false` | Not chosen, skipped by the keys, dimmed |
 | `closeOnSelect` | `close_on_select` | `boolean` | `true` | Choosing it closes the menu; `false` keeps it open |
@@ -192,7 +192,7 @@ As `DropdownMenuItem` without `variant` and `inset`, plus:
 |---|---|---|---|---|
 | `checked` | `checked` | `boolean` | `false` | Controlled: the check shows the app's value |
 | `description` | `description` | `string` | — | A line under the label, as an item's |
-| `icon` | `icon` | `IconName` | — | An icon before the label, at the row's start (as an item's) |
+| `icon` | `icon` | `IconName` | — | An icon before the label, after a check at the start; after the label while `menu-item-icon-side` is 1 (as an item's) |
 | `indicatorClass` / `indicatorStyle` | `indicator_class` / `indicator_style` | | | The box at the row's end that holds the check (at its start while `menu-item-check-side` is 1, Decisions 19) |
 
 Event: `onChange({ checked })` (`DropdownMenuCheckboxItemEvent::Change(bool)`, `#[args(checked)]`), the value it asks
@@ -250,7 +250,7 @@ In a sheet the library fills `nsh/base`'s `back` slot with a row of the item loo
 | item root | Each item kind, the label, the separator | `class` / `style` |
 | `label` | The text wrapping each string child of an item | `labelClass` / `labelStyle` |
 | `description` | The line under an item's label | `descriptionClass` / `descriptionStyle` |
-| `icon` | An item's or a sub trigger's leading icon | `iconClass` / `iconStyle` |
+| `icon` | An item's or a sub trigger's icon, before the label (after it while `menu-item-icon-side` is 1) | `iconClass` / `iconStyle` |
 | `indicator` | The check box of a checkbox or radio item, at the row's end (at its start while `menu-item-check-side` is 1) | `indicatorClass` / `indicatorStyle` |
 
 The indicator is a view of this library's, the row's last child (its first while `menu-item-check-side` is 1), not `nsh/base`'s indicator view (whose Rust style setter takes a fixed style; Checkbox's
@@ -283,7 +283,7 @@ In classes:
 | Item | A row, items centered: the icon `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron, a checkable item's check) `menu-item-end-gap` (8) from it, another lane; at least `menu-item-height-<size>` high, with (`menu-item-height-<size>` − the label's line) / 2 above and below its content (4 at `md`), so content taller than a line (an avatar, a block) makes it taller, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
 | Icon | `icon-size-<size>` (16 at `md`), `menu-item-icon-foreground`; none while `menu-item-icon-visible` is 0 |
 | Indicator column | At the row's end: checkbox and radio items end their label (and what sits at its end, a shortcut) at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-end-gap` from the row's end (32 at `md`, shadcn/ui's `pr-8`); the indicator is a box `icon-size-<size>` square, `menu-item-padding-x` from the row's end, kept while unchecked so the rows line up, centered on the row; the check `icon-size-<size>` (radio items too: Decisions 11), in the item's text color. Their start is a plain row's: the icon or leading element, else the label at `menu-item-padding-x` |
-| Inset | `inset` rows (items, sub triggers, labels) start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`), where a row with an icon does, checkable ones too: a blank the icon's size leads them. While `menu-item-icon-visible` is 0 no row has an icon, so there is no blank and their label starts at `menu-item-padding-x`, as every row's, unless the checks are at the start (Decisions 19) |
+| Inset | `inset` rows (items, sub triggers, labels) start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`), where a row with an icon does, checkable ones too: a blank the icon's size leads them. With the icons at the end (`menu-item-icon-side` 1) the blank stays only while the checks are at the start. While `menu-item-icon-visible` is 0 no row has an icon, so there is no blank and their label starts at `menu-item-padding-x`, as every row's, unless the checks are at the start (Decisions 19) |
 | Label | As an item's geometry, `font-weight-medium`, `popover-foreground`; not highlighted |
 | Separator | `border-width` high, `menu-separator`, across the surface's padding (`-mx` `menu-padding`), `menu-padding` above and below; while `menu-group-separator-visible` is 0, not laid out: no line and no space, the groups running on as one list |
 | Shortcut | At the row's end (the label takes the room left), `menu-shortcut-font-size` (12), letter spacing 0.1 em (`tracking-widest`), `menu-shortcut-foreground`; none while `menu-shortcut-visible` is 0, its lane taking no room |

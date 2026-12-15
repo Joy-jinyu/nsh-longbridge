@@ -530,4 +530,6 @@ Settled in review.
     table (Apple's Human Interface Guidelines, "Lists and tables", macOS: alternating row colors). Material 3's data
     tables and shadcn/ui's table divide rows with lines. Only body rows are filled, the second, the fourth and so on.
     A selected row, or a lit one, keeps its own fill. The lines stay; a host that wants none sets `table-border` to
-    `transparent`.
+    `transparent`. The stripe is an `even:` class, which outranks a plain one: an app that fills a `TableRow` of its
+    own (`bg-amber-50`) gives the fill for the striped rows too (`bg-amber-50 even:bg-amber-50`), so the row looks
+    the same under any host.

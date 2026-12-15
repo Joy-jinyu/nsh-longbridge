@@ -1801,3 +1801,59 @@ fn on_a_touch_screen_a_close_button_shown_on_hover_is_always_shown() {
     let close = "role:button[Close]";
     assert_eq!(common::style(&app, &styles, close).opacity, 1.0);
 }
+
+macro_rules! placed {
+    ($($name:ident = $value:literal),*) => {$(
+        /// A toaster left to a scope's `toast-placement`.
+        #[component]
+        fn $name() -> impl IntoElement {
+            app(
+                saved,
+                hosted(ScopeTokens::new().set("toast-placement", $value), toaster()),
+            )
+        }
+    )*};
+}
+
+placed!(
+    PlacedTL = 0,
+    PlacedTR = 2,
+    PlacedBL = 3,
+    PlacedBC = 4,
+    PlacedBR = 5
+);
+
+/// Every `toast-placement` value puts the stack at its corner or edge,
+/// `toast-offset` (24) in from the window's edges.
+#[test]
+fn every_toast_placement_puts_the_stack_where_it_says() {
+    type Start = fn(bool) -> Headless;
+    // (start, at the top, horizontal: -1 left, 0 center, 1 right)
+    let cases: [(&str, Start, bool, i8); 5] = [
+        ("TopLeft", start::<PlacedTL>, true, -1),
+        ("TopRight", start::<PlacedTR>, true, 1),
+        ("BottomLeft", start::<PlacedBL>, false, -1),
+        ("BottomCenter", start::<PlacedBC>, false, 0),
+        ("BottomRight", start::<PlacedBR>, false, 1),
+    ];
+    for (name, start, top, x) in cases {
+        let mut app = start(true);
+        show(&mut app);
+        let alert = bounds(&app, "role:alert[Event created. Sunday at 9:00]");
+        let (left, right) = (alert.origin.x.0, alert.origin.x.0 + alert.size.width.0);
+        let bottom = alert.origin.y.0 + alert.size.height.0;
+        if top {
+            assert_eq!(alert.origin.y.0, 24.0, "{name}: {alert:?}");
+        } else {
+            assert_eq!(bottom, 600.0 - 24.0, "{name}: {alert:?}");
+        }
+        match x {
+            -1 => assert_eq!(left, 24.0, "{name}: {alert:?}"),
+            1 => assert_eq!(right, 800.0 - 24.0, "{name}: {alert:?}"),
+            _ => assert!(
+                ((left + right) / 2.0 - 400.0).abs() < 0.5,
+                "{name}: {alert:?}"
+            ),
+        }
+    }
+}

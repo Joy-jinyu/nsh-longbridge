@@ -186,8 +186,9 @@ Sources cited below: NSH's [`docs/dev/api-naming.md`](https://github.com/longbri
     and an app never needs to turn off (where toasts stack, `toast-placement`) has no prop; a screen that needs
     another value sets the token in a `ThemeScope`.
   - Yes: a choice a screen makes for its own reasons (`DataTable`'s `stripe`: few tables want their rows striped;
-    `NumberInput`'s `controlsRight`: a narrow place, a table's cell; `Input`'s `cleanable`: a search or filter
-    field; `TabsList`'s `overflow`: a list whose tabs must all stay in sight). The prop is optional (`T | null`, D4): left out, the token decides; given, the prop wins.
+    `NumberInput`'s `controlsRight`: a narrow place, a table's cell; `Input`'s `cleanable`: a search or filter field;
+    `TabsList`'s `overflow`: a list whose tabs must all stay in sight). The prop is optional (`T | null`, D4): left out,
+    the token decides; given, the prop wins.
   *(a maintainer's decision)*
 
 ## Parts, classes and styles
@@ -366,13 +367,13 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
     `<ThemeScope tokens={{ "toast-placement": 1 }}><Toaster /></ThemeScope>`.
   - Rust: drop `.placement(…)`; `theme_scope().tokens(ScopeTokens::new().set("toast-placement",
     ToastPlacement::TopCenter as u8)).child(toaster())`.
-- **`Toaster`'s and a toast's `closeButton` can only take the "×" away (V1: a default, and what a value means).**
-  `true` used to show the "×" on every toast; it now leaves it to `toast-close-button-visible` (D6), whose default,
-  0, shows none. Made as the maintainer decided. `Toaster`'s default is now `true` (it was `false`), and `false`, on a toaster or a toast, still
-  shows none, so an app that set neither sees no change. Migration: an app that showed the "×" with `closeButton`
-  asks its host for `toast-close-button-visible` 1 (2: on hover), or sets it in a `ThemeScope` around its `Toaster`
-  (`tokens={{ "toast-close-button-visible": 1 }}`); a toast that never times out gives the user a button of its
-  own (an action, a cancel).
+- **`Toaster`'s and a toast's `closeButton` can only take the "×" away (V1: a default, and what a value means).** `true`
+  used to show the "×" on every toast; it now leaves it to `toast-close-button-visible` (D6), whose default, 0, shows
+  none. Made as the maintainer decided. `Toaster`'s default is now `true` (it was `false`), and `false`, on a toaster or
+  a toast, still shows none, so an app that set neither sees no change. Migration: an app that showed the "×" with
+  `closeButton` asks its host for `toast-close-button-visible` 1 (2: on hover), or sets it in a `ThemeScope` around its
+  `Toaster` (`tokens={{ "toast-close-button-visible": 1 }}`); a toast that never times out gives the user a button of
+  its own (an action, a cancel).
 - **`DataTable`'s `stripe` is optional (V1: a Rust field's type).** It had a default of its own (`false`); left out,
   it now takes the host's convention from `table-row-stripe-visible` ([tokens.md](tokens.md), "Host conventions"),
   and given, it wins: striping a table is a screen's choice (D6). The token's default, 0, is the old default, so an

@@ -197,8 +197,9 @@ one, macOS's and the web's do not), a square button with a cross sits at the fie
   once.
 - The button takes no focus, so the keyboard stays in the field; screen readers name it "Clear" (`labels`).
 - The field is then a frame (the root, with the field look and its focus ring while the input inside has the focus)
-  around a transparent input and the button. `class` / `style` / `testID` land on the frame; the input's text styles
-  go in `inputClass` / `inputStyle`, its test id in `inputTestID`. Without the button, nothing changes: the root is the input.
+  around a transparent input and the button. `class` / `style` / `testID` land on the frame; the input's text styles go
+  in `inputClass` / `inputStyle`, its test id in `inputTestID`. Without the button, nothing changes: the root is the
+  input.
 - A host that sets `input-clear-button-visible` to 1 gives the button, and so the frame, to every field that leaves
   `cleanable` out: its `testID`, `class` and `style` then land on the frame. A field whose UI tests type into what
   `testID` finds, or whose classes style the text, says `cleanable={false}` or gives `inputTestID` / `inputClass` /
@@ -481,7 +482,6 @@ Settled in the 2026-11-26 review:
 - `readonly` is a state. TSX's `fieldLook` is not exported yet.
 - The clear button is `nsh/base`'s `cleanable` (as `Combobox`'s and `DatePicker`'s), optional so a host's convention
   (`input-clear-button-visible`) decides when it is left out and a screen that needs one (a search or filter field)
-  turns it on whatever the host's convention (api-design.md D6, a screen's choice); off by default, so a field looks
-  as it did. It empties
-  the field through its value (`onChange("")`), not an empty `insertText`, which NSH does not define. With it the root
-  is a frame, as `NumberInput`'s, so `class` / `style` still land on what draws the look.
+  turns it on whatever the host's convention (api-design.md D6, a screen's choice); off by default, so a field looks as
+  it did. It empties the field through its value (`onChange("")`), not an empty `insertText`, which NSH does not define.
+  With it the root is a frame, as `NumberInput`'s, so `class` / `style` still land on what draws the look.

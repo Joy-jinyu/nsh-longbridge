@@ -1943,3 +1943,51 @@ fn a_metric_list_keeps_every_tab_without_a_menu() {
     assert_eq!(app.screen().count("role:button[More]").unwrap(), 0);
     assert_eq!(app.screen().count("label:Metric >> role:tab").unwrap(), 8);
 }
+
+/// A list with a "More" menu whose second tab comes later, when the button
+/// is pressed: made after the others, it is still second.
+#[component]
+fn LateTab() -> impl IntoElement {
+    let shown = signal(false);
+    let tab = |name: &'static str| {
+        tabs_trigger()
+            .value(name.to_lowercase())
+            .text_value(name)
+            .child(name)
+    };
+    let mut list = tabs_list()
+        .accessibility_label("Late")
+        .overflow(TabsListOverflow::Menu)
+        .child(tab(SECTIONS[0]))
+        .child(dynamic(move || shown.get().then(|| tab("Inserted"))));
+    for name in &SECTIONS[1..] {
+        list = list.child(tab(name));
+    }
+    view()
+        .w(px(320.0))
+        .child(tabs().default_value("overview").child(list))
+        .child(
+            nsh_longbridge::button()
+                .on_press(move |_: &PressEvent| shown.set(true))
+                .child("Insert"),
+        )
+}
+
+/// The tabs leave the row from its end, in the order the row shows them,
+/// whatever order they were made in: a tab made later in the second place
+/// stays in the row while the last ones go to the menu.
+#[test]
+fn a_tab_made_later_keeps_its_place_in_the_row() {
+    let mut app = start::<LateTab>(true);
+    app.run_for(Duration::from_millis(50)).unwrap();
+    app.press("role:button[Insert]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let screen = app.screen();
+    assert!(screen.matches("label:Late >> role:tab[Inserted]").unwrap());
+    assert!(screen.matches("label:Late >> role:tab[Overview]").unwrap());
+    assert!(
+        !screen
+            .matches("label:Late >> role:tab[Integrations]")
+            .unwrap()
+    );
+}

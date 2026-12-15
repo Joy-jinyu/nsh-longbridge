@@ -287,6 +287,7 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
     };
     let font_size = move || t.length(ACCORDION_TRIGGER_FONT_SIZE);
     let icon_side = move || t.length(icon_size_token(Size::Md));
+    let icon_at_start = move || AccordionTriggerIconSide::of(t) == AccordionTriggerIconSide::Start;
     // The look the app's class changes (`py-2`, `text-base`) is classes,
     // the app's after them.
     let look = move || {
@@ -295,7 +296,18 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
             Classes::new()
                 .push(TRIGGER_GROUP)
                 .push("flex-1 flex-row items-start justify-between text-left")
-                .length("", "gap", t.length(SPACING) * 4.0)
+                // 16 from a chevron at the end, 8 from one at the start
+                // (`accordion-trigger-icon-side` 1): the row's gap, which
+                // the app's class sets for either.
+                .length(
+                    "",
+                    "gap",
+                    if icon_at_start() {
+                        t.length(SPACING) * 2.0
+                    } else {
+                        t.length(SPACING) * 4.0
+                    },
+                )
                 .length("", "py", t.length(ACCORDION_TRIGGER_PADDING_Y))
                 .length("", "rounded", t.length(ACCORDION_TRIGGER_RADIUS))
                 .length("", "text", size)
@@ -305,9 +317,8 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
     };
     // The chevron sits on the title's first line.
     let icon_top = move || ((line_height(font_size()) - icon_side()) / 2.0).max(px(0.0));
-    // At the end, or at the start (`accordion-trigger-icon-side` 1): one of
-    // the two is laid out.
-    let chevron = move |at_start: bool| {
+    // The chevron for the start (turning a quarter) or the end (a half).
+    let chevron_at = move |at_start: bool| {
         let (name, turn) = if at_start {
             (IconName::ChevronRight, 90.0)
         } else {
@@ -315,14 +326,6 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
         };
         icon_view(t, move || name, icon_side)
             .mt(icon_top)
-            // 8 from the title at the start, not the row's gap of 16.
-            .when(at_start, |el| el.me(move || -t.length(SPACING) * 2.0))
-            .style_when(
-                move || {
-                    (AccordionTriggerIconSide::of(t) == AccordionTriggerIconSide::Start) != at_start
-                },
-                |s| s.hidden(),
-            )
             .text_color(move || t.color(ACCORDION_TRIGGER_ICON_FOREGROUND))
             .rotate(move || if open() { deg(turn) } else { deg(0.0) })
             .transition_transform()
@@ -337,6 +340,12 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
             .pointer_events(PointerEvents::None)
             .app_class(props.icon_class)
             .inline_style(move || props.icon_style.get())
+    };
+    // At the end, or at the start (`accordion-trigger-icon-side` 1): only
+    // the side taken is made, so an app's `iconClass` (`flex`) cannot show
+    // the other one too.
+    let chevron = move |at_start: bool| {
+        dynamic(move || (icon_at_start() == at_start).then(|| chevron_at(at_start)))
     };
     let trigger = base_trigger()
         .accessibility_label(props.accessibility_label)

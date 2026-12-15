@@ -676,4 +676,5 @@ Settled in the interaction review (finishing a date and time):
 26. **The calendar icon's side is a host's convention** (`date-picker-icon-side`, [tokens.md](../tokens.md), "Host
     conventions"). shadcn/ui's date picker puts the calendar before the value (0, the default). Windows'
     `CalendarDatePicker` and Material 3's date input field put it at the field's end (1). A range picker follows the
-    same token. A clear button for a set value is not part of this: `nsh/base`'s `cleanable` waits (Decisions 7).
+    same token. Only the icon of the side taken is made, so an app's `iconClass` (`flex`, `block`) cannot show the
+    other one too. A clear button for a set value is not part of this: `nsh/base`'s `cleanable` waits (Decisions 7).

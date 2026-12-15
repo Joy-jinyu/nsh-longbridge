@@ -807,9 +807,7 @@ fn field_trigger(
                 }
             })
         });
-    // Before the value, or after it (`date-picker-icon-side` 1): one of the
-    // two is laid out.
-    let icon = move |at_end: bool| {
+    let calendar = move || {
         icon_view(
             t,
             || IconName::Calendar,
@@ -818,10 +816,14 @@ fn field_trigger(
         .text_color(color)
         .app_class(props.icon_class)
         .inline_style(move || props.icon_style.get())
-        .style_when(
-            move || (DatePickerIconSide::of(t) == DatePickerIconSide::End) != at_end,
-            |s| s.hidden(),
-        )
+    };
+    // Before the value, or after it (`date-picker-icon-side` 1): only the
+    // side taken is made, so an app's `iconClass` (`flex`) cannot show the
+    // other one too.
+    let icon = move |at_end: bool| {
+        dynamic(move || {
+            ((DatePickerIconSide::of(t) == DatePickerIconSide::End) == at_end).then(calendar)
+        })
     };
     let value = text(move || {
         shown

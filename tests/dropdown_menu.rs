@@ -2521,6 +2521,58 @@ fn inset_rows_line_up_with_checks_at_the_start() {
     );
 }
 
+/// A menu, open, with the icons at the rows' end and the checks there too:
+/// an `inset` label and row, a sub trigger with an icon, a plain row.
+#[component]
+fn IconsAtTheEnd() -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        theme_scope()
+            .tokens(ScopeTokens::new().set("menu-item-icon-side", 1))
+            .child(
+                dropdown_menu()
+                    .default_open(true)
+                    .trigger(button().child("Open"))
+                    .child(dropdown_menu_label().inset(true).child("Heading"))
+                    .child(dropdown_menu_item().inset(true).child("Inset"))
+                    .child(
+                        dropdown_menu_sub()
+                            .trigger(
+                                dropdown_menu_sub_trigger()
+                                    .test_id("sub")
+                                    .icon(IconName::User)
+                                    .child("Invite"),
+                            )
+                            .child(dropdown_menu_item().child("Email")),
+                    )
+                    .child(dropdown_menu_item().child("Plain")),
+            ),
+    )
+}
+
+/// With the icons at the end and nothing else leading the rows, an `inset`
+/// row or label keeps no blank, and a sub trigger's icon goes to its end,
+/// before the chevron: every label starts where a plain row's does.
+#[test]
+fn with_the_icons_at_the_end_inset_rows_and_sub_triggers_start_with_the_label() {
+    let mut app = start::<IconsAtTheEnd>(true);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let plain = common::bounds(&app, "text:Plain").origin.x;
+    for label in ["Heading", "Inset", "Invite"] {
+        let x = common::bounds(&app, &format!("text:{label}")).origin.x;
+        assert_eq!(x, plain, "{label}");
+    }
+    let row = common::bounds(&app, "id:sub");
+    let label = common::bounds(&app, "id:sub >> text:Invite");
+    let boxes = parts(&app, "id:sub");
+    assert_eq!(
+        boxes.len(),
+        3,
+        "the label, the icon, the chevron: {boxes:?}"
+    );
+    assert!(boxes[1].origin.x.0 > end(label), "the icon after the label");
+    assert_eq!(end(boxes[2]), end(row) - 8.0, "the chevron last");
+}
+
 /// `menu-presentation` 2 shows a desktop's menu as a sheet; 1 a touch
 /// screen's as a popup.
 #[component]

@@ -578,7 +578,21 @@ fn IconSides() -> impl IntoElement {
     view().w(px(320.0)).child(one("end")).child(
         theme_scope()
             .tokens(ScopeTokens::new().set("accordion-trigger-icon-side", "1"))
-            .child(one("start")),
+            .child(one("start"))
+            .child(
+                accordion().child(
+                    accordion_item()
+                        .value("gapped")
+                        .child(
+                            accordion_trigger()
+                                .test_id("gapped")
+                                .class("gap-6")
+                                .icon_class("flex")
+                                .child("Shipping"),
+                        )
+                        .child(accordion_panel().child("Two days")),
+                ),
+            ),
     )
 }
 
@@ -608,4 +622,13 @@ fn the_chevron_takes_the_side_accordion_trigger_icon_side_says() {
     assert_eq!(end[1].1, 16.0);
     assert_eq!(start[0].1, 16.0);
     assert_eq!(start[1].0 - (start[0].0 + start[0].1), 8.0);
+    // The app's gap is the space between them, as at the end.
+    let gapped = trigger_parts(&app, "gapped");
+    // The app's `iconClass` (`flex` here) does not show the other side's.
+    assert_eq!(gapped.len(), 2, "{gapped:?}");
+    assert_eq!(
+        gapped[1].0 - (gapped[0].0 + gapped[0].1),
+        24.0,
+        "{gapped:?}"
+    );
 }

@@ -1563,6 +1563,16 @@ fn Shared() -> impl IntoElement {
 }
 
 #[component]
+fn Column() -> impl IntoElement {
+    hosted(&[("dialog-footer-layout", "3")])
+}
+
+#[component]
+fn ColumnReversed() -> impl IntoElement {
+    hosted(&[("dialog-footer-layout", "3"), ("dialog-footer-order", "1")])
+}
+
+#[component]
 fn RowStart() -> impl IntoElement {
     hosted(&[("dialog-footer-layout", "1"), ("dialog-header-align", "1")])
 }
@@ -1610,6 +1620,28 @@ fn footer_layout_2_shares_the_width() {
     assert_eq!(cancel.size.width, save.size.width, "as wide");
     assert!((save.origin.x.0 - start).abs() < 0.5, "Save at the start");
     assert!((cancel.origin.x.0 + cancel.size.width.0 - end).abs() < 0.5);
+}
+
+/// `dialog-footer-layout` 3, even on a wide window: a column of buttons as
+/// wide as the panel, the confirming one at the top; with
+/// `dialog-footer-order` 1, at the bottom.
+#[test]
+fn footer_layout_3_stacks_the_buttons_and_order_1_turns_the_stack() {
+    for (reversed, start) in [
+        (false, start_at::<Column> as fn(f32, bool) -> Headless),
+        (true, start_at::<ColumnReversed>),
+    ] {
+        let mut app = start(800.0, true);
+        app.run_for(Duration::from_millis(400)).unwrap();
+        let cancel = bounds(&app, "role:button[Cancel]");
+        let save = bounds(&app, "role:button[Save changes]");
+        let (left, right) = inner(&app);
+        for b in [cancel, save] {
+            assert!((b.origin.x.0 - left).abs() < 0.5, "{reversed}: {b:?}");
+            assert!((b.origin.x.0 + b.size.width.0 - right).abs() < 0.5);
+        }
+        assert_eq!(save.origin.y < cancel.origin.y, !reversed, "{reversed}");
+    }
 }
 
 /// On a narrow window, `dialog-footer-layout` 1 keeps the row and

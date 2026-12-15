@@ -93,7 +93,7 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the list ("Sections") |
 | `role` | `role` | `AccessibilityRole \| null` | `null` (a tab list) | The list's role. `"radiogroup"`: a radio group and its triggers radios, for a list that filters or sets what the page shows rather than switching between panels; see Accessibility. Other roles are not taken (a debug build warns). Read when made |
 | `overflow` | `overflow` | `"visible"` \| `"menu"` (`TabsListOverflow`) \| `null` | `null` (`tabs-list-overflow`: `"visible"`) | What a horizontal list does with tabs its parent has no room for: `"visible"` keeps them in the row, for the app's scroll view; `"menu"` moves those that do not fit to a "More" menu at its end ([Many tabs](#many-tabs)). Left out, the host's convention decides. Read when made; a vertical list and a `metric` list keep every tab |
-| `children` | `.child(..)` | `TabsTrigger`s, elements | — | The triggers, or views around them (a badge beside one) |
+| `children` | `.child(..)` | `TabsTrigger`s, elements | — | The triggers, or views around them (a badge beside one); with a "More" menu, what goes with a trigger goes inside it ([Many tabs](#many-tabs)) |
 | `class` / `style` | `class` / `style` | | | The list, with the "More" menu too |
 
 ### `TabsTrigger`
@@ -174,8 +174,11 @@ tab strips do), the tabs that do not fit leave the row for a "More" menu at its 
   that sizes to its content gives it no limit, so every tab fits.
 - The triggers keep their own widths in the row (in the `default` look too, whose segments otherwise share it). A
   `metric` list keeps every tab: its tabs are equal columns sharing its width, so none is left out for want of room.
-- As many tabs as fit stay, from the start; the selected one always does, in place of the last ones it needs room
-  for. Each trigger is measured while it is in the row.
+- As many tabs as fit stay, from the start, in the row's order (a tab made later, behind a condition, keeps its
+  place); the selected one always does, in place of the last ones it needs room for. Each trigger is measured while
+  it is in the row, and it alone: a view around it (a badge beside it) is not measured and stays in the row when
+  the trigger goes to the menu, so with a menu what goes with a trigger goes inside it, as a child element (an
+  icon, a badge) or its `count`.
 - The "More" button has a trigger's look: "More" (`more-tabs`, translatable) and a chevron. Its menu lists the other
   tabs, by their `textValue` (else their `accessibilityLabel`, else their `value`), disabled ones disabled. Choosing
   one selects it, which brings it into the row.
@@ -609,8 +612,8 @@ tabs()
     the indicator's travel. The figure is a prop rather than a child, so that the trigger can place it (under the label
     in `metric`, after it elsewhere) and color it with the selection; it is a string, the app's own formatting
     ("1.2k", "$3,400"). `count` serves the other variants too ("Open 12" on a segmented list).
-16. **Tabs that do not fit can go to a "More" menu** (`overflow`, `tabs-list-overflow`). The default keeps today's
-    row, which the app scrolls; a host whose platform's tab strips collect the rest in a menu sets the token, and a
-    screen that must look one way says so with the prop (api-design.md D6, a screen's choice). The menu lists the tabs by `textValue`, since NSH's
-    children cannot be read as text or shown twice. The selected tab stays in the row, so the list's indicator
-    always has a tab to mark.
+16. **Tabs that do not fit can go to a "More" menu** (`overflow`, `tabs-list-overflow`). The default keeps today's row,
+    which the app scrolls; a host whose platform's tab strips collect the rest in a menu sets the token, and a screen
+    that must look one way says so with the prop (api-design.md D6, a screen's choice). The menu lists the tabs by
+    `textValue`, since NSH's children cannot be read as text or shown twice. The selected tab stays in the row, so the
+    list's indicator always has a tab to mark.

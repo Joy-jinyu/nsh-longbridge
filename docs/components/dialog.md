@@ -619,6 +619,13 @@ dialog()
    have the focus in a dialog, as `nsh/base`'s `Command` binds its own, and the platforms ask the app's keymap
    before the field. A text field the library does not draw (`nsh/base`'s `Input` placed directly in the panel)
    keeps NSH's order.
+9. **A reversed footer is reversed only on screen.** Tab and screen readers follow the element tree, and NSH has no
+   way to order them otherwise: an element's `Children` cannot be reordered, and its place in the focus order is the
+   core's. `dialog-footer-order` 1 and the narrow default's column (the first button at the bottom) reverse what is
+   drawn (`flex-row-reverse`, `flex-col-reverse`), so Tab reaches the buttons in the order the app wrote them, the
+   other way round from the screen. shadcn/ui's `DialogFooter` makes the same trade with its `flex-col-reverse`, and
+   the footer's buttons are few, so the library keeps it; an app that wants both orders to agree writes its buttons
+   in the order its host draws them and leaves the token at 0.
 
 ## Decisions
 
@@ -717,7 +724,8 @@ Settled in review.
       Apple places the default button "on the trailing side of a row or at the top of a stack"
       ([Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts), "Buttons"), as Material 3's
       [Dialogs](https://m3.material.io/components/dialogs/guidelines) and the web's dialogs do. Apps write it
-      last (a `DialogClose` "Cancel", then the action), as shadcn/ui's examples do; 1 reverses the order drawn.
+      last (a `DialogClose` "Cancel", then the action), as shadcn/ui's examples do; 1 reverses the order drawn,
+      not the order Tab and screen readers follow (NSH gaps 9).
     - The buttons' layout, `dialog-footer-layout`: a row at the end (macOS, Material 3), a row of buttons sharing the
       width (Windows' `ContentDialog`, iOS's two-button alerts), a column (iOS's alerts of three or more), or the
       window-width rule, shadcn/ui's `flex-col-reverse sm:flex-row`, the default.
