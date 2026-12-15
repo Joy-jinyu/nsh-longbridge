@@ -98,6 +98,13 @@ tokens! {
     INPUT_FOREGROUND: Color = "input-foreground" => |t| t.color(FOREGROUND),
     /// The placeholder's text.
     INPUT_PLACEHOLDER_FOREGROUND: Color = "input-placeholder-foreground" => |t| t.color(MUTED_FOREGROUND),
+    /// Whether an `Input` whose `cleanable` is left out shows a button at
+    /// its end that clears its text while it holds some (1), or none (0,
+    /// the default): iOS's and Windows' text fields have one, macOS's and
+    /// the web's do not. Read when the input is made.
+    INPUT_CLEAR_BUTTON_VISIBLE: Number = "input-clear-button-visible" => |t| t.value(0.0),
+    /// The clear button's cross: the placeholder's color.
+    INPUT_CLEAR_BUTTON_FOREGROUND: Color = "input-clear-button-foreground" => |t| t.color(INPUT_PLACEHOLDER_FOREGROUND),
     /// The focus ring around the field.
     INPUT_RING: Color = "input-ring" => |t| t.color(RING).opacity(t.number(RING_OPACITY)),
     /// The focus ring of a field whose value the app rejects.
@@ -147,6 +154,29 @@ pub(crate) fn popup_field_look<E: Styled + Interactive>(
     let el = joined_field_rest(el, t, invalid, join)
         .focus_visible(move |s| popup_field_focus(s, t, invalid, open))
         .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)));
+    motion::transition_all(el, t)
+}
+
+/// [`field_look`] for a frame around an input (a field with a button in
+/// it): the look at rest, the focus while the input inside has it
+/// (`focus-within`), its corners and edge by its place in a `ButtonGroup`
+/// (`join`), and a disabled field's opacity (`disabled`).
+pub(crate) fn joined_frame_look<E: Styled + Interactive + Element>(
+    el: E,
+    t: Theme,
+    invalid: impl Fn() -> bool + Copy + 'static,
+    disabled: impl Fn() -> bool + Copy + 'static,
+    join: Join,
+) -> E {
+    let el = joined_field_rest(el, t, invalid, join)
+        .focus_within(move |s| field_focus(s, t, invalid))
+        .opacity(move || {
+            if disabled() {
+                t.number(OPACITY_DISABLED)
+            } else {
+                1.0
+            }
+        });
     motion::transition_all(el, t)
 }
 

@@ -179,6 +179,7 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 | `dialog-close-button-visible` | 1 | No "×", whatever `showCloseButton` says | The "×" at the top right | `DialogContent` |
 | `sheet-close-button-visible` | 1 | No "×", whatever `showCloseButton` says | The "×" at the top right | `SheetContent` |
 | `table-row-stripe-visible` | 0 | No row filled; lines divide the rows | Every other body row filled with `table-row-stripe` | `TableRow`, `DataTable` |
+| `input-clear-button-visible` | 0 | No clear button (when `cleanable` is left out) | A button at the field's end that clears its text, while it holds some | `Input` |
 
 #### `dialog-header-align`
 
@@ -314,10 +315,11 @@ Rust `AccordionTriggerIconSide`; read by `AccordionTrigger`.
     the part away. `false` leaves it out, and `true`, its default, leaves it to the token. Where toasts stack
     (`toast-placement`) has no prop; a screen that needs another value sets the token in a `ThemeScope`.
   - A screen's choice (`NumberInput`'s `controlsRight`, a compact control in a table cell; `DataTable`'s `stripe`,
-    a table that wants its rows told apart): the prop is optional. Left out, the token decides; given, the prop
+    a table that wants its rows told apart; `Input`'s `cleanable`, a search or filter field): the prop is optional. Left out, the token decides; given, the prop
     wins.
 - They are read in bindings: a theme or a `ThemeScope` that changes one changes what is on screen, an open menu
-  included.
+  included. `number-input-controls` and `input-clear-button-visible` change which elements a field is made of, so
+  they are read when the field is made.
 - `link-cursor` and `link-hover-underline` are about real links only: `Button`'s `link` variant and a
   `BreadcrumbLink`. An app's own pressable text or card is the app's to draw.
 - A host that sets `link-hover-underline` to 0 tells links apart from the text around them some other way (a color

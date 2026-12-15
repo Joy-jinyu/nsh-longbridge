@@ -101,6 +101,17 @@
       "read_by": ["TableRow", "DataTable"]
     },
     {
+      "name": "input-clear-button-visible",
+      "kind": "switch",
+      "doc": "Whether an `Input` whose `cleanable` is left out shows a button at its end that clears its text while it holds some (1), or none (0, the default): iOS's and Windows' text fields have one, macOS's and the web's do not. Read when the input is made.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No clear button (when `cleanable` is left out)" },
+        { "value": 1, "name": "On", "doc": "A button at the field's end that clears its text, while it holds some" }
+      ],
+      "default": 0,
+      "read_by": ["Input"]
+    },
+    {
       "name": "dialog-header-align",
       "kind": "choice",
       "enum": "DialogHeaderAlign",

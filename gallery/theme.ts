@@ -204,6 +204,7 @@ export const hostTokens: HostToken[] = [
   { name: "number-input-controls", values: ["Ends", "Right"] },
   { name: "accordion-trigger-icon-side", values: ["End", "Start"] },
   { name: "table-row-stripe-visible", values: ["Off", "On"] },
+  { name: "input-clear-button-visible", values: ["Off", "On"] },
 ];
 
 export const setSeed = (name: string, value: number) => setToken("theme", name, `${value}px`);

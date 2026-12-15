@@ -25,7 +25,8 @@ Single-line text entry: a name, an email, a password, a search term, short text 
 NSH's host element `Input` (TSX imports it from `nsh/base`; Rust's is nsh-core's `element::input()`; natively AppKit,
 UIKit, EditText, Win32, GTK or the browser's `<input>`). `nsh/base` has no styled text field component, and its
 `NumberInput` uses this element directly; this library wraps it the same way. The component's root is the `input()`
-element itself, with no view around it, so `class` / `style` land on the field, one element.
+element itself, with no view around it, so `class` / `style` land on the field, one element. A field with a clear
+button is the exception ([Clear button](#clear-button)): a frame that draws the look is its root, around the input.
 
 What the host element already does, and this library does **not** reimplement:
 
@@ -70,8 +71,12 @@ This library adds only the look (tokens), `size`, `invalid`'s look and accessibi
 | `accessibilityLabel` | `accessibility_label` | `string` | — | The name screen readers say. **Set it even with a visible label**: NSH has no labelledby between elements (G1 under [NSH gaps](#nsh-gaps)) |
 | `role` | `role` | `AccessibilityRole?` | the text field's | What it is for screen readers when it is more than a text field: `"combobox"` for a field that drives a list of results ([A field that drives a list](#a-field-that-drives-a-list)), `"search"` for a search field. Read when the field is made |
 | `expanded` | `expanded` | `boolean?` | — | Whether the list it drives is shown (`aria-expanded`); when set, the field is announced as one that opens a popup. It is the field's `accessibilityState.expanded` (see [A field that drives a list](#a-field-that-drives-a-list)). It draws nothing |
-| `class` | `class` | `string` | — | The root's (the field's) Tailwind classes, merged last, over the component's |
-| `style` | `style` | `StyleProp<InputStyle>` / `InputPartStyle` | — | The root's inline style, over `class`; takes `placeholderColor`, `caretColor`, `selectionColor` |
+| `cleanable` | `cleanable` | `boolean` (Rust: `Option<bool>`) | `input-clear-button-visible` (no button) | A button at the field's end that clears its text: [Clear button](#clear-button). Left out, the host's convention decides. Read when the field is made; not drawn in an `InputGroup` or with `variant="unstyled"` |
+| `class` | `class` | `string` | — | The root's (the field's) Tailwind classes, merged last, over the component's. With a clear button, the root is the frame |
+| `style` | `style` | `StyleProp<InputStyle>` / `InputPartStyle` | — | The root's inline style, over `class`; takes `placeholderColor`, `caretColor`, `selectionColor`. With a clear button, the root is the frame: those go in `inputStyle` |
+| `inputTestID` | `input_test_id` | `string` | — | With a clear button, the id UI tests find the text input by (`testID` is the frame's); unused without one. Read when the field is made |
+| `inputClass` / `inputStyle` | `input_class` / `input_style` | `string` / `InputPartStyle` | — | With a clear button, the text input inside the frame, after the library's look; `inputStyle` takes `placeholderColor`, `caretColor`, `selectionColor`. Unused without one (the root is the input) |
+| `clearButtonClass` / `clearButtonStyle` | `clear_button_class` / `clear_button_style` | `string` / `Style` | — | The clear button, after its own look |
 
 No `type` prop: what HTML tells apart with `type` is separate props in NSH (`masked`, `keyboardType`,
 `autoComplete`), under NSH's names.
@@ -180,11 +185,39 @@ A field made with `masked` keeps the last selection it saw and sets it again on 
 while it has the focus: a platform may rebuild its field to show or hide the text (AppKit's secure and plain fields are
 separate classes), which would put the caret at the end ([InputGroup's G3](input-group.md#nsh-gaps)).
 
+### Clear button
+
+With `cleanable` (or, left out, `input-clear-button-visible` set to 1 by the host: iOS's and Windows' text fields have
+one, macOS's and the web's do not), a square button with a cross sits at the field's end, as `Combobox`'s and
+`Select`'s clear buttons do (`field-button-*`, the ghost button's hover, the cross in
+`input-clear-button-foreground`). It shows while the field holds text and takes edits: not while it is empty,
+`disabled` or `readonly`.
+
+- A press reports `onChange` with `""`. A controlled field empties when the app sets that back; an uncontrolled one at
+  once.
+- The button takes no focus, so the keyboard stays in the field; screen readers name it "Clear" (`labels`).
+- The field is then a frame (the root, with the field look and its focus ring while the input inside has the focus)
+  around a transparent input and the button. `class` / `style` / `testID` land on the frame; the input's text styles
+  go in `inputClass` / `inputStyle`, its test id in `inputTestID`. Without the button, nothing changes: the root is the input.
+- A host that sets `input-clear-button-visible` to 1 gives the button, and so the frame, to every field that leaves
+  `cleanable` out: its `testID`, `class` and `style` then land on the frame. A field whose UI tests type into what
+  `testID` finds, or whose classes style the text, says `cleanable={false}` or gives `inputTestID` / `inputClass` /
+  `inputStyle` as well. The ref (`focus()`, `blur()`), the focus and the text field's role and label stay on the
+  input either way.
+- Not drawn inside an `InputGroup` (whose addons are the place for buttons) or with `variant="unstyled"` (whose frame
+  is drawn around it by something else).
+
 ### Parts
 
-The root alone, no `<part>Class` / `<part>Style`. The placeholder, caret and selection colors are the field's style keys
-(`placeholderColor` / `caretColor` / `selectionColor`, or the classes `placeholder:text-*` / `caret-*` / `selection:bg-*`),
-set in the root's `class` / `style`.
+Without a clear button, the root alone, no `<part>Class` / `<part>Style`. The placeholder, caret and selection colors
+are the field's style keys (`placeholderColor` / `caretColor` / `selectionColor`, or the classes `placeholder:text-*` /
+`caret-*` / `selection:bg-*`), set in the root's `class` / `style`.
+
+| Part | What | Class / style |
+|---|---|---|
+| root | The field; with a clear button, the frame around the input and the button | `class` / `style` |
+| input | With a clear button, the text input | `inputClass` / `inputStyle` |
+| clear button | The clear button | `clearButtonClass` / `clearButtonStyle` |
 
 ## Variants and sizes
 
@@ -315,6 +348,8 @@ test keeps it current. Values are those of `nsh/base`'s default theme.
 | `input-background` | color | `light_dark(transparent, input × 30%)` |  |
 | `input-foreground` | color | `foreground` |  |
 | `input-placeholder-foreground` | color | `muted-foreground` |  |
+| `input-clear-button-visible` | number | `0` | 0 |
+| `input-clear-button-foreground` | color | `input-placeholder-foreground` |  |
 | `input-ring` | color | `ring × ring-opacity` |  |
 | `input-ring-invalid` | color | `ring-invalid` |  |
 | `input-ring-width` | length | `ring-width` | 3 |
@@ -444,3 +479,9 @@ Settled in the 2026-11-26 review:
 - Fields have no hover state.
 - The field look is built in foundation (P0); this spec refers to it and keeps the token table.
 - `readonly` is a state. TSX's `fieldLook` is not exported yet.
+- The clear button is `nsh/base`'s `cleanable` (as `Combobox`'s and `DatePicker`'s), optional so a host's convention
+  (`input-clear-button-visible`) decides when it is left out and a screen that needs one (a search or filter field)
+  turns it on whatever the host's convention (api-design.md D6, a screen's choice); off by default, so a field looks
+  as it did. It empties
+  the field through its value (`onChange("")`), not an empty `insertText`, which NSH does not define. With it the root
+  is a frame, as `NumberInput`'s, so `class` / `style` still land on what draws the look.

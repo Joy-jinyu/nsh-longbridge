@@ -22,9 +22,12 @@ use crate::{
         table::TABLE_ROW_STRIPE_VISIBLE,
         toast::{ToastCloseButton, ToastPlacement},
     },
-    foundation::menu::{
-        MENU_GROUP_SEPARATOR_VISIBLE, MENU_ITEM_ICON_VISIBLE, MENU_SHORTCUT_VISIBLE,
-        MenuItemCheckSide, MenuItemIconSide, MenuPresentation,
+    foundation::{
+        field::INPUT_CLEAR_BUTTON_VISIBLE,
+        menu::{
+            MENU_GROUP_SEPARATOR_VISIBLE, MENU_ITEM_ICON_VISIBLE, MENU_SHORTCUT_VISIBLE,
+            MenuItemCheckSide, MenuItemIconSide, MenuPresentation,
+        },
     },
     theme::semantic::{LINK_CURSOR, LINK_HOVER_UNDERLINE},
 };
@@ -375,6 +378,12 @@ host_conventions! {
             read by ["TableRow", "DataTable"],
             off "No row filled; lines divide the rows",
             on "Every other body row filled with `table-row-stripe`";
+        /// `input-clear-button-visible`: whether an input whose `cleanable`
+        /// is left out has a button that clears its text (default `false`).
+        input_clear_button_visible = false => INPUT_CLEAR_BUTTON_VISIBLE,
+            read by ["Input"],
+            off "No clear button (when `cleanable` is left out)",
+            on "A button at the field's end that clears its text, while it holds some";
     }
     choices {
         /// `dialog-header-align`: how a dialog's title and description

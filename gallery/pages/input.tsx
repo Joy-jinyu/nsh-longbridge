@@ -1,5 +1,5 @@
-// The Input page: a form, sizes beside buttons, states, kinds of field and
-// the ring against a container's edge.
+// The Input page: a form, sizes beside buttons, states, kinds of field, the
+// clear button and the ring against a container's edge.
 
 import { signal, Text, View } from "nsh";
 import { Button, Input, type InputRef, Label, type Size } from "nsh-longbridge";
@@ -85,6 +85,22 @@ export function InputPage() {
       </Section>
 
       <Section
+        title="Clear button"
+        description="cleanable puts a button at the field's end that empties it, while it holds text. Left out, the host's convention decides (input-clear-button-visible, off by default): iOS and Windows fields have one, macOS and web fields do not."
+      >
+        <Demos>
+          <Demo label="Controlled">
+            <ClearableField />
+          </Demo>
+          <Demo label="Uncontrolled">
+            <View class="w-full max-w-72">
+              <Input cleanable defaultValue="Frankfurt" placeholder="City" accessibilityLabel="City, uncontrolled" />
+            </View>
+          </Demo>
+        </Demos>
+      </Section>
+
+      <Section
         title="Against an edge"
         description="The ring is drawn outside the field and takes no room: a container that clips leaves ring-width (3) of padding, or the ring is cut. Click each field."
       >
@@ -109,6 +125,23 @@ export function InputPage() {
         exclude={["input-group"]}
       />
     </Page>
+  );
+}
+
+/** A controlled field with a clear button: the press reports `""` and the field shows what the app sets back. */
+function ClearableField() {
+  const query = signal("Analytical engines");
+  return (
+    <View class="w-full max-w-72 gap-2">
+      <Input
+        cleanable
+        value={query()}
+        onChange={({ value }) => query.set(value)}
+        placeholder="Search"
+        accessibilityLabel="Search, with a clear button"
+      />
+      <Text class="text-xs text-muted-foreground">{`value: "${query()}"`}</Text>
+    </View>
   );
 }
 

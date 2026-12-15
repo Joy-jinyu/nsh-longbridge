@@ -6,8 +6,8 @@
 use nsh_core::{
     Size as Extent,
     element::{
-        AutoFill, Composition, EdgeInsets, JsIn, JsOwned, JsValue, PropError, Selection, TsTypes,
-        input as host_input,
+        AutoFill, Composition, EdgeInsets, InputPartStyle, JsIn, JsOwned, JsValue, PropError,
+        Selection, Style, TsTypes, input as host_input,
     },
     js::host::HostValue,
     prelude::*,
@@ -17,15 +17,21 @@ use std::{cell::Cell, rc::Rc};
 
 use super::{button_group, dialog, input_group};
 use crate::{
+    components::button::BUTTON_GHOST_HOVER,
     foundation::{
         debug,
         field::{
-            self, INPUT_FONT_SIZE_LG, INPUT_FONT_SIZE_MD, INPUT_FONT_SIZE_SM, INPUT_FONT_SIZE_XS,
-            INPUT_FOREGROUND, INPUT_HEIGHT_LG, INPUT_HEIGHT_MD, INPUT_HEIGHT_SM, INPUT_HEIGHT_XS,
-            INPUT_PADDING_X_LG, INPUT_PADDING_X_MD, INPUT_PADDING_X_SM, INPUT_PADDING_X_XS,
-            INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind, joined_field_look,
+            self, INPUT_CLEAR_BUTTON_FOREGROUND, INPUT_CLEAR_BUTTON_VISIBLE, INPUT_FONT_SIZE_LG,
+            INPUT_FONT_SIZE_MD, INPUT_FONT_SIZE_SM, INPUT_FONT_SIZE_XS, INPUT_FOREGROUND,
+            INPUT_HEIGHT_LG, INPUT_HEIGHT_MD, INPUT_HEIGHT_SM, INPUT_HEIGHT_XS, INPUT_PADDING_X_LG,
+            INPUT_PADDING_X_MD, INPUT_PADDING_X_SM, INPUT_PADDING_X_XS,
+            INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind, field_button_frame,
+            field_button_inner_inset, field_button_inset, field_button_press, field_button_side,
+            joined_field_look, joined_frame_look,
         },
         field_ref::FieldRef,
+        icon::{IconName, icon_size_token, icon_view},
+        labels::{self, Label},
         size::{Size, pointer},
     },
     theme::{Theme, Token, kind, semantic::TOUCH_TARGET, theme},
@@ -306,6 +312,34 @@ pub struct InputProps {
     /// sets with its `invalid`: give it here, not in an
     /// `accessibilityState` of the app's.
     pub expanded: Prop<Option<bool>>,
+    /// A button at the field's end that clears its text, while it holds
+    /// some and takes edits: the clearing is an edit, reported by
+    /// `onChange` with `""`. Left out, as `input-clear-button-visible`
+    /// says (none, by default). Read when the field is made; not drawn in
+    /// an `InputGroup` or with `variant="unstyled"`, whose frame is not the
+    /// field's.
+    pub cleanable: Prop<Option<bool>>,
+    /// The id UI tests find the text input inside the frame by, when the
+    /// field has a clear button (`testID` is then the frame's); without
+    /// one the root is the input, and `testID` is its. Read when the field
+    /// is made.
+    #[prop(rename = "inputTestID")]
+    pub input_test_id: Prop<Option<SharedString>>,
+    /// Tailwind classes of the text input inside the frame, when the field
+    /// has a clear button (`cleanable`); without one the root is the
+    /// input, and `class` takes them.
+    pub input_class: Prop<Option<SharedString>>,
+    /// The inline style of the text input inside the frame, when the field
+    /// has a clear button, its text styles too (`color`,
+    /// `placeholderColor`); without one, `style` takes them.
+    #[prop(default)]
+    pub input_style: Prop<InputPartStyle>,
+    /// Tailwind classes of the clear button, after its own look.
+    pub clear_button_class: Prop<Option<SharedString>>,
+    /// The inline style of the clear button, after its own look and
+    /// classes.
+    #[prop(default)]
+    pub clear_button_style: Prop<Style>,
 }
 
 /// The events of an [`Input`].
@@ -444,6 +478,26 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
     };
 
     let controlled = props.value.get_untracked().is_some();
+    // The clear button: asked for (or the host's convention), on a field
+    // that draws its own frame.
+    let cleanable = group.is_none()
+        && props.variant.get_untracked() != InputVariant::Unstyled
+        && props
+            .cleanable
+            .get_untracked()
+            .unwrap_or_else(|| untracked(|| t.number(INPUT_CLEAR_BUTTON_VISIBLE)) != 0.0);
+    // Whether the field holds text, for the clear button: the app's value
+    // when controlled, else what was typed.
+    let typed = signal(props.default_value.get_untracked().to_string());
+    let held = move || {
+        if controlled {
+            props
+                .value
+                .with(|v| v.as_ref().is_some_and(|s| !s.is_empty()))
+        } else {
+            typed.with(|s| !s.is_empty())
+        }
+    };
     debug::warn_once_when(
         move || props.value.with(Option::is_some) != controlled,
         "an `Input`'s `value` went from unset to set, or back: whether a field is controlled is read when it \
@@ -455,7 +509,10 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
         .when(controlled, |el| {
             el.value(move || props.value.get().map(|s| s.to_string()).unwrap_or_default())
         })
-        .when(!controlled, |el| {
+        // A clear button empties an uncontrolled field through its value:
+        // the field is then held by what was typed.
+        .when(!controlled && cleanable, |el| el.value(move || typed.get()))
+        .when(!controlled && !cleanable, |el| {
             el.default_value(move || props.default_value.get().to_string())
         })
         .placeholder(move || {
@@ -497,7 +554,10 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
             }
         })
         .accessibility_described_by_target(move || joined.described_by())
-        .on_change(move |text: &str| cx.emit(InputEvent::Change(text.to_owned())))
+        .on_change(move |text: &str| {
+            typed.set(text.to_owned());
+            cx.emit(InputEvent::Change(text.to_owned()))
+        })
         .on_submit(move |text: &str| cx.emit(InputEvent::Submit(text.to_owned())))
         .on_focus(move || {
             report_focus(true);
@@ -534,7 +594,45 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
             .h(move || input_group::field_height(t, g))
             .app_class(move || Some(input_group::field_class(t, g)))
             .bg(AdaptiveColor::TRANSPARENT)
-            .text_color(move || t.color(INPUT_FOREGROUND)),
+            .text_color(move || t.color(INPUT_FOREGROUND))
+            .into_element(),
+        None if cleanable => {
+            // A field with a clear button: a frame draws the look, the
+            // text input inside it is transparent, the button at its end
+            // as a select's clear button. The root is the frame, so
+            // `class` and `style` keep landing on what draws the look; the
+            // input takes `inputClass` / `inputStyle`.
+            let shown = move || held() && !disabled() && !props.readonly.get();
+            let el = el
+                .flex_1()
+                .self_stretch()
+                .ps(move || t.length(padding_token(size())))
+                .pe(move || field_button_inset(t))
+                .bg(AdaptiveColor::TRANSPARENT)
+                .text_color(move || t.color(INPUT_FOREGROUND))
+                .app_class(props.input_class)
+                .inline_style(move || Style::from(props.input_style.get()))
+                .when_some(props.input_test_id.get_untracked(), |el, id| {
+                    el.test_id(&id)
+                });
+            let frame = view()
+                .flex_row()
+                .items_center()
+                .w_full()
+                .min_w(px(0.0))
+                .style_when(move || joined.in_row() || item.along_row(), |s| s.flex_1())
+                .h(height)
+                // From the inner edge, inside the border: as far from the
+                // end as from the top and bottom, as a combobox's buttons.
+                .pe(move || field_button_inner_inset(t));
+            joined_frame_look(frame, t, invalid, disabled, item)
+                .child(el)
+                .child(clear_button(t, props.clone(), size, shown, move || {
+                    typed.set(String::new());
+                    cx.emit(InputEvent::Change(String::new()));
+                }))
+                .into_element()
+        }
         None => {
             let el = el
                 .w_full()
@@ -547,12 +645,47 @@ pub fn Input(props: InputProps, cx: Scope<InputEvent>) -> impl IntoElement {
                 // The frame is drawn around it: only its text is its own.
                 return el
                     .bg(AdaptiveColor::TRANSPARENT)
-                    .text_color(move || t.color(INPUT_FOREGROUND));
+                    .text_color(move || t.color(INPUT_FOREGROUND))
+                    .into_element();
             }
             let el = el.px(move || t.length(padding_token(size())));
-            joined_field_look(el, t, invalid, item)
+            joined_field_look(el, t, invalid, item).into_element()
         }
     }
+}
+
+/// The clear button of a `cleanable` input: a square in the field's end,
+/// the ghost button's hover, a cross. It takes no focus, so a press leaves
+/// the keyboard in the field. It reports `onChange` with `""`: a
+/// controlled field empties when the app sets that back, an uncontrolled
+/// one at once (its value is what was typed). An empty `insertText` over
+/// the selection would keep the platform's undo step, but NSH does not
+/// define an empty insertion (the headless platform drops it).
+fn clear_button(
+    t: Theme,
+    props: InputProps,
+    size: impl Fn() -> Size + Copy + 'static,
+    shown: impl Fn() -> bool + Copy + 'static,
+    clear: impl Fn() + 'static,
+) -> View {
+    view()
+        .role(AccessibilityRole::Button)
+        .label(move || labels::text(Label::Clear))
+        .focusable(false)
+        .flex_shrink_0()
+        .style_with(move |s| field_button_frame(s, t, size()))
+        .style_when(move || !shown(), |s| s.hidden())
+        // A touch target tall on a touch screen, as a combobox's buttons.
+        .hit_slop(move || vertical_hit_slop(t, field_button_side(t, size())))
+        .hover(move |s| s.bg(move || t.color(BUTTON_GHOST_HOVER)))
+        .active(move |s| field_button_press(s, t))
+        .on_press(clear)
+        .app_class(props.clear_button_class)
+        .inline_style(move || props.clear_button_style.get())
+        .child(
+            icon_view(t, || IconName::X, move || t.length(icon_size_token(size())))
+                .text_color(move || t.color(INPUT_CLEAR_BUTTON_FOREGROUND)),
+        )
 }
 
 /// Puts the selection back after `masked` changes while the field has the

@@ -543,3 +543,185 @@ fn a_value_given_or_taken_later_is_warned_about() {
         "an `Input`'s `value` went from unset to set"
     ));
 }
+
+/// Fields with a clear button: a controlled one asking for it, an
+/// uncontrolled one under `input-clear-button-visible` 1, and one there
+/// saying no.
+#[component]
+fn Cleanable() -> impl IntoElement {
+    let city = signal(String::from("Lisbon"));
+    view()
+        .w(px(320.0))
+        .child(
+            input()
+                .cleanable(true)
+                .test_id("city")
+                .input_test_id("city-input")
+                .value(move || Some(city.get().into()))
+                .on_change(move |value: &String| city.set(value.clone()))
+                .accessibility_label("City"),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("input-clear-button-visible", "1"))
+                .child(input().default_value("draft").accessibility_label("Host"))
+                .child(
+                    input()
+                        .cleanable(false)
+                        .default_value("kept")
+                        .accessibility_label("Plain"),
+                ),
+        )
+        .child(text(move || format!("city:{}", city.get())))
+}
+
+#[test]
+fn a_clear_button_empties_the_field_and_reports_the_edit() {
+    let mut app = start::<Cleanable>(true);
+    // The controlled field's and the host's; none where `cleanable` is
+    // false.
+    assert_eq!(app.screen().count("role:button[Clear]").unwrap(), 2);
+    // In the field's end, as a select's clear button: the root is the
+    // frame that draws the look, the text input inside it ends before the
+    // button.
+    let field = app.screen().layout("id:city").unwrap().unwrap().bounds;
+    let text = app
+        .screen()
+        .layout("id:city-input")
+        .unwrap()
+        .unwrap()
+        .bounds;
+    let button = app
+        .screen()
+        .layout("role:button[Clear] >> nth=0")
+        .unwrap()
+        .unwrap()
+        .bounds;
+    let field_end = field.origin.x.0 + field.size.width.0;
+    let button_end = button.origin.x.0 + button.size.width.0;
+    // As far from the field's end as from its top and bottom (`SPACING`,
+    // 4), as a combobox's buttons: concentric with its corners.
+    assert_eq!(field_end - button_end, 4.0, "{field:?} {button:?}");
+    assert_eq!(
+        button.origin.y.0 - field.origin.y.0,
+        4.0,
+        "{field:?} {button:?}"
+    );
+    assert!(
+        text.origin.x.0 + text.size.width.0 <= button.origin.x.0,
+        "{field:?} {text:?} {button:?}"
+    );
+    app.press("role:button[Clear] >> nth=0").unwrap();
+    app.wait_for("text:city:").unwrap();
+    assert_eq!(app.screen().input_text("label:City").unwrap(), Some(""));
+    // Empty, it goes; the host's stays.
+    assert_eq!(app.screen().count("role:button[Clear]").unwrap(), 1);
+}
+
+#[test]
+fn an_uncontrolled_field_clears_its_own_text() {
+    let mut app = start::<Cleanable>(false);
+    app.press("role:button[Clear] >> nth=1").unwrap();
+    app.wait_until(
+        "the host's field empty",
+        std::time::Duration::from_secs(1),
+        |s| s.input_text("label:Host") == Ok(Some("")),
+    )
+    .unwrap();
+    assert_eq!(app.screen().count("role:button[Clear]").unwrap(), 1);
+    app.type_text("label:Host", "a").unwrap();
+    assert_eq!(app.screen().count("role:button[Clear]").unwrap(), 2);
+}
+
+/// Fields without a clear button: one that leaves `cleanable` out under the
+/// default `input-clear-button-visible` (0), and one with
+/// `cleanable={false}` under a host that turns it on. Each has a `testID`
+/// and a width class.
+#[component]
+fn NotCleanable() -> impl IntoElement {
+    let typed = signal(String::new());
+    view()
+        .w(px(320.0))
+        .items_start()
+        .child(
+            input()
+                .test_id("plain")
+                .app_class("w-40")
+                .accessibility_label("Plain")
+                .on_change(move |value: &String| typed.set(value.clone())),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("input-clear-button-visible", "1"))
+                .child(
+                    input()
+                        .cleanable(false)
+                        .test_id("kept")
+                        .app_class("w-40")
+                        .accessibility_label("Kept"),
+                ),
+        )
+        .child(text(move || format!("typed:{}", typed.get())))
+}
+
+/// Without a clear button the root is the text input itself, as before
+/// `cleanable`: `testID` finds it, its `class` sizes it, and text typed
+/// into what `testID` finds is the field's.
+#[test]
+fn without_a_clear_button_test_id_and_class_land_on_the_text_input() {
+    let mut app = start::<NotCleanable>(true);
+    assert_eq!(app.screen().count("role:button[Clear]").unwrap(), 0);
+    for (id, label) in [("plain", "Plain"), ("kept", "Kept")] {
+        let node = app.screen().id(&format!("id:{id}")).unwrap();
+        assert_eq!(
+            node,
+            app.screen().id(&format!("label:{label}")).unwrap(),
+            "{id}: the text input"
+        );
+        let width = app
+            .screen()
+            .layout(&format!("id:{id}"))
+            .unwrap()
+            .unwrap()
+            .bounds
+            .size
+            .width;
+        assert_eq!(width, px(160.0), "{id}: `w-40` on the input");
+    }
+    app.type_text("id:plain", "Ada").unwrap();
+    app.wait_for("text:typed:Ada").unwrap();
+}
+
+/// On a touch screen the clear button is a touch target tall: its slop
+/// above and below makes up what its side lacks, as a combobox's buttons.
+#[test]
+fn on_a_touch_screen_the_clear_buttons_slop_makes_a_touch_target() {
+    use std::sync::{Arc, Mutex};
+    let mut config = EngineConfig {
+        viewport: Viewport::new(px(800.0), px(600.0)),
+        ..EngineConfig::new(nsh_testing::windowed_root::<Cleanable>())
+    };
+    config.environment.os = Os::Ios;
+    let mut app = Headless::start(config).unwrap();
+    let slops = Arc::new(Mutex::new(std::collections::HashMap::new()));
+    let seen = slops.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let nsh_core::MountItem::ViewProps { id, props } = item {
+                seen.lock().unwrap().insert(*id, props.hit_slop);
+            }
+        }
+    });
+    app.first_render().unwrap();
+    let selector = "role:button[Clear] >> nth=0";
+    let id = app.screen().id(selector).unwrap();
+    let slop = slops.lock().unwrap().get(&id).copied().unwrap_or_default();
+    let button = app.screen().layout(selector).unwrap().unwrap().bounds;
+    assert!(slop.top.0 > 0.0, "{slop:?}");
+    assert_eq!(slop.top, slop.bottom, "{slop:?}");
+    assert_eq!(
+        button.size.height.0 + slop.top.0 + slop.bottom.0,
+        44.0,
+        "{button:?} {slop:?}"
+    );
+}
