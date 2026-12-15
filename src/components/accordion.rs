@@ -25,6 +25,7 @@ use crate::{
         size::Size,
         typography::{label_or_as_is, line_height, medium},
     },
+    theme::host::host_choice,
     theme::{
         Theme,
         seeds::{DURATION, SPACING},
@@ -63,7 +64,29 @@ tokens! {
     /// Whether a trigger's title underlines under the pointer (1) or not
     /// (0), for a host whose disclosures do not underline.
     ACCORDION_TRIGGER_HOVER_UNDERLINE: Number = "accordion-trigger-hover-underline" => |t| t.value(1.0),
+    /// Which side of a trigger its chevron is on: 0 the end, a chevron down
+    /// that turns up while open (the default: shadcn/ui's, Material 3's,
+    /// Windows' `Expander`); 1 the start, a chevron right that turns down
+    /// while open (macOS's disclosure triangles).
+    ACCORDION_TRIGGER_ICON_SIDE: Number = "accordion-trigger-icon-side" => |t| t.value(0.0),
 }
+
+/// Which side of a trigger its chevron is on:
+/// `accordion-trigger-icon-side`'s values, in their numbers' order (public
+/// API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum AccordionTriggerIconSide {
+    /// At the end, a chevron down that turns up while open.
+    #[default]
+    End = 0,
+    /// At the start, a chevron right that turns down while open.
+    Start = 1,
+}
+
+host_choice!(AccordionTriggerIconSide => ACCORDION_TRIGGER_ICON_SIDE {
+    End = 0: "At the title's end, a chevron down that turns up while open",
+    Start = 1: "Before the title, a chevron right that turns down while open",
+});
 
 /// What an item finds of its accordion.
 #[derive(Clone, Copy)]
@@ -282,22 +305,39 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
     };
     // The chevron sits on the title's first line.
     let icon_top = move || ((line_height(font_size()) - icon_side()) / 2.0).max(px(0.0));
-    let chevron = icon_view(t, || IconName::ChevronDown, icon_side)
-        .mt(icon_top)
-        .text_color(move || t.color(ACCORDION_TRIGGER_ICON_FOREGROUND))
-        .rotate(move || if open() { deg(180.0) } else { deg(0.0) })
-        .transition_transform()
-        .duration(move || {
-            if animated(t) {
-                t.number(ACCORDION_DURATION)
-            } else {
-                0.0
-            }
-        })
-        .ease_bezier(0.4, 0.0, 0.2, 1.0)
-        .pointer_events(PointerEvents::None)
-        .app_class(props.icon_class)
-        .inline_style(move || props.icon_style.get());
+    // At the end, or at the start (`accordion-trigger-icon-side` 1): one of
+    // the two is laid out.
+    let chevron = move |at_start: bool| {
+        let (name, turn) = if at_start {
+            (IconName::ChevronRight, 90.0)
+        } else {
+            (IconName::ChevronDown, 180.0)
+        };
+        icon_view(t, move || name, icon_side)
+            .mt(icon_top)
+            // 8 from the title at the start, not the row's gap of 16.
+            .when(at_start, |el| el.me(move || -t.length(SPACING) * 2.0))
+            .style_when(
+                move || {
+                    (AccordionTriggerIconSide::of(t) == AccordionTriggerIconSide::Start) != at_start
+                },
+                |s| s.hidden(),
+            )
+            .text_color(move || t.color(ACCORDION_TRIGGER_ICON_FOREGROUND))
+            .rotate(move || if open() { deg(turn) } else { deg(0.0) })
+            .transition_transform()
+            .duration(move || {
+                if animated(t) {
+                    t.number(ACCORDION_DURATION)
+                } else {
+                    0.0
+                }
+            })
+            .ease_bezier(0.4, 0.0, 0.2, 1.0)
+            .pointer_events(PointerEvents::None)
+            .app_class(props.icon_class)
+            .inline_style(move || props.icon_style.get())
+    };
     let trigger = base_trigger()
         .accessibility_label(props.accessibility_label)
         .when_some(props.test_id.get_untracked(), |v, id| v.test_id(&id))
@@ -307,6 +347,7 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
         .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
         .app_class(look)
         .inline_style(move || props.style.get())
+        .child(chevron(true))
         // The title and what the app puts beside it (an icon, a badge), in
         // a row that takes the width the chevron leaves; a long title
         // wraps.
@@ -327,7 +368,7 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
                     })
                 }),
         )
-        .child(chevron);
+        .child(chevron(false));
     base_header().flex_row().child(trigger)
 }
 

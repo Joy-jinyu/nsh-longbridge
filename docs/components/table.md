@@ -325,6 +325,8 @@ titles and cells, and declares only what it alone has.
 | `table-head-foreground` | color | `foreground` |  |
 | `table-row-hover` | color | `muted × 50%` |  |
 | `table-row-selected` | color | `muted` |  |
+| `table-row-stripe-visible` | number | `0` | 0 |
+| `table-row-stripe` | color | `muted × 50%` |  |
 | `table-footer` | color | `muted × 50%` |  |
 | `table-sticky-header` | color | `background` |  |
 | `table-caption-foreground` | color | `muted-foreground` |  |
@@ -523,3 +525,9 @@ Settled in review.
 9. **Cell text selects as the platform's text does**, without a prop of the table's: in desktop browsers as a page, on
    native platforms in the app's selectable view. A selectable table on a native desktop would turn every row drag
    into a selection; the app opts in where values are copied ("Copying cell text").
+10. **Every other row's fill is a host's convention** (`table-row-stripe-visible`, 0 by default; its fill
+    `table-row-stripe`; [tokens.md](../tokens.md), "Host conventions"). macOS fills every other row of a multicolumn
+    table (Apple's Human Interface Guidelines, "Lists and tables", macOS: alternating row colors). Material 3's data
+    tables and shadcn/ui's table divide rows with lines. Only body rows are filled, the second, the fourth and so on.
+    A selected row, or a lit one, keeps its own fill. The lines stay; a host that wants none sets `table-border` to
+    `transparent`.

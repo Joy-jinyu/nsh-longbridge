@@ -7,9 +7,10 @@ use std::{
 };
 
 use nsh_longbridge::{
-    DialogFooterLayout, DialogFooterOrder, DialogHeaderAlign, HostConvention, HostConventions,
-    MenuItemCheckSide, MenuItemIconSide, MenuPresentation, SelectCover, SelectTriggerIcon,
-    ToastCloseButton, ToastPlacement,
+    AccordionTriggerIconSide, DatePickerIconSide, DialogFooterLayout, DialogFooterOrder,
+    DialogHeaderAlign, HostConvention, HostConventions, MenuItemCheckSide, MenuItemIconSide,
+    MenuPresentation, NumberInputControls, SelectCover, SelectTriggerIcon, ToastCloseButton,
+    ToastPlacement,
     theme::{
         HostConventionDecl, HostKind, default_theme_json, switch_from_token_value,
         switch_to_token_value,
@@ -205,4 +206,35 @@ fn every_choice_goes_to_its_number_and_back() {
     round_trip::<MenuPresentation>();
     round_trip::<SelectCover>();
     round_trip::<SelectTriggerIcon>();
+    round_trip::<DatePickerIconSide>();
+    round_trip::<NumberInputControls>();
+    round_trip::<AccordionTriggerIconSide>();
+}
+
+/// The theme studio's panel (`gallery/theme.ts` `hostTokens`) has every
+/// convention, with a label per value.
+#[test]
+fn the_gallerys_panel_lists_every_convention() {
+    let text = std::fs::read_to_string(root().join("gallery/theme.ts")).unwrap();
+    let start = text.find("export const hostTokens").expect("no hostTokens");
+    let end = start + text[start..].find("];").unwrap();
+    let panel: Vec<(String, usize)> = text[start..end]
+        .lines()
+        .filter_map(|l| {
+            let name = l.split("name: \"").nth(1)?.split('"').next()?;
+            let values = l.split("values: [").nth(1)?.split(']').next()?;
+            Some((
+                name.to_owned(),
+                values.split(',').filter(|v| !v.trim().is_empty()).count(),
+            ))
+        })
+        .collect();
+    let mut decls: Vec<(String, usize)> = HostConventions::decls()
+        .iter()
+        .map(|d| (d.token.to_owned(), d.values.len()))
+        .collect();
+    let mut panel_sorted = panel.clone();
+    panel_sorted.sort();
+    decls.sort();
+    assert_eq!(panel_sorted, decls);
 }

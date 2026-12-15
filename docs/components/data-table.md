@@ -103,6 +103,7 @@ Coming from a headless table library: its `columns` and `data` are `columns` and
 | `rowHeight` | `row_height` | `number` | `table-row-height-<size>` (32 at `md`) | `nsh/base`'s default 32 |
 | `headerHeight` | `header_height` | `number` | `table-head-height-<size>` (36 at `md`) | `nsh/base`'s default the row height |
 | `fontSize` | `font_size` | `number` | `font-size-<size>` (14 at `md`) | `nsh/base`'s default 14 |
+| `stripe` | `stripe` | `boolean` | `table-row-stripe-visible` (0: none) | `nsh/base`'s default `false`. Left out, the host's convention; given, it wins (Decisions 10) |
 | `classes` / `styles` | `classes` / `styles` | `DataTableClasses` / `DataTableStyles` | — | The app's, per part, after the library's look |
 
 Added by this library:
@@ -231,7 +232,7 @@ The rows, titles and cells read `Table`'s tokens ([Table](table.md#tokens)): `ta
 |---|---|---|---|
 | `data-table-border` | color | `table-border` |  |
 | `data-table-radius` | length | `radius-md` | 8 |
-| `data-table-row-odd` | color | `muted × 50%` |  |
+| `data-table-row-odd` | color | `table-row-stripe` |  |
 | `data-table-sort-foreground` | color | `muted-foreground` |  |
 | `data-table-resize-handle-hover` | color | `border` |  |
 | `data-table-move-indicator` | color | `ring` |  |
@@ -426,3 +427,9 @@ Settled in review.
 9. **A Shift press checks a range through `onCheckedChange`, one event per row**, not a new event: an app that
    handles a row's change already handles a range. The anchor is the box pressed last, as in a mail list; rows
    outside `data` are left out. A range from the keyboard waits for Space on the table (Decisions 3).
+10. **Left out, `stripe` is a host's convention** (`table-row-stripe-visible`, [tokens.md](../tokens.md), "Host
+    conventions"), shared with `Table`: macOS fills every other row of a multicolumn table (Apple's Human Interface
+    Guidelines, "Lists and tables", macOS: alternating row colors), where Material 3's data tables and the web's
+    divide rows with lines. `data-table-row-odd` derives from `table-row-stripe`, the same tint as before, so one
+    color serves both tables. The Rust field is `Prop<Option<bool>>`; `docs/api-design.md` "Exceptions" records the
+    change.

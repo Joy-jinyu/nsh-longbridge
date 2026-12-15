@@ -252,6 +252,7 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 | `accordion-trigger-hover-underline` | 1 | No underline on an accordion's title under the pointer | An accordion's title underlines under the pointer | `AccordionTrigger` |
 | `dialog-close-button-visible` | 1 | No "×", whatever `showCloseButton` says | The "×" at the top right | `DialogContent` |
 | `sheet-close-button-visible` | 1 | No "×", whatever `showCloseButton` says | The "×" at the top right | `SheetContent` |
+| `table-row-stripe-visible` | 0 | No row filled; lines divide the rows | Every other body row filled with `table-row-stripe` | `TableRow`, `DataTable` |
 
 #### `dialog-header-align`
 
@@ -352,6 +353,33 @@ Rust `SelectTriggerIcon`; read by `Select`.
 |---|---|---|---|
 | 0 | `ChevronDown` | A chevron down | ✓ |
 | 1 | `ChevronsUpDown` | Chevrons up and down |  |
+
+#### `date-picker-icon-side`
+
+Rust `DatePickerIconSide`; read by `DatePicker`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Start` | The calendar icon before the value | ✓ |
+| 1 | `End` | The calendar icon after the value |  |
+
+#### `number-input-controls`
+
+Rust `NumberInputControls`; read by `NumberInput`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Ends` | A minus before the field and a plus after it | ✓ |
+| 1 | `Right` | A column after the field, a chevron up over a chevron down |  |
+
+#### `accordion-trigger-icon-side`
+
+Rust `AccordionTriggerIconSide`; read by `AccordionTrigger`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `End` | At the title's end, a chevron down that turns up while open | ✓ |
+| 1 | `Start` | Before the title, a chevron right that turns down while open |  |
 <!-- /host-conventions -->
 
 - Where a component has a prop for what a token here decides, the prop is one of two kinds (api-design.md D6), by
@@ -359,7 +387,9 @@ Rust `SelectTriggerIcon`; read by `Select`.
   - A platform's convention only (`showCloseButton`, `Toaster`'s and a toast's `closeButton`): the prop can only take
     the part away. `false` leaves it out, and `true`, its default, leaves it to the token. Where toasts stack
     (`toast-placement`) has no prop; a screen that needs another value sets the token in a `ThemeScope`.
-  - A screen's choice: the prop is optional. Left out, the token decides; given, the prop wins.
+  - A screen's choice (`NumberInput`'s `controlsRight`, a compact control in a table cell; `DataTable`'s `stripe`,
+    a table that wants its rows told apart): the prop is optional. Left out, the token decides; given, the prop
+    wins.
 - They are read in bindings: a theme or a `ThemeScope` that changes one changes what is on screen, an open menu
   included.
 - `link-cursor` and `link-hover-underline` are about real links only: `Button`'s `link` variant and a

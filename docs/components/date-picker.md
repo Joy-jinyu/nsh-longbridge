@@ -367,6 +367,7 @@ sheet's presets Button's outline tokens. Its own tokens are what the picker alon
 | `date-picker-segment-focus` | color | `time-field-segment-focus` |  |
 | `date-picker-segment-focus-foreground` | color | `time-field-segment-focus-foreground` |  |
 | `date-picker-preset-description` | color | `muted-foreground` |  |
+| `date-picker-icon-side` | number | `0` | 0 |
 <!-- /tokens -->
 
 - `date-picker-trigger-hover` follows Select's trigger: two fields that open a list look the same under the pointer.
@@ -672,3 +673,7 @@ Settled in the interaction review (finishing a date and time):
     is "Done", not "Apply": there is nothing pending, the value is already made. Not in the sheet, where a tap on a day
     closes it (`nsh/base`). An app that wants the value made only when the user confirms it sets `confirm` (Cancel
     and Apply, a pending value).
+26. **The calendar icon's side is a host's convention** (`date-picker-icon-side`, [tokens.md](../tokens.md), "Host
+    conventions"). shadcn/ui's date picker puts the calendar before the value (0, the default). Windows'
+    `CalendarDatePicker` and Material 3's date input field put it at the field's end (1). A range picker follows the
+    same token. A clear button for a set value is not part of this: `nsh/base`'s `cleanable` waits (Decisions 7).

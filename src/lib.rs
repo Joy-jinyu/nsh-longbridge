@@ -29,8 +29,8 @@ pub use crate::{
         accordion::{
             Accordion, AccordionElement, AccordionEvent, AccordionItem, AccordionItemElement,
             AccordionItemProps, AccordionPanel, AccordionPanelElement, AccordionPanelProps,
-            AccordionProps, AccordionTrigger, AccordionTriggerElement, AccordionTriggerProps,
-            accordion, accordion_item, accordion_panel, accordion_trigger,
+            AccordionProps, AccordionTrigger, AccordionTriggerElement, AccordionTriggerIconSide,
+            AccordionTriggerProps, accordion, accordion_item, accordion_panel, accordion_trigger,
         },
         alert::{
             Alert, AlertAction, AlertActionElement, AlertActionProps, AlertDescription,
@@ -107,9 +107,9 @@ pub use crate::{
             DataTableSortDirection, DataTableStyles, DataTableTarget, data_table,
         },
         date_picker::{
-            DatePicker, DatePickerApi, DatePickerElement, DatePickerEvent, DatePickerProps,
-            DatePickerValue, DateRangePreset, DateTime, HourCycle, PickedDate, TimeOfDay,
-            TimePrecision, date_picker,
+            DatePicker, DatePickerApi, DatePickerElement, DatePickerEvent, DatePickerIconSide,
+            DatePickerProps, DatePickerValue, DateRangePreset, DateTime, HourCycle, PickedDate,
+            TimeOfDay, TimePrecision, date_picker,
         },
         dialog::{
             Dialog, DialogClose, DialogCloseElement, DialogCloseProps, DialogContent,
@@ -179,8 +179,8 @@ pub use crate::{
         },
         label::{Label, LabelElement, LabelProps, label},
         number_input::{
-            NumberInput, NumberInputApi, NumberInputElement, NumberInputEvent, NumberInputProps,
-            number_input,
+            NumberInput, NumberInputApi, NumberInputControls, NumberInputElement, NumberInputEvent,
+            NumberInputProps, number_input,
         },
         pagination::{
             Pagination, PaginationElement, PaginationEvent, PaginationItemKind,

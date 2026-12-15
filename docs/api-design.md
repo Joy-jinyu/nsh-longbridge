@@ -185,8 +185,9 @@ Sources cited below: NSH's [`docs/dev/api-naming.md`](https://github.com/longbri
     the prop and the token both say so; `true` never forces in what a host leaves out. What the host alone decides
     and an app never needs to turn off (where toasts stack, `toast-placement`) has no prop; a screen that needs
     another value sets the token in a `ThemeScope`.
-  - Yes: a choice a screen makes for its own reasons. The prop is optional (`T | null`, D4): left out, the token
-    decides; given, the prop wins.
+  - Yes: a choice a screen makes for its own reasons (`DataTable`'s `stripe`: few tables want their rows striped;
+    `NumberInput`'s `controlsRight`: a narrow place, a table's cell). The prop is optional (`T | null`, D4): left
+    out, the token decides; given, the prop wins.
   *(a maintainer's decision)*
 
 ## Parts, classes and styles
@@ -372,6 +373,29 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
   asks its host for `toast-close-button-visible` 1 (2: on hover), or sets it in a `ThemeScope` around its `Toaster`
   (`tokens={{ "toast-close-button-visible": 1 }}`); a toast that never times out gives the user a button of its
   own (an action, a cancel).
+- **`DataTable`'s `stripe` is optional (V1: a Rust field's type).** It had a default of its own (`false`); left out,
+  it now takes the host's convention from `table-row-stripe-visible` ([tokens.md](tokens.md), "Host conventions"),
+  and given, it wins: striping a table is a screen's choice (D6). The token's default, 0, is the old default, so an
+  app that sets neither sees no change.
+  Migration:
+  - TSX: nothing. The prop was optional and keeps its type.
+  - Rust builders: a value (`.stripe(true)`) or a closure that returns one (`.stripe(move || on.get())`)
+    still compiles. A `Signal<bool>`, `Memo<bool>` or `Prop<bool>` passed as it is no longer does: NSH turns a
+    handle into a prop of its own type only. Pass a closure that reads it, or hold a `Signal<Option<bool>>`.
+  - Rust code that names the field: `DataTableProps::stripe` is `Prop<Option<bool>>`. Wrap a value in `Some`, and
+    read one with `.unwrap_or(…)`: `None` is "as the token says".
+- **`NumberInput`'s `controlsRight` is optional (V1: a Rust field's type).** It had a default of its own (`false`);
+  left out, it now takes the host's convention from `number-input-controls` ([tokens.md](tokens.md), "Host
+  conventions"), and given, it wins: a screen may need the other layout for its own reasons (D6). The token's
+  default, 0 (a minus and a plus at the ends), is the old default, so an app that sets neither sees no change.
+  Migration:
+  - TSX: nothing. The prop was optional and keeps its type.
+  - Rust builders: a value (`.controls_right(true)`) or a closure that returns one
+    (`.controls_right(move || on.get())`) still compiles. A `Signal<bool>`, `Memo<bool>` or `Prop<bool>` passed
+    as it is no longer does: NSH turns a handle into a prop of its own type only. Pass a closure that reads it, or
+    hold a `Signal<Option<bool>>`.
+  - Rust code that names the field: `NumberInputProps::controls_right` is `Prop<Option<bool>>`. Wrap a value in
+    `Some`, and read one with `.unwrap_or(…)`: `None` is "as the token says".
 
 ## What review checks
 

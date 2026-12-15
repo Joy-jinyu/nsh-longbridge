@@ -842,3 +842,49 @@ fn the_librarys_cells_read_as_the_tables_own() {
         );
     }
 }
+
+/// Tables left without `stripe`, one under `table-row-stripe-visible` 1,
+/// and one under it whose `stripe` says no.
+#[component]
+fn Striped() -> impl IntoElement {
+    let table = |label: &'static str, stripe: Option<bool>| {
+        data_table()
+            .app_class(Some("h-[200px]".into()))
+            .accessibility_label(label)
+            .stripe(stripe)
+            .columns(vec![column("name", "Name"), column("amount", "Amount")])
+            .data(rows(&[0, 1, 2, 3]))
+    };
+    view().w(px(600.0)).child(table("Plain", None)).child(
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("table-row-stripe-visible", "1")
+                    .set("table-row-stripe", "#2563eb"),
+            )
+            .child(table("Host", None))
+            .child(table("Said", Some(false))),
+    )
+}
+
+#[test]
+fn stripe_left_out_follows_table_row_stripe_visible() {
+    let app = start::<Striped>(true);
+    assert_eq!(fill_up(&app, &row_of(&app, "Plain", "Ben")), None);
+    assert_eq!(fill_up(&app, &row_of(&app, "Host", "Ada")), None);
+    assert_eq!(
+        fill_up(&app, &row_of(&app, "Host", "Ben")),
+        common::css("#2563eb")
+    );
+    assert_eq!(fill_up(&app, &row_of(&app, "Said", "Ben")), None);
+}
+
+/// The forms `docs/api-design.md` "Exceptions" gives for `stripe` now that it
+/// is optional: a value, a closure over a `bool` handle, an optional handle.
+/// A compile check; the striping is tested above.
+#[allow(dead_code)]
+fn stripe_takes_the_migrations_forms(on: Signal<bool>, chosen: Signal<Option<bool>>) {
+    let _ = data_table().stripe(true);
+    let _ = data_table().stripe(move || on.get());
+    let _ = data_table().stripe(chosen);
+}

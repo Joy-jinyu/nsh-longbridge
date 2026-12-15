@@ -200,6 +200,10 @@ export const hostTokens: HostToken[] = [
   { name: "menu-presentation", values: ["Auto", "Popover", "Sheet"] },
   { name: "select-cover", values: ["Auto", "Over", "Below"] },
   { name: "select-trigger-icon", values: ["Down", "Up-down"] },
+  { name: "date-picker-icon-side", values: ["Start", "End"] },
+  { name: "number-input-controls", values: ["Ends", "Right"] },
+  { name: "accordion-trigger-icon-side", values: ["End", "Start"] },
+  { name: "table-row-stripe-visible", values: ["Off", "On"] },
 ];
 
 export const setSeed = (name: string, value: number) => setToken("theme", name, `${value}px`);

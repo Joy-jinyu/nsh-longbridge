@@ -1473,3 +1473,47 @@ fn confirm_in_a_dialog_the_popup_is_on_top_and_escape_closes_it_first() {
     );
     assert!(app.shows("log:change:Some(2026-10-12),dialog-cancel"));
 }
+
+/// Pickers left to `date-picker-icon-side`: the default's and 1's.
+#[component]
+fn IconSides() -> impl IntoElement {
+    let picker = |label: &'static str| {
+        date_picker()
+            .default_value(DateTime::from(d(2026, 10, 5)))
+            .accessibility_label(label)
+    };
+    view().w(px(300.0)).child(picker("Start")).child(
+        theme_scope()
+            .tokens(ScopeTokens::new().set("date-picker-icon-side", "1"))
+            .child(picker("End")),
+    )
+}
+
+/// The laid-out views directly in `selector`, left to right: their x and
+/// width.
+fn row_parts(app: &Headless, selector: &str) -> Vec<(f32, f32)> {
+    let screen = app.screen();
+    let id = screen.id(selector).unwrap();
+    let mut row: Vec<_> = screen
+        .layout_nodes()
+        .iter()
+        .filter(|n| n.parent == id && n.bounds.size.width.0 > 0.0)
+        .map(|n| (n.bounds.origin.x.0, n.bounds.size.width.0))
+        .collect();
+    row.sort_by(|a, b| a.0.total_cmp(&b.0));
+    row
+}
+
+#[test]
+fn the_calendar_icon_takes_the_side_date_picker_icon_side_says() {
+    let app = common::start::<IconSides>(true);
+    let start = row_parts(&app, &combobox("Start"));
+    let end = row_parts(&app, &combobox("End"));
+    assert_eq!(start.len(), 2);
+    assert_eq!(end.len(), 2);
+    // The icon, 16 wide, before the value; after it with 1.
+    assert_eq!(start[0].1, 16.0);
+    assert!(start[1].1 > 16.0);
+    assert_eq!(end[1].1, 16.0);
+    assert!(end[0].1 > 16.0);
+}

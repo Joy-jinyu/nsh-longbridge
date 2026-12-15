@@ -748,3 +748,46 @@ fn the_header_edge_takes_its_own_color() {
         edge_color(&app, &styles, "id:r1")
     );
 }
+
+/// Three body rows under `table-row-stripe-visible` 1, the second selected
+/// in `selected`.
+#[component]
+fn Striped() -> impl IntoElement {
+    let row = |id: &'static str, selected: bool| {
+        table_row()
+            .test_id(id)
+            .selected(selected)
+            .child(table_cell().child(id))
+    };
+    view()
+        .child(
+            theme_scope()
+                .tokens(
+                    ScopeTokens::new()
+                        .set("table-row-stripe-visible", "1")
+                        .set("table-row-stripe", "#2563eb"),
+                )
+                .child(
+                    table().child(
+                        table_body()
+                            .child(row("s1", false))
+                            .child(row("s2", false))
+                            .child(row("s3", false))
+                            .child(row("s4", true)),
+                    ),
+                ),
+        )
+        .child(table().child(table_body().child(row("p1", false)).child(row("p2", false))))
+}
+
+#[test]
+fn table_row_stripe_visible_fills_every_other_body_row() {
+    let app = start::<Striped>(true);
+    assert_eq!(fill(&app, "id:s1"), None);
+    assert_eq!(fill(&app, "id:s2"), common::css("#2563eb"));
+    assert_eq!(fill(&app, "id:s3"), None);
+    // A selected row keeps its own fill.
+    assert_eq!(fill(&app, "id:s4"), light(TABLE_ROW_SELECTED));
+    // Off by default.
+    assert_eq!(fill(&app, "id:p2"), None);
+}

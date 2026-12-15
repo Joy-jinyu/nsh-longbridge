@@ -61,6 +61,7 @@ use crate::{
         trigger,
         typography::{font_size_token, line_height, medium},
     },
+    theme::host::host_choice,
     theme::{
         Theme,
         seeds::SPACING,
@@ -85,7 +86,28 @@ tokens! {
     /// The dates under a preset's label (`confirm`): the muted text of
     /// descriptions.
     DATE_PICKER_PRESET_DESCRIPTION: Color = "date-picker-preset-description" => |t| t.color(MUTED_FOREGROUND),
+    /// Which side of the field its calendar icon is on: 0 the start (the
+    /// default, shadcn/ui's), 1 the end (Windows' `CalendarDatePicker`,
+    /// Material 3's date field).
+    DATE_PICKER_ICON_SIDE: Number = "date-picker-icon-side" => |t| t.value(0.0),
 }
+
+/// Which side of a `DatePicker`'s field its calendar icon is on:
+/// `date-picker-icon-side`'s values, in their numbers' order (public API:
+/// never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum DatePickerIconSide {
+    /// Before the value.
+    #[default]
+    Start = 0,
+    /// After the value.
+    End = 1,
+}
+
+host_choice!(DatePickerIconSide => DATE_PICKER_ICON_SIDE {
+    Start = 0: "The calendar icon before the value",
+    End = 1: "The calendar icon after the value",
+});
 
 /// The field's format without `dateFormat`: `Oct 28, 2026`.
 const DATE_FORMAT: &str = "%b %-d, %Y";
@@ -785,14 +807,22 @@ fn field_trigger(
                 }
             })
         });
-    let icon = icon_view(
-        t,
-        || IconName::Calendar,
-        move || t.length(icon_size_token(size())),
-    )
-    .text_color(color)
-    .app_class(props.icon_class)
-    .inline_style(move || props.icon_style.get());
+    // Before the value, or after it (`date-picker-icon-side` 1): one of the
+    // two is laid out.
+    let icon = move |at_end: bool| {
+        icon_view(
+            t,
+            || IconName::Calendar,
+            move || t.length(icon_size_token(size())),
+        )
+        .text_color(color)
+        .app_class(props.icon_class)
+        .inline_style(move || props.icon_style.get())
+        .style_when(
+            move || (DatePickerIconSide::of(t) == DatePickerIconSide::End) != at_end,
+            |s| s.hidden(),
+        )
+    };
     let value = text(move || {
         shown
             .get()
@@ -808,8 +838,9 @@ fn field_trigger(
     popup_field_look(el, t, invalid, open, Join::Alone)
         .app_class(props.trigger_class)
         .inline_style(move || props.trigger_style.get())
-        .child(icon)
+        .child(icon(false))
         .child(value)
+        .child(icon(true))
 }
 
 /// Rust: `label().html_for(due)` with `due` this date picker's ref.

@@ -37,6 +37,7 @@ use crate::{
         size::Size,
         typography::line_height,
     },
+    theme::host::host_choice,
     theme::{
         Theme,
         semantic::{MUTED_FOREGROUND, OPACITY_DISABLED, SCALE_ACTIVE_SM},
@@ -49,7 +50,30 @@ tokens! {
     /// The steppers' icons: the minus and the plus, the chevrons with
     /// `controlsRight`.
     NUMBER_INPUT_ICON_FOREGROUND: Color = "number-input-icon-foreground" => |t| t.color(MUTED_FOREGROUND),
+    /// Where the buttons are when `controlsRight` is left out: 0 a minus
+    /// before the field and a plus after it (the default), 1 a column after
+    /// the field, a chevron up over a chevron down (the desktops' steppers:
+    /// macOS's, Windows' `NumberBox`, a browser's number field). Read when
+    /// the input is made.
+    NUMBER_INPUT_CONTROLS: Number = "number-input-controls" => |t| t.value(0.0),
 }
+
+/// Where a `NumberInput`'s buttons are when `controlsRight` is left out:
+/// `number-input-controls`'s values, in their numbers' order (public API:
+/// never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum NumberInputControls {
+    /// A minus before the field and a plus after it.
+    #[default]
+    Ends = 0,
+    /// A column after the field, a chevron up over a chevron down.
+    Right = 1,
+}
+
+host_choice!(NumberInputControls => NUMBER_INPUT_CONTROLS {
+    Ends = 0: "A minus before the field and a plus after it",
+    Right = 1: "A column after the field, a chevron up over a chevron down",
+});
 
 /// The props of [`NumberInput`].
 #[derive(Debug, Clone, PartialEq, Props)]
@@ -95,9 +119,9 @@ pub struct NumberInputProps {
     /// Both buttons in a column after the field, a chevron up over a
     /// chevron down, the number at the start; else a minus before the
     /// field and a plus after it, the number centered. Read when the input
-    /// is made.
-    #[prop(default)]
-    pub controls_right: Prop<bool>,
+    /// is made. Left out, as `number-input-controls` says (a minus and a
+    /// plus at the ends, by default).
+    pub controls_right: Prop<Option<bool>>,
     /// Content before the number, inside the buttons: a currency sign, an
     /// icon. Muted, at the field's text and icon size.
     pub prefix: Prop<Option<Slot>>,
@@ -215,7 +239,10 @@ pub fn NumberInput(props: NumberInputProps, cx: Scope<NumberInputEvent>) -> impl
     let focused = signal(false);
     // Escape in the field closes a dialog around it at once.
     dialog::escape_from_field(move || focused.get());
-    let right = props.controls_right.get_untracked();
+    let right = props
+        .controls_right
+        .get_untracked()
+        .unwrap_or_else(|| untracked(|| NumberInputControls::of(t)) == NumberInputControls::Right);
 
     let font_size = move || t.length(font_size_token(size()));
     let pad = move || t.length(padding_token(size()));

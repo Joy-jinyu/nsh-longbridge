@@ -86,7 +86,7 @@ pattern), so neither does this component: a currency sign or a unit is a `prefix
 | `readonly` | `readonly` | `boolean` | `false` | The number can be focused, selected and copied, not changed; the buttons are disabled |
 | `invalid` | `invalid` | `boolean` | `false` | The app's checks reject the value: the field look's red edge, and its red ring while focused. Or'ed with an enclosing `Field`'s |
 | `placeholder` | `placeholder` | `string` | — | Shown while the field is empty (the app's words) |
-| `controlsRight` | `controls_right` | `boolean` | `false` | Both buttons in a column after the field, a chevron up over a chevron down, instead of a minus before it and a plus after it. Read when made; a boolean as `nsh/base`'s (Decisions 5) |
+| `controlsRight` | `controls_right` | `boolean` | `number-input-controls` (0: `false`) | Both buttons in a column after the field, a chevron up over a chevron down, instead of a minus before it and a plus after it. Left out, the host's convention; given, it wins (Decisions 7). Read when made; a boolean as `nsh/base`'s (Decisions 5) |
 | `prefix` | `prefix` | element (slot) | — | Before the number, inside the buttons: a currency sign, an icon. Muted, at the field's text and icon size |
 | `suffix` | `suffix` | element (slot) | — | After the number, inside the buttons: a unit (`kg`, `%`, `px`). As `prefix` |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the field. Set it even beside a visible label ([Input's G1](input.md#nsh-gaps)) |
@@ -211,6 +211,7 @@ current.
 | Token | Type | Derived default | Value |
 |---|---|---|---|
 | `number-input-icon-foreground` | color | `muted-foreground` |  |
+| `number-input-controls` | number | `0` | 0 |
 <!-- /tokens -->
 
 - `number-input-icon-foreground` is `muted-foreground`, as `combobox-icon-foreground`: the steppers are buttons of
@@ -325,3 +326,9 @@ number_input()
 6. **One token** (`number-input-icon-foreground`): the field is the `input-*` family's, the affixes take
    `InputGroup`'s addon color and gap, and the buttons' hover and press are the shared field buttons' (Combobox's,
    InputGroup's), so a theme changing those changes the number field too.
+7. **Left out, `controlsRight` is a host's convention** (`number-input-controls`, [tokens.md](../tokens.md), "Host
+    conventions"). A desktop's number field steps with a small column of up and down buttons at its end: a browser's
+    `<input type="number">`, Windows' `NumberBox` (its inline spin buttons), and macOS's stepper beside a field. A
+    minus and a plus with the field between them, each a full button, is the shape a touch screen presses. The token
+    is read when the input is made, as the prop is. The Rust field is `Prop<Option<bool>>`; `docs/api-design.md`
+    "Exceptions" records the change.

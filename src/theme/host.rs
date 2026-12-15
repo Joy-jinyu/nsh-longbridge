@@ -11,12 +11,15 @@
 use super::ScopeTokens;
 use crate::{
     components::{
-        accordion::ACCORDION_TRIGGER_HOVER_UNDERLINE,
+        accordion::{ACCORDION_TRIGGER_HOVER_UNDERLINE, AccordionTriggerIconSide},
+        date_picker::DatePickerIconSide,
         dialog::{
             DIALOG_CLOSE_BUTTON_VISIBLE, DialogFooterLayout, DialogFooterOrder, DialogHeaderAlign,
         },
+        number_input::NumberInputControls,
         select::{SelectCover, SelectTriggerIcon},
         sheet::SHEET_CLOSE_BUTTON_VISIBLE,
+        table::TABLE_ROW_STRIPE_VISIBLE,
         toast::{ToastCloseButton, ToastPlacement},
     },
     foundation::menu::{
@@ -365,6 +368,12 @@ host_conventions! {
             read by ["SheetContent"],
             off "No \"×\", whatever `showCloseButton` says",
             on "The \"×\" at the top right";
+        /// `table-row-stripe-visible`: whether every other body row of a
+        /// table is filled (default `false`).
+        table_row_stripe_visible = false => TABLE_ROW_STRIPE_VISIBLE,
+            read by ["TableRow", "DataTable"],
+            off "No row filled; lines divide the rows",
+            on "Every other body row filled with `table-row-stripe`";
     }
     choices {
         /// `dialog-header-align`: how a dialog's title and description
@@ -400,6 +409,18 @@ host_conventions! {
         /// `select-trigger-icon`: the icon at a `Select` trigger's end.
         select_trigger_icon: SelectTriggerIcon,
             read by ["Select"];
+        /// `date-picker-icon-side`: which side of a `DatePicker`'s field
+        /// its calendar icon is on.
+        date_picker_icon_side: DatePickerIconSide,
+            read by ["DatePicker"];
+        /// `number-input-controls`: where a `NumberInput`'s buttons are
+        /// when `controlsRight` is left out.
+        number_input_controls: NumberInputControls,
+            read by ["NumberInput"];
+        /// `accordion-trigger-icon-side`: which side of an accordion's
+        /// trigger its chevron is on.
+        accordion_trigger_icon_side: AccordionTriggerIconSide,
+            read by ["AccordionTrigger"];
     }
 }
 

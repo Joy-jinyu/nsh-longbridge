@@ -72,6 +72,14 @@ tokens! {
     TABLE_ROW_HOVER: Color = "table-row-hover" => |t| t.color(MUTED).opacity(0.5),
     /// A selected row's fill.
     TABLE_ROW_SELECTED: Color = "table-row-selected" => |t| t.color(MUTED),
+    /// Whether every other body row is filled (1) or none (0, the default):
+    /// macOS's tables alternate their rows' fill, the web's and Material
+    /// 3's divide them with lines. `Table`, and `DataTable` when its
+    /// `stripe` is left out.
+    TABLE_ROW_STRIPE_VISIBLE: Number = "table-row-stripe-visible" => |t| t.value(0.0),
+    /// The fill of every other body row while `table-row-stripe-visible` is
+    /// 1: the second, the fourth… (`MUTED` at half strength).
+    TABLE_ROW_STRIPE: Color = "table-row-stripe" => |t| t.color(MUTED).opacity(0.5),
     /// The footer's fill.
     TABLE_FOOTER: Color = "table-footer" => |t| t.color(MUTED).opacity(0.5),
     /// A `sticky` header's fill, so the rows do not show through it.
@@ -347,6 +355,10 @@ fn row_class(t: Theme, group: Group, size: Size, selected: bool, lit: bool) -> S
         c = c.push("last:inset-shadow-none");
     }
     let mut c = c.color("", "bg", fill);
+    // Every other body row, unless lit or selected.
+    if group == Group::Body && !selected && !lit && t.number(TABLE_ROW_STRIPE_VISIBLE) != 0.0 {
+        c = c.color("even", "bg", t.color(TABLE_ROW_STRIPE));
+    }
     if group != Group::Header && pointer() {
         let hover = if selected {
             t.color(TABLE_ROW_SELECTED)

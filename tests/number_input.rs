@@ -483,3 +483,58 @@ fn the_icons_take_their_buttons_text_color_which_a_class_changes() {
     let minus = view_of(icon_in(&app, less));
     assert_eq!(common::stroke(&app, &strokes, &minus), muted);
 }
+
+/// Inputs under `number-input-controls` 1: one leaving `controlsRight`
+/// out, one saying `false`.
+#[component]
+fn HostControls() -> impl IntoElement {
+    theme_scope()
+        .tokens(ScopeTokens::new().set("number-input-controls", "1"))
+        .child(
+            number_input()
+                .test_id("host")
+                .default_value(7.0)
+                .accessibility_label("Host"),
+        )
+        .child(
+            number_input()
+                .test_id("ends")
+                .controls_right(false)
+                .default_value(7.0)
+                .accessibility_label("Ends"),
+        )
+}
+
+#[test]
+fn controls_right_left_out_follows_number_input_controls() {
+    let mut app = common::start::<HostControls>(true);
+    // A column after the field, the increment over the decrement.
+    let (less, more) = buttons(&app, "host", true);
+    let field = common::bounds(&app, "label:Host");
+    let up = common::bounds(&app, &view_of(more));
+    let down = common::bounds(&app, &view_of(less));
+    assert!(up.origin.x.0 >= field.origin.x.0 + field.size.width.0 - 1.0);
+    assert!(up.origin.y.0 < down.origin.y.0);
+    assert_eq!(up.size.height.0, 12.0);
+    app.press(&view_of(more)).unwrap();
+    app.run_for(std::time::Duration::from_millis(50)).unwrap();
+    assert_eq!(field_text(&app, "Host"), "8");
+    // `controlsRight` given wins: a minus at the start, a plus at the end.
+    let (less, more) = buttons(&app, "ends", false);
+    let field = common::bounds(&app, "label:Ends");
+    assert!(common::bounds(&app, &view_of(less)).origin.x.0 < field.origin.x.0);
+    assert!(
+        common::bounds(&app, &view_of(more)).origin.x.0
+            >= field.origin.x.0 + field.size.width.0 - 1.0
+    );
+}
+
+/// The forms `docs/api-design.md` "Exceptions" gives for `controls_right`
+/// now that it is optional: a value, a closure over a `bool` handle, an
+/// optional handle. A compile check; the layouts are tested above.
+#[allow(dead_code)]
+fn controls_right_takes_the_migrations_forms(on: Signal<bool>, chosen: Signal<Option<bool>>) {
+    let _ = number_input().controls_right(true);
+    let _ = number_input().controls_right(move || on.get());
+    let _ = number_input().controls_right(chosen);
+}

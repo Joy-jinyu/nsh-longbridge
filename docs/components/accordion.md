@@ -199,6 +199,7 @@ Values are those of `nsh/base`'s default theme.
 | `accordion-duration` | number | `duration × 4 / 3` | 200 |
 | `accordion-animate` | number | `1` | 1 |
 | `accordion-trigger-hover-underline` | number | `1` | 1 |
+| `accordion-trigger-icon-side` | number | `0` | 0 |
 <!-- /tokens -->
 
 - `accordion-duration` is the chevron's turn and the spring's response (a critically damped spring settles in about
@@ -298,3 +299,9 @@ accordion()
 6. **No `Collapsible` in this library.** `nsh/base`'s `Collapsible` draws nothing and takes its content as a slot,
    with the trigger one of the app's children; a library version would only rename it (conventions, "Out of scope"),
    and trigger and content parts of its own would need `nsh/base`'s reveal, which only its own components can use.
+7. **The chevron's side is a host's convention** (`accordion-trigger-icon-side`, [tokens.md](../tokens.md), "Host
+    conventions"). At the end (0, the default), a chevron down turns up while the section is open: shadcn/ui's
+    accordion and Windows' `Expander` draw it this way. At the start (1), a chevron right turns down: macOS's disclosure
+    triangles, before the title, as in its outline views and disclosure groups. The chevron is 8 from the title at
+    the start, and the row's gap still separates it from the title at the end. Each side has its own chevron, made
+    once; the one on the side not taken is not laid out, so a theme change moves it.

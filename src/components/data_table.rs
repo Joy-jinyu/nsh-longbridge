@@ -28,8 +28,8 @@ use crate::{
         checkbox::{self, checkbox},
         table::{
             TABLE_BORDER, TABLE_CAPTION_FOREGROUND, TABLE_CELL_PADDING_X, TABLE_HEAD_BORDER,
-            TABLE_HEAD_FOREGROUND, TABLE_ROW_HOVER, TABLE_ROW_SELECTED, head_height_token,
-            row_height_token,
+            TABLE_HEAD_FOREGROUND, TABLE_ROW_HOVER, TABLE_ROW_SELECTED, TABLE_ROW_STRIPE,
+            TABLE_ROW_STRIPE_VISIBLE, head_height_token, row_height_token,
         },
     },
     foundation::{
@@ -43,7 +43,7 @@ use crate::{
         Theme,
         seeds::SPACING,
         semantic::{
-            BORDER, BORDER_WIDTH, FOREGROUND, MUTED, MUTED_FOREGROUND, RADIUS_MD, RADIUS_SM, RING,
+            BORDER, BORDER_WIDTH, FOREGROUND, MUTED_FOREGROUND, RADIUS_MD, RADIUS_SM, RING,
             RING_OPACITY, RING_WIDTH, TEXT_SM, TEXT_XS,
         },
         theme,
@@ -57,7 +57,7 @@ tokens! {
     /// The corner radius of the table's box.
     DATA_TABLE_RADIUS: Length = "data-table-radius" => |t| t.length(RADIUS_MD),
     /// The fill of odd rows with `stripe`.
-    DATA_TABLE_ROW_ODD: Color = "data-table-row-odd" => |t| t.color(MUTED).opacity(0.5),
+    DATA_TABLE_ROW_ODD: Color = "data-table-row-odd" => |t| t.color(TABLE_ROW_STRIPE),
     /// A sort button's chevrons (the direction in use takes
     /// `table-head-foreground`).
     DATA_TABLE_SORT_FOREGROUND: Color = "data-table-sort-foreground" => |t| t.color(MUTED_FOREGROUND),
@@ -142,9 +142,9 @@ pub struct DataTableProps {
     pub row_header: Prop<Option<bool>>,
     /// What screen readers call the table.
     pub accessibility_label: Prop<Option<SharedString>>,
-    /// Odd rows get a faint fill.
-    #[prop(default)]
-    pub stripe: Prop<bool>,
+    /// Odd rows get a faint fill; left out, as `table-row-stripe-visible`
+    /// says (none, by default).
+    pub stripe: Prop<Option<bool>>,
     /// Whether a drag of a column's edge resizes it (default true).
     #[prop(default = true)]
     pub resizable_columns: Prop<bool>,
@@ -565,7 +565,12 @@ pub fn DataTable(props: DataTableProps, cx: Scope<DataTableEvent>) -> impl IntoE
         .loop_selection(props.loop_selection)
         .row_header(props.row_header)
         .accessibility_label(props.accessibility_label)
-        .stripe(props.stripe)
+        .stripe(move || {
+            props
+                .stripe
+                .get()
+                .unwrap_or_else(|| t.number(TABLE_ROW_STRIPE_VISIBLE) != 0.0)
+        })
         .resizable_columns(props.resizable_columns)
         .movable_columns(props.movable_columns)
         .loading(props.loading)
