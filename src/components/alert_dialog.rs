@@ -10,9 +10,9 @@ use nsh_core::{element::Style, prelude::*};
 use super::{
     button::{ButtonEvent, ButtonProps, draw as draw_button},
     dialog::{
-        Answer, DIALOG_FOOTER_GAP, DIALOG_HEADER_GAP, DIALOG_MAX_WIDTH, DIALOG_TITLE_FONT_SIZE,
-        DialogCloseProps, Parts, RootEvent, RootProps, content, description, dialog_context,
-        register_description, register_title, root, wide,
+        Answer, DIALOG_HEADER_GAP, DIALOG_MAX_WIDTH, DIALOG_TITLE_FONT_SIZE, DialogCloseProps,
+        FooterLayout, Parts, RootEvent, RootProps, content, description, dialog_context, footer,
+        footer_layout, header_start, register_description, register_title, root,
     },
 };
 use crate::{
@@ -172,10 +172,11 @@ fn small() -> bool {
     use_context::<Small>().is_some_and(|Small(small)| small.get())
 }
 
-/// Whether the current alert's header is start-aligned (from 640 wide, at
-/// size `md` / `lg`) rather than centered (tracked).
+/// Whether the current alert's header is start-aligned (from 640 wide, or
+/// as `dialog-header-align` says, at size `md` / `lg`) rather than centered
+/// (tracked).
 fn start_aligned() -> bool {
-    wide() && !small()
+    header_start(theme()) && !small()
 }
 
 /// An alert dialog's overlay and panel (`Dialog`'s, without the "×"): put
@@ -373,24 +374,20 @@ pub struct AlertDialogFooterProps {
     pub children: Prop<Children>,
 }
 
-/// The alert's buttons: at size `sm`, two equal columns; else a row at the
-/// end from 640 wide, and narrower a column with the first button at the
-/// bottom.
+/// The alert's buttons: at size `sm`, a grid of two equal columns;
+/// else a row at the end from 640 wide, and narrower a column with the
+/// first button at the bottom (as `dialog-footer-layout` and
+/// `dialog-footer-order` say).
 #[component]
 pub fn AlertDialogFooter(props: AlertDialogFooterProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
-    view()
-        .gap(move || t.length(DIALOG_FOOTER_GAP))
-        .style_with(|s| {
-            if small() {
-                s.grid().grid_cols(2)
-            } else if wide() {
-                s.flex().flex_row().justify_end()
-            } else {
-                s.flex().flex_col_reverse()
-            }
-        })
-        .child(props.children)
+    footer(t, props.children, move || {
+        if small() {
+            FooterLayout::Pair
+        } else {
+            footer_layout(t)
+        }
+    })
 }
 
 /// Registers `answer` as one of the current alert's answers while it is

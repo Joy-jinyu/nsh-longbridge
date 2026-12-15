@@ -7,7 +7,8 @@ use std::{
 };
 
 use nsh_longbridge::{
-    HostConventions,
+    DialogFooterLayout, DialogFooterOrder, DialogHeaderAlign, HostConvention, HostConventions,
+    ToastCloseButton, ToastPlacement,
     theme::{
         HostConventionDecl, HostKind, default_theme_json, switch_from_token_value,
         switch_to_token_value,
@@ -174,4 +175,28 @@ fn every_convention_is_a_number_token_with_its_values_in_order() {
         );
         assert!(!d.read_by.is_empty(), "{} is read by nothing", d.token);
     }
+}
+
+/// Each of `T`'s values goes to its number and back, and the number is
+/// the value's place in `VALUES`.
+fn round_trip<T: HostConvention + PartialEq + std::fmt::Debug>() {
+    assert!(T::VALUES.len() > 1, "{}", T::TOKEN);
+    for (i, v) in T::VALUES.iter().enumerate() {
+        let parsed = T::from_token_value(&v.value.to_string())
+            .unwrap_or_else(|| panic!("{}: {}", T::TOKEN, v.value));
+        assert_eq!(parsed.to_token_value(), v.value.to_string(), "{}", T::TOKEN);
+        assert_eq!(v.value as usize, i, "{}", T::TOKEN);
+        assert_eq!(T::from_token_value(&format!("{}.0", v.value)), Some(parsed));
+    }
+    assert_eq!(T::from_token_value(&T::VALUES.len().to_string()), None);
+    assert_eq!(T::from_token_value("x"), None);
+}
+
+#[test]
+fn every_choice_goes_to_its_number_and_back() {
+    round_trip::<DialogHeaderAlign>();
+    round_trip::<DialogFooterLayout>();
+    round_trip::<DialogFooterOrder>();
+    round_trip::<ToastPlacement>();
+    round_trip::<ToastCloseButton>();
 }

@@ -15,14 +15,13 @@ import {
   dismissToast,
   RadioGroup,
   RadioGroupItem,
-  Switch,
   toast,
   type ToastKind,
-  type ToastPlacement,
 } from "nsh-longbridge";
+import { numberOf, setToken } from "../theme";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
-import { toasterCloseButton, toasterPlacement, toasterTimer } from "../ui/toaster";
+import { toasterTimer } from "../ui/toaster";
 
 const kinds: { kind: ToastKind; label: string; title: string; description?: string }[] = [
   { kind: "default", label: "Default", title: "Event has been created", description: "Sunday, December 03, 2023 at 9:00 AM" },
@@ -33,14 +32,11 @@ const kinds: { kind: ToastKind; label: string; title: string; description?: stri
   { kind: "loading", label: "Loading", title: "Syncing your calendar…" },
 ];
 
-const placements: { id: ToastPlacement; label: string }[] = [
-  { id: "topLeft", label: "Top left" },
-  { id: "topCenter", label: "Top center" },
-  { id: "topRight", label: "Top right" },
-  { id: "bottomLeft", label: "Bottom left" },
-  { id: "bottomCenter", label: "Bottom center" },
-  { id: "bottomRight", label: "Bottom right" },
-];
+// `toast-placement`'s values, in their numbers' order.
+const placements = ["Top left", "Top center", "Top right", "Bottom left", "Bottom center", "Bottom right"];
+
+// `toast-close-button-visible`'s values, in their numbers' order.
+const closeButtons = ["No ×", "A ×", "A × on hover"];
 
 export function ToastPage() {
   return (
@@ -84,7 +80,7 @@ export function ToastPage() {
         <TimerDemo />
       </Section>
 
-      <Section title="Where the stack is" description="The Toaster's placement; on touch screens and windows narrower than 600 the stack spans the window at that edge. Toasts show above an open dialog.">
+      <Section title="Where the stack is" description="Where the stack is and whether toasts show the × are the host's: the toast-placement and toast-close-button-visible tokens, which these change in the gallery's theme. On touch screens and windows narrower than 600 the stack spans the window at that edge. Toasts show above an open dialog.">
         <PlacementDemo />
       </Section>
 
@@ -157,10 +153,12 @@ function UploadDemo() {
   const upload = (fails: boolean) => {
     busy.set(true);
     toast("Uploading report.pdf…", { id: "upload", kind: "loading" });
-    setTimeout(() => {
+    setTimeout(async () => {
       busy.set(false);
       if (fails) {
-        toast("Upload failed", { id: "upload", kind: "error", description: "Check your connection.", duration: Infinity, closeButton: true });
+        // It stays until answered, so it gives its own way out: no "×" shows under the default tokens.
+        const { action } = await toast("Upload failed", { id: "upload", kind: "error", description: "Check your connection.", duration: Infinity, action: { id: "retry", label: "Retry" } });
+        if (action === "retry") upload(false);
       } else {
         toast("Uploaded report.pdf", { id: "upload", kind: "success" });
       }
@@ -273,24 +271,33 @@ function PlacementDemo() {
       <View class="flex-row flex-wrap items-start gap-x-12 gap-y-6 self-center">
         <RadioGroup
           accessibilityLabel="Placement"
-          value={toasterPlacement()}
+          value={String(numberOf("toast-placement"))}
           onChange={(e) => {
-            toasterPlacement.set(e.value as ToastPlacement);
-            toast(`Shown ${placements.find((p) => p.id === e.value)?.label.toLowerCase()}`);
+            setToken("theme", "toast-placement", e.value);
+            toast(`Shown ${placements[Number(e.value)].toLowerCase()}`);
           }}
           class="gap-3"
         >
-          {placements.map((p) => (
-            <RadioGroupItem value={p.id}>
-              <Text>{p.label}</Text>
+          {placements.map((label, i) => (
+            <RadioGroupItem value={String(i)}>
+              <Text>{label}</Text>
             </RadioGroupItem>
           ))}
         </RadioGroup>
         <View class="gap-4">
-          <Switch checked={toasterCloseButton()} onChange={(e) => toasterCloseButton.set(e.checked)}>
-            <Text>Every toast shows ×</Text>
-          </Switch>
-          <Button variant="outline" onPress={() => toast("Here", { description: "With the Toaster's current options." })}>
+          <RadioGroup
+            accessibilityLabel="Close button"
+            value={String(numberOf("toast-close-button-visible"))}
+            onChange={(e) => setToken("theme", "toast-close-button-visible", e.value)}
+            class="gap-3"
+          >
+            {closeButtons.map((label, i) => (
+              <RadioGroupItem value={String(i)}>
+                <Text>{label}</Text>
+              </RadioGroupItem>
+            ))}
+          </RadioGroup>
+          <Button variant="outline" onPress={() => toast("Here", { description: "Where the host's tokens put it." })}>
             <Text>Show a toast</Text>
           </Button>
         </View>

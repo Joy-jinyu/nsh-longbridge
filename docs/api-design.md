@@ -177,6 +177,17 @@ Sources cited below: NSH's [`docs/dev/api-naming.md`](https://github.com/longbri
   a default. *(review; test `shared_props_have_one_type` for `size`)*
 - **D5. One type per value**: never `string | number` or `boolean | string`. *(naming, "Shapes that can grow";
   review)*
+- **D6. A host's convention and a screen's choice** ([tokens.md](tokens.md), "Host conventions"). A prop for what a
+  host-convention token also decides falls in one of two kinds, by one test: does a screen have a good reason to
+  turn the part on, or to pick a value, whatever the host's convention?
+  - No: a platform's convention only (the "×" of a `DialogContent`, a `SheetContent` or a toast). The host decides,
+    and the app can only take the part away: the prop is a `boolean`, default `true`, and the part is drawn while
+    the prop and the token both say so; `true` never forces in what a host leaves out. What the host alone decides
+    and an app never needs to turn off (where toasts stack, `toast-placement`) has no prop; a screen that needs
+    another value sets the token in a `ThemeScope`.
+  - Yes: a choice a screen makes for its own reasons. The prop is optional (`T | null`, D4): left out, the token
+    decides; given, the prop wins.
+  *(a maintainer's decision)*
 
 ## Parts, classes and styles
 
@@ -344,6 +355,23 @@ A breaking change within `0.1.x` is made only as a maintainer's decision, record
   - TSX: a `ThemeScope`'s `tokens` and a `setTheme` theme name the new tokens (`tokens={{ "text-control": "13px" }}`).
   - Rust: `theme::seeds::FONT_SIZE` becomes `TEXT_CONTROL`, `theme::semantic::FONT_SIZE_XS` … `FONT_SIZE_LG` become
     `TEXT_CONTROL_XS` … `TEXT_CONTROL_LG`; rename the names passed to `set_tokens` and `provide_theme_scope` too.
+- **`Toaster`'s `placement` is removed (V1: removing a prop).** Where the stack of toasts is is a host's convention,
+  `toast-placement` ([tokens.md](tokens.md), "Host conventions"; D6), so an app no longer chooses it per `Toaster`.
+  The token's default is the old default, `bottomRight`, so an app that did not set `placement` sees no change.
+  Made as the maintainer decided.
+  Migration:
+  - TSX: drop `placement`. A screen that needs another place wraps its `Toaster` in a `ThemeScope` that sets the
+    token, numbered in `ToastPlacement`'s order (0 `topLeft` … 5 `bottomRight`):
+    `<ThemeScope tokens={{ "toast-placement": 1 }}><Toaster /></ThemeScope>`.
+  - Rust: drop `.placement(…)`; `theme_scope().tokens(ScopeTokens::new().set("toast-placement",
+    ToastPlacement::TopCenter as u8)).child(toaster())`.
+- **`Toaster`'s and a toast's `closeButton` can only take the "×" away (V1: a default, and what a value means).**
+  `true` used to show the "×" on every toast; it now leaves it to `toast-close-button-visible` (D6), whose default,
+  0, shows none. Made as the maintainer decided. `Toaster`'s default is now `true` (it was `false`), and `false`, on a toaster or a toast, still
+  shows none, so an app that set neither sees no change. Migration: an app that showed the "×" with `closeButton`
+  asks its host for `toast-close-button-visible` 1 (2: on hover), or sets it in a `ThemeScope` around its `Toaster`
+  (`tokens={{ "toast-close-button-visible": 1 }}`); a toast that never times out gives the user a button of its
+  own (an action, a cancel).
 
 ## What review checks
 

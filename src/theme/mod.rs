@@ -4,7 +4,7 @@
 //! `docs/tokens.md`.
 
 mod file;
-mod host;
+pub(crate) mod host;
 mod resolve;
 mod scope;
 pub mod seeds;

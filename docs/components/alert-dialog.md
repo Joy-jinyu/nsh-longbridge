@@ -166,11 +166,11 @@ Panel, overlay and motion: `Dialog`'s (dialog.md "Look", "Long content" and "Mot
 |---|---|---|
 | panel, `md` | `max-w-[calc(100%-2rem)] … sm:max-w-lg` | As `Dialog`: up to `dialog-max-width` (512) |
 | panel, `sm` | `data-[size=sm]:max-w-xs` | Up to `alert-dialog-max-width-sm` (320) at every window width |
-| `AlertDialogHeader` | `grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center`, from `sm` (size default) `place-items-start text-left`; with media `grid-rows-[auto_auto_1fr] gap-x-6`, from `sm` the media spans two rows on the left | A grid of one column, row gap `alert-dialog-header-gap` (8, `dialog-header-gap`: a `DialogHeader`'s gap, not `gap-1.5`'s off-scale 6). Centered (text, and the media by its auto margins) while the window is narrower than 640 or the size is `sm`; otherwise start-aligned. With an `AlertDialogMedia`: centered, the media is a row above the title; start-aligned, the columns are `auto minmax(0, 1fr)` and the rows `auto minmax(0, 1fr)` (see NSH gaps 2), the media spans both rows on the left and the title and description start at column 2, `spacing × 6` (24) from it |
+| `AlertDialogHeader` | `grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center`, from `sm` (size default) `place-items-start text-left`; with media `grid-rows-[auto_auto_1fr] gap-x-6`, from `sm` the media spans two rows on the left | A grid of one column, row gap `alert-dialog-header-gap` (8, `dialog-header-gap`: a `DialogHeader`'s gap, not `gap-1.5`'s off-scale 6). Centered (text, and the media by its auto margins) while the window is narrower than 640 or the size is `sm`; otherwise start-aligned (`dialog-header-align` 1 or 2: start-aligned or centered at every width, the size `sm` still centered). With an `AlertDialogMedia`: centered, the media is a row above the title; start-aligned, the columns are `auto minmax(0, 1fr)` and the rows `auto minmax(0, 1fr)` (see NSH gaps 2), the media spans both rows on the left and the title and description start at column 2, `spacing × 6` (24) from it |
 | `AlertDialogMedia` | `mb-2 inline-flex size-16 items-center justify-center rounded-md bg-muted *:[svg]:size-8` | A square `alert-dialog-media-size` (64), content centered, corners `radius-md`, fill `alert-dialog-media` (`muted`); bottom margin 8 while centered above the title; icons `alert-dialog-media-icon-size` (32) |
 | `AlertDialogTitle` | `text-lg font-semibold` | Size `dialog-title-font-size` (18), line height from foundation (28: no `leading-none`, unlike `DialogTitle`), `font-weight-semibold` |
 | `AlertDialogDescription` | `text-sm text-muted-foreground` | As `DialogDescription` |
-| `AlertDialogFooter` | `flex flex-col-reverse gap-2 sm:flex-row sm:justify-end`; size `sm`: `grid grid-cols-2` | `md`: as `DialogFooter` (a reversed column below 640, a row at the end from 640). `sm`: two equal columns at every width (Cancel left, action right), gap 8 |
+| `AlertDialogFooter` | `flex flex-col-reverse gap-2 sm:flex-row sm:justify-end`; size `sm`: `grid grid-cols-2` | `md`: as `DialogFooter` (a reversed column below 640, a row at the end from 640; `dialog-footer-layout` and `dialog-footer-order` change both). `sm`: a grid of two equal columns at every width (Cancel left, action right; a lone button half the row), gap 8; `dialog-footer-order` 1 puts the action left, the buttons then sharing the row |
 
 - "Has media" (CSS's `has-data-[slot=alert-dialog-media]:`) is context, not a selector (NSH has no `:has()`): the
   media registers with the header on mount and clears on cleanup, as `CardAction` does with `CardHeader`.
@@ -217,6 +217,8 @@ It reads every `dialog-*` token (dialog.md "Tokens"). Its own, generated from th
 - The panel, overlay, radius, shadow, padding, gaps, title and description of an alert dialog follow the `dialog-*`
   tokens: a theme that rounds dialogs rounds alerts too. A scope can still change them for alerts alone.
 - The media's corners are `radius-md` (`rounded-md`), not a token of its own.
+- A host's dialog conventions (`dialog-header-align`, `dialog-footer-layout`, `dialog-footer-order`) are `Dialog`'s
+  tokens and apply here too (dialog.md Decisions 16); `dialog-close-button-visible` does not, as an alert has no "×".
 
 ## Examples
 

@@ -1527,3 +1527,248 @@ fn the_triggers_openings_do_not_use_press_position() {
         [vec![trigger.origin.x.0 + at.x.0 - 400.0, 0.0]]
     );
 }
+
+/// `Basic`'s dialog, open, in a scope setting a host's conventions.
+fn hosted(tokens: &'static [(&'static str, &'static str)]) -> impl IntoElement {
+    let scope = tokens
+        .iter()
+        .fold(ScopeTokens::new(), |s, (name, value)| s.set(name, *value));
+    view().items_start().child(
+        theme_scope().tokens(scope).child(
+            dialog().default_open(true).child(
+                dialog_content()
+                    .child(
+                        dialog_header()
+                            .test_id("header")
+                            .child(dialog_title().test_id("title").child("Edit profile")),
+                    )
+                    .child(
+                        dialog_footer()
+                            .child(dialog_close().child("Cancel"))
+                            .child(button().child("Save changes")),
+                    ),
+            ),
+        ),
+    )
+}
+
+#[component]
+fn Reversed() -> impl IntoElement {
+    hosted(&[("dialog-footer-order", "1")])
+}
+
+#[component]
+fn Shared() -> impl IntoElement {
+    hosted(&[("dialog-footer-layout", "2"), ("dialog-footer-order", "1")])
+}
+
+#[component]
+fn RowStart() -> impl IntoElement {
+    hosted(&[("dialog-footer-layout", "1"), ("dialog-header-align", "1")])
+}
+
+#[component]
+fn CenteredBare() -> impl IntoElement {
+    hosted(&[
+        ("dialog-header-align", "2"),
+        ("dialog-close-button-visible", "0"),
+    ])
+}
+
+/// The panel's start and end, inside its padding (24) and edge (1).
+fn inner(app: &Headless) -> (f32, f32) {
+    let panel = panel(app);
+    (
+        panel.origin.x.0 + 25.0,
+        panel.origin.x.0 + panel.size.width.0 - 25.0,
+    )
+}
+
+/// `dialog-footer-order` 1 (Windows): the confirming button first, the
+/// row still at the end.
+#[test]
+fn footer_order_1_puts_the_confirming_button_first() {
+    let mut app = start_at::<Reversed>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let save = bounds(&app, "role:button[Save changes]");
+    assert_eq!(cancel.origin.y, save.origin.y, "one row");
+    assert!(save.origin.x < cancel.origin.x, "Save first");
+    let (_, end) = inner(&app);
+    assert!((cancel.origin.x.0 + cancel.size.width.0 - end).abs() < 0.5);
+}
+
+/// `dialog-footer-layout` 2: the buttons share the panel's width.
+#[test]
+fn footer_layout_2_shares_the_width() {
+    let mut app = start_at::<Shared>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let save = bounds(&app, "role:button[Save changes]");
+    let (start, end) = inner(&app);
+    assert_eq!(cancel.origin.y, save.origin.y, "one row");
+    assert_eq!(cancel.size.width, save.size.width, "as wide");
+    assert!((save.origin.x.0 - start).abs() < 0.5, "Save at the start");
+    assert!((cancel.origin.x.0 + cancel.size.width.0 - end).abs() < 0.5);
+}
+
+/// On a narrow window, `dialog-footer-layout` 1 keeps the row and
+/// `dialog-header-align` 1 the title at the start.
+#[test]
+fn a_hosts_tokens_override_the_narrow_windows_layout() {
+    let mut app = start_at::<RowStart>(390.0, false);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let save = bounds(&app, "role:button[Save changes]");
+    assert_eq!(cancel.origin.y, save.origin.y, "one row");
+    assert!(cancel.origin.x < save.origin.x, "in order");
+    let (start, _) = inner(&app);
+    let title = bounds(&app, "id:title");
+    assert!((title.origin.x.0 - start).abs() < 0.5, "start: {title:?}");
+}
+
+/// On a wide window, `dialog-header-align` 2 centers the title and
+/// `dialog-close-button-visible` 0 leaves the "×" out.
+#[test]
+fn a_hosts_tokens_center_the_title_and_drop_the_close_button() {
+    let mut app = start_at::<CenteredBare>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(!app.screen().matches("role:button[Close]").unwrap());
+    let (start, end) = inner(&app);
+    let title = bounds(&app, "id:title");
+    let middle = title.origin.x.0 + title.size.width.0 / 2.0;
+    assert!(
+        (middle - (start + end) / 2.0).abs() < 0.5,
+        "centered: {title:?}"
+    );
+}
+
+/// A dialog under `dialog-close-button-visible` `token`, its content's
+/// `showCloseButton` `prop` (left out for `None`).
+fn close_case(token: &'static str, prop: Option<bool>) -> impl IntoElement {
+    let content = dialog_content().child(dialog_title().child("Edit profile"));
+    let content = match prop {
+        Some(p) => content.show_close_button(p),
+        None => content,
+    };
+    theme_scope()
+        .tokens(ScopeTokens::new().set("dialog-close-button-visible", token))
+        .child(dialog().default_open(true).child(content))
+}
+
+#[component]
+fn HostShowsPropLeftOut() -> impl IntoElement {
+    close_case("1", None)
+}
+
+#[component]
+fn HostShowsPropFalse() -> impl IntoElement {
+    close_case("1", Some(false))
+}
+
+#[component]
+fn HostHidesPropTrue() -> impl IntoElement {
+    close_case("0", Some(true))
+}
+
+fn shows_close<C: Component<Props = ()>>() -> bool {
+    let mut app = start_at::<C>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Edit profile"));
+    app.screen().matches("role:button[Close]").unwrap()
+}
+
+/// The "×" is the host's convention: `showCloseButton` left out follows
+/// `dialog-close-button-visible`, `false` takes the "×" away, and `true`
+/// cannot add one the host leaves out.
+#[test]
+fn the_close_button_shows_where_the_host_and_the_content_both_allow_it() {
+    assert!(
+        shows_close::<HostShowsPropLeftOut>(),
+        "left out: as the token"
+    );
+    assert!(!shows_close::<HostShowsPropFalse>(), "false wins over 1");
+    assert!(
+        !shows_close::<HostHidesPropTrue>(),
+        "true does not force it"
+    );
+}
+
+/// `Basic`'s dialog, open, its footer's classes and Cancel's the app's.
+fn classed(
+    tokens: &'static [(&'static str, &'static str)],
+    footer: &'static str,
+    cancel: &'static str,
+) -> impl IntoElement {
+    let scope = tokens
+        .iter()
+        .fold(ScopeTokens::new(), |s, (name, value)| s.set(name, *value));
+    view().items_start().child(
+        theme_scope().tokens(scope).child(
+            dialog().default_open(true).child(
+                dialog_content()
+                    .child(
+                        dialog_header()
+                            .test_id("header")
+                            .child(dialog_title().child("Edit profile")),
+                    )
+                    .child(
+                        dialog_footer()
+                            .app_class(Some(footer.into()))
+                            .child(
+                                dialog_close()
+                                    .app_class(Some(cancel.into()))
+                                    .child("Cancel"),
+                            )
+                            .child(button().child("Save changes")),
+                    ),
+            ),
+        ),
+    )
+}
+
+#[component]
+fn CancelApart() -> impl IntoElement {
+    classed(&[], "", "mr-auto")
+}
+
+#[component]
+fn ReversedAtStart() -> impl IntoElement {
+    classed(&[("dialog-footer-order", "1")], "justify-start", "")
+}
+
+/// Under the default tokens the footer's buttons are its own children, as
+/// before the host conventions: a button's `mr-auto` takes it to the start
+/// of the row.
+#[test]
+fn a_buttons_own_classes_place_it_in_the_default_footer() {
+    let mut app = start_at::<CancelApart>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let save = bounds(&app, "role:button[Save changes]");
+    let (start, end) = inner(&app);
+    assert!(
+        (cancel.origin.x.0 - start).abs() < 0.5,
+        "Cancel at the start: {cancel:?}"
+    );
+    assert!(
+        (save.origin.x.0 + save.size.width.0 - end).abs() < 0.5,
+        "Save at the end: {save:?}"
+    );
+}
+
+/// `dialog-footer-order` 1 keeps what the footer's `justify-start` means:
+/// the reversed buttons at the start of the row.
+#[test]
+fn a_reversed_footers_justify_start_keeps_the_buttons_at_the_start() {
+    let mut app = start_at::<ReversedAtStart>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let save = bounds(&app, "role:button[Save changes]");
+    let (start, _) = inner(&app);
+    assert!(save.origin.x < cancel.origin.x, "Save first");
+    assert!(
+        (save.origin.x.0 - start).abs() < 0.5,
+        "at the start: {save:?}"
+    );
+}

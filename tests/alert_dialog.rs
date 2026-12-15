@@ -103,6 +103,12 @@ fn Small() -> impl IntoElement {
     logged(Size::Sm, true, true)
 }
 
+/// A small alert with its action alone.
+#[component]
+fn SmallActionOnly() -> impl IntoElement {
+    logged(Size::Sm, false, false)
+}
+
 #[component]
 fn WithMedia() -> impl IntoElement {
     logged(Size::Md, true, true)
@@ -884,5 +890,66 @@ fn from_tsx_opened_by_the_app_it_grows_out_of_press_position() {
     assert_eq!(
         transform(&graph, panel, TransformKind::Scale),
         [vec![0.2, 1.0]]
+    );
+}
+
+/// A small alert in a scope reversing the buttons (`dialog-footer-order`
+/// 1); a medium one with media whose header is centered on a wide window
+/// (`dialog-header-align` 2).
+#[component]
+fn HostSmall() -> impl IntoElement {
+    nsh_longbridge::theme_scope()
+        .tokens(nsh_longbridge::ScopeTokens::new().set("dialog-footer-order", 1))
+        .child(logged(Size::Sm, true, false))
+}
+
+#[component]
+fn HostCentered() -> impl IntoElement {
+    nsh_longbridge::theme_scope()
+        .tokens(nsh_longbridge::ScopeTokens::new().set("dialog-header-align", 2))
+        .child(logged(Size::Md, true, true))
+}
+
+/// `dialog-footer-order` 1: a small alert's action first, the buttons
+/// still sharing the width.
+#[test]
+fn footer_order_1_puts_a_small_alerts_action_first() {
+    let mut app = start::<HostSmall>(true);
+    open(&mut app);
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let action = bounds(&app, "role:button[Continue]");
+    assert_eq!(cancel.origin.y, action.origin.y, "side by side");
+    assert!(action.origin.x < cancel.origin.x, "the action first");
+    assert_eq!(cancel.size.width.0, (320.0 - 50.0 - 8.0) / 2.0);
+}
+
+/// `dialog-header-align` 2: on a wide window the media is above a
+/// centered title, not beside it.
+#[test]
+fn header_align_2_centers_an_alerts_header_on_a_wide_window() {
+    let mut app = start::<HostCentered>(true);
+    open(&mut app);
+    let panel = panel(&app);
+    let media = bounds(&app, "id:media");
+    let title = bounds(&app, "id:title");
+    let middle = panel.origin.x.0 + panel.size.width.0 / 2.0;
+    assert!((media.origin.x.0 + 32.0 - middle).abs() < 0.5, "{media:?}");
+    assert!(
+        media.origin.y.0 + 64.0 <= title.origin.y.0,
+        "above the title"
+    );
+}
+
+/// `sm` with one button: half the row, as two would share it (a grid of
+/// two columns), under the default `dialog-footer-layout`.
+#[test]
+fn a_small_alerts_lone_button_takes_half_the_row() {
+    let mut app = start::<SmallActionOnly>(true);
+    open(&mut app);
+    let action = bounds(&app, "role:button[Continue]");
+    assert_eq!(
+        action.size.width.0,
+        (320.0 - 50.0 - 8.0) / 2.0,
+        "{action:?}"
     );
 }

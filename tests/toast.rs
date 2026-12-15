@@ -70,6 +70,12 @@ fn Basic() -> impl IntoElement {
     app(saved, toaster().into_element())
 }
 
+/// `toaster` under a host's tokens: where the stack is and whether toasts
+/// show the "×" are the host's, set in a `ThemeScope` around the toaster.
+fn hosted(tokens: ScopeTokens, toaster: impl IntoElement) -> AnyElement {
+    theme_scope().tokens(tokens).child(toaster).into_element()
+}
+
 fn show(app: &mut Headless) {
     app.press("role:button[Show]").unwrap();
     app.run_for(Duration::from_millis(500)).unwrap();
@@ -259,14 +265,17 @@ fn the_stack_sits_at_the_bottom_right() {
     assert_eq!(alert.origin.y.0 + alert.size.height.0, 600.0 - 24.0);
 }
 
+/// A host putting toasts at the top center, each with a "×".
 #[component]
 fn TopCenter() -> impl IntoElement {
     app(
         saved,
-        toaster()
-            .placement(ToastPlacement::TopCenter)
-            .close_button(true)
-            .into_element(),
+        hosted(
+            ScopeTokens::new()
+                .set("toast-placement", ToastPlacement::TopCenter as u8)
+                .set("toast-close-button-visible", 1),
+            toaster(),
+        ),
     )
 }
 
@@ -291,10 +300,10 @@ fn Offset() -> impl IntoElement {
     });
     let inner = app(
         saved,
-        toaster()
-            .placement(ToastPlacement::TopRight)
-            .offset(move || offset.get())
-            .into_element(),
+        hosted(
+            ScopeTokens::new().set("toast-placement", ToastPlacement::TopRight as u8),
+            toaster().offset(move || offset.get()),
+        ),
     );
     view()
         .child(inner)
@@ -323,7 +332,7 @@ fn offset_sets_the_stacks_distance_from_the_sides_it_gives() {
     assert_eq!(alert.origin.x.0 + alert.size.width.0, 800.0 - 64.0);
 }
 
-/// `closeButton`: the "×" at the top-end corner, inside the toast, closes
+/// The "×" (`toast-close-button-visible` 1): at the top-end corner, inside the toast, closes
 /// it, answering nothing.
 #[test]
 fn the_close_button_dismisses_it() {
@@ -761,7 +770,6 @@ fn make_named(_: u32) -> nsh_longbridge::ToastBuilder {
         .description("Sunday at 9:00")
         .action("undo", "Undo")
         .cancel("keep", "Keep")
-        .close_button(true)
         .duration(None)
         .test_id("created")
         .action_test_id("created-undo")
@@ -772,7 +780,13 @@ fn make_named(_: u32) -> nsh_longbridge::ToastBuilder {
 
 #[component]
 fn Named() -> impl IntoElement {
-    app(make_named, toaster().into_element())
+    app(
+        make_named,
+        hosted(
+            ScopeTokens::new().set("toast-close-button-visible", 1),
+            toaster(),
+        ),
+    )
 }
 
 /// `testID` names the toast (the `alert`), `actionTestID`, `cancelTestID`
@@ -1312,7 +1326,10 @@ fn reduced_motion_shows_no_bar() {
 fn TopArchived() -> impl IntoElement {
     app(
         make_archived,
-        toaster().placement(ToastPlacement::TopRight).into_element(),
+        hosted(
+            ScopeTokens::new().set("toast-placement", ToastPlacement::TopRight as u8),
+            toaster(),
+        ),
     )
 }
 
@@ -1660,4 +1677,127 @@ fn a_collapsed_stacks_back_layers_take_no_focus() {
     app.run_for(Duration::from_millis(600)).unwrap();
     assert!(app.shows("Older"), "{:?}", app.screen().texts());
     assert!(!app.shows("log:answer:undo"), "{:?}", app.screen().texts());
+}
+
+/// A toaster whose `closeButton` is left out, in a scope putting toasts at
+/// the top center with a "×" shown on hover.
+#[component]
+fn HostTop() -> impl IntoElement {
+    app(
+        saved,
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("toast-placement", 1)
+                    .set("toast-close-button-visible", 2),
+            )
+            .child(toaster())
+            .into_element(),
+    )
+}
+
+/// The same scope around a toaster with `closeButton={false}`.
+#[component]
+fn HostNoClose() -> impl IntoElement {
+    app(
+        saved,
+        hosted(
+            ScopeTokens::new()
+                .set("toast-placement", 1)
+                .set("toast-close-button-visible", 2),
+            toaster().close_button(false),
+        ),
+    )
+}
+
+/// `toast-placement` 1 puts a toaster's stack at the top center;
+/// `toast-close-button-visible` 2 shows the "×" only while the pointer is
+/// on the toast.
+#[test]
+fn a_toasters_placement_and_close_button_follow_the_hosts_tokens() {
+    let (mut app, styles) = common::start_styled::<HostTop>(true);
+    show(&mut app);
+    let alert = bounds(&app, "role:alert[Event created. Sunday at 9:00]");
+    assert_eq!(alert.origin.y.0, 24.0, "at the top: {alert:?}");
+    let middle = alert.origin.x.0 + alert.size.width.0 / 2.0;
+    assert!((middle - 400.0).abs() < 0.5, "centered: {alert:?}");
+    let close = "role:button[Close]";
+    assert_eq!(common::style(&app, &styles, close).opacity, 0.0, "hidden");
+    app.hover("text:Sunday at 9:00").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(common::style(&app, &styles, close).opacity, 1.0, "shown");
+}
+
+/// A toaster's `closeButton={false}` takes away the "×" the host shows;
+/// the stack stays where the host puts it.
+#[test]
+fn a_toasters_close_button_false_wins_over_the_hosts_token() {
+    let mut app = start::<HostNoClose>(true);
+    show(&mut app);
+    let alert = bounds(&app, "role:alert[Event created. Sunday at 9:00]");
+    assert_eq!(alert.origin.y.0, 24.0, "at the top: {alert:?}");
+    assert!(!app.screen().matches("role:button[Close]").unwrap());
+}
+
+/// Two toasts under a host that shows the "×": the first takes its own
+/// away (`closeButton: false`), the second leaves it to the host.
+fn make_own_close(n: u32) -> nsh_longbridge::ToastBuilder {
+    let t = toast(if n == 1 { "Plain" } else { "Closable" }).duration(None);
+    if n == 1 { t.close_button(false) } else { t }
+}
+
+#[component]
+fn HostCloses() -> impl IntoElement {
+    app(
+        make_own_close,
+        hosted(
+            ScopeTokens::new().set("toast-close-button-visible", 1),
+            toaster().visible_toasts(1),
+        ),
+    )
+}
+
+/// A toast's own `closeButton: false` takes the host's "×" away; one that
+/// leaves it out follows the host.
+#[test]
+fn a_toasts_own_close_button_false_wins_over_the_hosts_token() {
+    let mut app = start::<HostCloses>(true);
+    show(&mut app);
+    assert!(app.shows("Plain"));
+    assert!(!app.screen().matches("role:button[Close]").unwrap());
+    app.press("role:button[Dismiss]").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    show(&mut app);
+    assert!(app.shows("Closable"));
+    assert!(app.screen().matches("role:button[Close]").unwrap());
+}
+
+fn make_forced(_: u32) -> nsh_longbridge::ToastBuilder {
+    toast("Forced").close_button(true).duration(None)
+}
+
+/// `closeButton` `true` on a toast and on its toaster, under the default
+/// `toast-close-button-visible` (0).
+#[component]
+fn Forced() -> impl IntoElement {
+    app(make_forced, toaster().close_button(true).into_element())
+}
+
+/// Neither a toast nor its toaster adds a "×" the host leaves out: `true`
+/// leaves it to the token.
+#[test]
+fn a_close_button_the_host_leaves_out_cannot_be_forced_in() {
+    let mut app = start::<Forced>(true);
+    show(&mut app);
+    assert!(app.shows("Forced"));
+    assert!(!app.screen().matches("role:button[Close]").unwrap());
+}
+
+/// Without a pointer, `toast-close-button-visible` 2 shows the "×" all the time.
+#[test]
+fn on_a_touch_screen_a_close_button_shown_on_hover_is_always_shown() {
+    let (mut app, styles) = common::start_styled::<HostTop>(false);
+    show(&mut app);
+    let close = "role:button[Close]";
+    assert_eq!(common::style(&app, &styles, close).opacity, 1.0);
 }

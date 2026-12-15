@@ -30,6 +30,7 @@ use crate::{
         trigger,
         typography::{line_height, reset_inherited, semibold},
     },
+    theme::host::host_choice,
     theme::{
         Theme, Token, kind,
         seeds::{DURATION, SPACING},
@@ -95,15 +96,194 @@ tokens! {
     /// The panel's scale at the point pressed, as it starts to grow from
     /// there (`dialog-from-press`).
     DIALOG_FROM_PRESS_SCALE: Number = "dialog-from-press-scale" => |t| t.value(0.2),
+    /// Whether a `DialogContent` shows the "×" at its top right (1) or not (0),
+    /// for a host whose dialogs close with their buttons alone. A content's
+    /// `showCloseButton`, `false`, takes it away.
+    DIALOG_CLOSE_BUTTON_VISIBLE: Number = "dialog-close-button-visible" => |t| t.value(1.0),
+    /// How a dialog's title and description align: 0 centered on a window
+    /// narrower than 640 and start-aligned from 640, 1 start-aligned, 2
+    /// centered. `DialogHeader`, `AlertDialogHeader` (but at size `sm`,
+    /// always centered).
+    DIALOG_HEADER_ALIGN: Number = "dialog-header-align" => |t| t.value(0.0),
+    /// How a dialog's buttons are laid out: 0 a column on a window narrower
+    /// than 640 and a row at the end from 640, 1 a row at the end, 2 a row
+    /// of buttons sharing the panel's width, 3 a column. `DialogFooter`,
+    /// `AlertDialogFooter` (but at size `sm`, always two equal columns).
+    DIALOG_FOOTER_LAYOUT: Number = "dialog-footer-layout" => |t| t.value(0.0),
+    /// The order of a dialog's buttons, written dismissing first and
+    /// confirming last: 0 as written (the confirming one at the row's end,
+    /// at the column's top), 1 the other way round (the confirming one at
+    /// the row's start, at the column's bottom).
+    DIALOG_FOOTER_ORDER: Number = "dialog-footer-order" => |t| t.value(0.0),
 }
 
 /// The window width from which a dialog's header is start-aligned and its
-/// footer a row (Tailwind's `sm`).
+/// footer a row (Tailwind's `sm`), while `dialog-header-align` and
+/// `dialog-footer-layout` are 0.
 const WIDE: f32 = 640.0;
 
 /// Whether the window is at least Tailwind's `sm` wide (tracked).
 pub(crate) fn wide() -> bool {
     window().width >= px(WIDE)
+}
+
+/// How a dialog's title and description align: `dialog-header-align`'s
+/// values, in their numbers' order (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum DialogHeaderAlign {
+    /// Centered on a window narrower than 640, start-aligned from 640.
+    #[default]
+    Auto = 0,
+    /// Start-aligned.
+    Start = 1,
+    /// Centered.
+    Center = 2,
+}
+
+host_choice!(DialogHeaderAlign => DIALOG_HEADER_ALIGN {
+    Auto = 0: "Centered on a window narrower than 640, start-aligned from 640",
+    Start = 1: "Start-aligned",
+    Center = 2: "Centered",
+});
+
+/// How a dialog's buttons are laid out: `dialog-footer-layout`'s values,
+/// in their numbers' order (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum DialogFooterLayout {
+    /// A column on a window narrower than 640, a row at the end from 640.
+    #[default]
+    Auto = 0,
+    /// A row at the end.
+    Row = 1,
+    /// A row of buttons sharing the panel's width.
+    Fill = 2,
+    /// A column, each button as wide as the panel.
+    Column = 3,
+}
+
+host_choice!(DialogFooterLayout => DIALOG_FOOTER_LAYOUT {
+    Auto = 0: "A column on a window narrower than 640, a row at the end from 640",
+    Row = 1: "A row at the end",
+    Fill = 2: "A row of buttons sharing the panel's width",
+    Column = 3: "A column, each button as wide as the panel",
+});
+
+/// The order of a dialog's buttons, written dismissing first and
+/// confirming last: `dialog-footer-order`'s values, in their numbers' order
+/// (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum DialogFooterOrder {
+    /// As written: the confirming button at a row's end, a column's top.
+    #[default]
+    AsWritten = 0,
+    /// Reversed: the confirming button at a row's start, a column's bottom.
+    Reversed = 1,
+}
+
+host_choice!(DialogFooterOrder => DIALOG_FOOTER_ORDER {
+    AsWritten = 0: "As written: the confirming button at a row's end, a column's top",
+    Reversed = 1: "Reversed: the confirming button at a row's start, a column's bottom",
+});
+
+/// Whether a dialog's header is start-aligned (`dialog-header-align`;
+/// tracked).
+pub(crate) fn header_start(t: Theme) -> bool {
+    match DialogHeaderAlign::of(t) {
+        DialogHeaderAlign::Start => true,
+        DialogHeaderAlign::Center => false,
+        DialogHeaderAlign::Auto => wide(),
+    }
+}
+
+/// How a dialog's buttons are laid out (`dialog-footer-layout`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FooterLayout {
+    /// A row at the end.
+    Row,
+    /// A row of buttons sharing the width.
+    Fill,
+    /// A column, each button as wide as the panel.
+    Column,
+    /// A grid of two equal columns (a small alert's).
+    Pair,
+}
+
+/// The layout `dialog-footer-layout` gives a dialog's buttons (tracked).
+pub(crate) fn footer_layout(t: Theme) -> FooterLayout {
+    match DialogFooterLayout::of(t) {
+        DialogFooterLayout::Row => FooterLayout::Row,
+        DialogFooterLayout::Fill => FooterLayout::Fill,
+        DialogFooterLayout::Column => FooterLayout::Column,
+        DialogFooterLayout::Auto if wide() => FooterLayout::Row,
+        DialogFooterLayout::Auto => FooterLayout::Column,
+    }
+}
+
+/// A dialog's buttons, laid out as `layout` says and ordered as
+/// `dialog-footer-order` says. Under the default tokens they are the
+/// footer's own children, as before the host conventions, so an app's
+/// classes on them (`mr-auto`, `flex-1`, `self-*`) and on the footer
+/// (`justify-*`) mean what they meant. A host's other choices take a box
+/// around them (reversed, which the footer's `justify-*` then places as it
+/// placed the buttons) and around each (sharing the width).
+pub(crate) fn footer(
+    t: Theme,
+    children: Prop<Children>,
+    layout: impl Fn() -> FooterLayout + Copy + 'static,
+) -> View {
+    let reversed = move || DialogFooterOrder::of(t) == DialogFooterOrder::Reversed;
+    let fill = move || matches!(layout(), FooterLayout::Fill | FooterLayout::Pair);
+    let own = computed(move || !reversed() && layout() != FooterLayout::Fill);
+    // What the buttons are placed in: made again only when it changes (not
+    // as a window's width turns a row into a column), so a button keeps
+    // its focus.
+    let shape = computed(move || (own.get(), !own.get() && fill()));
+    view()
+        .gap(move || t.length(DIALOG_FOOTER_GAP))
+        .style_with(move |s| match layout() {
+            FooterLayout::Pair if own.get() => s.grid().grid_cols(2),
+            FooterLayout::Row | FooterLayout::Fill | FooterLayout::Pair => {
+                s.flex_row().justify_end()
+            }
+            // Written first, the dismissing button is at the bottom.
+            FooterLayout::Column => s.flex_col_reverse(),
+        })
+        .child(dynamic(move || match shape.get() {
+            (true, _) => children.into_element(),
+            (false, each) => placed(t, children, layout, reversed, each).into_element(),
+        }))
+}
+
+/// A footer's buttons in a box of their own, reversed while `reversed`
+/// says, and with `each`, each in a box sharing the width (`Fill`, and a
+/// reversed `Pair`).
+fn placed(
+    t: Theme,
+    children: Prop<Children>,
+    layout: impl Fn() -> FooterLayout + Copy + 'static,
+    reversed: impl Fn() -> bool + Copy + 'static,
+    each: bool,
+) -> View {
+    let group = view()
+        .gap(move || t.length(DIALOG_FOOTER_GAP))
+        .style_with(move |s| match (layout(), reversed()) {
+            (FooterLayout::Column, false) => s.flex_col_reverse().w_full(),
+            (FooterLayout::Column, true) => s.flex_col().w_full(),
+            (_, false) => s.flex_row(),
+            (_, true) => s.flex_row_reverse(),
+        })
+        .style_when(each, |s| s.flex_1().min_w(px(0.0)));
+    if !each {
+        return group.child(children);
+    }
+    group.children_each(children, move |child, _| {
+        let placed = if child.is_text() {
+            text("").child(child).into_element()
+        } else {
+            child.into_element()
+        };
+        view().flex_1().min_w(px(0.0)).child(placed)
+    })
 }
 
 /// The easing of a dialog's motion (Tailwind's, as `foundation::motion`).
@@ -937,7 +1117,10 @@ pub struct DialogContentProps {
     /// `fullScreen`, the whole window (no margin, corners, edge or shadow).
     #[prop(default)]
     pub placement: Prop<DialogPlacement>,
-    /// The "×" button at the panel's top right (default true).
+    /// `false`: no "×" button at the panel's top right; `true` (the
+    /// default): as `dialog-close-button-visible` says (shown, by default).
+    /// The host's convention decides whether panels have one; a content can
+    /// take it away, never add it.
     #[prop(default = true)]
     pub show_close_button: Prop<bool>,
     /// Tailwind classes of the panel, after its own look
@@ -976,15 +1159,16 @@ pub fn DialogContent(props: DialogContentProps, _cx: Scope<NoEvent>) -> impl Int
         children: props.children,
     };
     // A `DialogHeader` inside leaves the "×" its room.
-    let shown = props.show_close_button;
-    provide_context(CloseShown(computed(move || shown.get())));
+    let asked = props.show_close_button;
+    let shown = computed(move || asked.get() && t.number(DIALOG_CLOSE_BUTTON_VISIBLE) != 0.0);
+    provide_context(CloseShown(shown));
     let placed = Placed {
         placement: props.placement,
     };
     content_placed(
         t,
         parts,
-        props.show_close_button,
+        move || shown.get(),
         move || t.length(DIALOG_MAX_WIDTH),
         placed,
     )
@@ -1374,7 +1558,8 @@ pub struct DialogHeaderProps {
 }
 
 /// A column holding a dialog's title and description: centered while the
-/// window is narrower than 640, start-aligned from 640. Beside the "×" it
+/// window is narrower than 640, start-aligned from 640 (as
+/// `dialog-header-align` says: always one or the other). Beside the "×" it
 /// leaves the button's room and a gap (`spacing × 2`) at its end (at both
 /// ends while centered, so it stays centered), so a long title wraps
 /// before it rather than under it.
@@ -1393,7 +1578,7 @@ pub fn DialogHeader(props: DialogHeaderProps, _cx: Scope<NoEvent>) -> impl IntoE
         .flex_col()
         .gap(move || t.length(DIALOG_HEADER_GAP))
         .style_with(move |s| {
-            if wide() {
+            if header_start(t) {
                 s.text_left().pr(room())
             } else {
                 s.text_center().px(room())
@@ -1493,19 +1678,12 @@ pub struct DialogFooterProps {
 
 /// The row of a dialog's buttons: at the end from 640 wide; narrower, a
 /// column with the first button at the bottom, each as wide as the panel.
+/// `dialog-footer-layout` and `dialog-footer-order` change both for a
+/// host's convention.
 #[component]
 pub fn DialogFooter(props: DialogFooterProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
-    view()
-        .gap(move || t.length(DIALOG_FOOTER_GAP))
-        .style_with(|s| {
-            if wide() {
-                s.flex_row().justify_end()
-            } else {
-                s.flex_col_reverse()
-            }
-        })
-        .child(props.children)
+    footer(t, props.children, move || footer_layout(t))
 }
 
 /// The props of [`DialogClose`]: `Button`'s, `outline` by default.

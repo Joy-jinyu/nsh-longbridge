@@ -225,7 +225,7 @@ mode is not offered: a non-modal panel is a `Popover`.
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `placement` | `placement` | `"center" \| "top" \| "fullScreen"` / `DialogPlacement` | `"center"` | Where the panel is: in the middle of the window, `dialog-top-offset` (96) below its top whatever the panel's height, or the whole window (no margin, corners, border or shadow; `dialog-max-width` is not used). See "Placement" |
-| `showCloseButton` | `show_close_button` | `boolean` | `true` | The "×" button at the top right |
+| `showCloseButton` | `show_close_button` | `boolean` | `true` | `false`: no "×" button at the panel's top right; `true`: as `dialog-close-button-visible` says (shown, by default). It can take the "×" away, never add one the host leaves out (Decisions 16) |
 | `class` / `style` | `class` / `style` | | | The panel, merged last |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
 | `closeClass` / `closeStyle` | `close_class` / `close_style` | | | The "×" button |
@@ -286,10 +286,10 @@ The builder setters follow the props; `trigger` takes any element, as `nsh/base`
 | layer | `fixed top-[50%] left-[50%] translate-…` | `inset-0`, centered both ways, `pointer-events: box-none`; bottom padding the software keyboard's height (`keyboard_height()`) so the panel stays centered above a software keyboard |
 | panel | `grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg sm:max-w-lg` | A column, gap `dialog-gap` (16), padding `dialog-padding` (24), width 100% of the layer up to `dialog-max-width` (512) with `dialog-margin` (16) kept on each side; no taller than the window's room (see "Long content"), what it holds past that cut at its edge (`overflow: hidden`); corners `dialog-radius` (`radius-lg`, 10); border `border-width` × `dialog-border`; fill `dialog`; text `dialog-foreground`, 14 (`text-sm`, see Decisions 4); shadow tier `dialog-shadow` (4) |
 | close | `absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 … size-4` | An `nsh/base` `Button` with the `x` icon at `icon-size-md` (16), absolutely placed with its end `dialog-close-offset` (24, `dialog-padding`) inside the panel's right edge, on the content's trailing edge, and centered on the title's first line (`dialog-close-offset` + (`dialog-title-font-size` − 16) / 2 = 25 from the top: the title's line is its font size; Decisions 9); opacity `dialog-close-opacity` (0.7), 1 under the pointer, while focused and while held (sunk to `scale-active-sm`, 0.9, then: "States"); corners `radius-xs` (2, Tailwind's `rounded-xs`); focus ring: the library's (`ring-width` 3, `ring` at `ring-opacity`, outside), not a 2 + offset one; named "Close" (`labels`) |
-| `DialogHeader` | `flex flex-col gap-2 text-center sm:text-left` | A column, gap `dialog-header-gap` (8); text centered while the window is narrower than 640 (Tailwind's `sm`), start-aligned from 640; beside the "×" (`showCloseButton`) it leaves the button's 16 and `spacing × 2` (8) at its end, at both ends while centered |
+| `DialogHeader` | `flex flex-col gap-2 text-center sm:text-left` | A column, gap `dialog-header-gap` (8); text centered while the window is narrower than 640 (Tailwind's `sm`), start-aligned from 640 (`dialog-header-align` 1 or 2: always start-aligned or centered); beside the "×" (`showCloseButton`) it leaves the button's 16 and `spacing × 2` (8) at its end, at both ends while centered |
 | `DialogTitle` | `text-lg leading-none font-semibold` | Size `dialog-title-font-size` (`text-lg`, 18), line height 1 (18, `leading-none`), `font-weight-semibold` |
 | `DialogDescription` | `text-sm text-muted-foreground` | Size `dialog-description-font-size` (`text-sm`, 14), line height from foundation (20), color `dialog-description-foreground` (`muted-foreground`) |
-| `DialogFooter` | `flex flex-col-reverse gap-2 sm:flex-row sm:justify-end` | Narrower than 640: a column in reverse order (the first button at the bottom, each as wide as the panel), gap `dialog-footer-gap` (8); from 640: a row at the end |
+| `DialogFooter` | `flex flex-col-reverse gap-2 sm:flex-row sm:justify-end` | Narrower than 640: a column in reverse order (the first button at the bottom, each as wide as the panel), gap `dialog-footer-gap` (8); from 640: a row at the end. `dialog-footer-layout` 1, 2, 3: always a row at the end, a row of buttons sharing the width, a column; `dialog-footer-order` 1 reverses the order (Decisions 16) |
 
 ### Placement
 
@@ -460,6 +460,10 @@ Values are those of `nsh/base`'s default theme.
 | `dialog-animate` | number | `1` | 1 |
 | `dialog-from-press` | number | `1` | 1 |
 | `dialog-from-press-scale` | number | `0.2` | 0.2 |
+| `dialog-close-button-visible` | number | `1` | 1 |
+| `dialog-header-align` | number | `0` | 0 |
+| `dialog-footer-layout` | number | `0` | 0 |
+| `dialog-footer-order` | number | `0` | 0 |
 <!-- /tokens -->
 - `dialog` is not a semantic token, so the panel's fill is the component's (`background`, `bg-background`)
   and the text on it `dialog-foreground`. A dialog the color of cards sets `"dialog": "var(--card)"`.
@@ -470,6 +474,8 @@ Values are those of `nsh/base`'s default theme.
   changes dialog titles too.
 - `dialog-duration` is a number of milliseconds derived from the `duration` seed (4/3 of 150), so a theme that
   slows everything slows dialogs too.
+- `dialog-close-button-visible`, `dialog-header-align`, `dialog-footer-layout` and `dialog-footer-order` are a host's
+  conventions (Decisions 16), numbers whose defaults are the look above; `AlertDialog` reads the last three too.
 - Other tokens it reads: `border-width`, `radius-xs` (the semantic `max(radius − 8, 0)`, 2, Tailwind's
   `rounded-xs`; added with this component, see Decisions 5), `font-weight-semibold`, `icon-size-md`, `ring-width`,
   `ring`, `ring-opacity`, `touch-target`, `shadow`.
@@ -643,7 +649,7 @@ Settled in review.
     would leave `placement` meaning nothing while it is on (api-design.md U1, as NSH's `WindowMode`
     `"normal" | "maximized" | "fullScreen"` replaced a window's full screen toggle). `AlertDialog` has no
     `placement`: a question the user must answer stays in the middle.
-    The names are NSH's: where a thing goes is a `placement` (`Popover`'s, the `Toaster`'s), never a `position`,
+    The names are NSH's: where a thing goes is a `placement` (`Popover`'s, `HoverCard`'s), never a `position`,
     which is a point; `fullScreen` is the word NSH's dialogs and windows use for covering it all
     (`presentation="fullScreen"`, a window's `"fullScreen"` mode), as a camelCase value (N5).
 11. **`toasts` on `Dialog`, `true` by default**: a toast must not be missed, so the topmost dialog draws the stack
@@ -704,3 +710,28 @@ Settled in review.
     passes a press's `pagePosition`. `Point | null`, `null` by default: not given means no point (D4). `Sheet` does
     not take it: its panel slides in from its edge. `CommandDialog` does not either: its panel is at the top, which
     zooms in place.
+16. **A host's dialog conventions are tokens** ([tokens.md](../tokens.md), "Host conventions"). The platforms'
+    guidelines lay a dialog out differently, and it is the host, not the screen, that follows one:
+    - The buttons' order, `dialog-footer-order`: Windows puts the "do it" button leftmost and the safe one rightmost
+      ([Dialog controls](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/dialogs-and-flyouts/dialogs));
+      Apple places the default button "on the trailing side of a row or at the top of a stack"
+      ([Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts), "Buttons"), as Material 3's
+      [Dialogs](https://m3.material.io/components/dialogs/guidelines) and the web's dialogs do. Apps write it
+      last (a `DialogClose` "Cancel", then the action), as shadcn/ui's examples do; 1 reverses the order drawn.
+    - The buttons' layout, `dialog-footer-layout`: a row at the end (macOS, Material 3), a row of buttons sharing the
+      width (Windows' `ContentDialog`, iOS's two-button alerts), a column (iOS's alerts of three or more), or the
+      window-width rule, shadcn/ui's `flex-col-reverse sm:flex-row`, the default.
+    - The header's alignment, `dialog-header-align`: centered, as iOS's and macOS's system alerts draw it (the
+      guidelines name no rule), start-aligned, as Material 3's and Windows' dialogs are, or the window-width rule,
+      shadcn/ui's `text-center sm:text-left`, the default.
+    - The "×", `dialog-close-button-visible`: shadcn/ui's dialogs have one; Windows' `ContentDialog`, Material 3's basic
+      dialogs and Apple's alerts close with their buttons. `showCloseButton={false}` takes the "×" away on a screen
+      that has its own way out; `true`, the default, leaves it to the token: an app can leave out a part of a host's
+      convention, never force it in (api-design.md D6).
+
+    Closing on an overlay press is not one of them: the kind of dialog decides it (an `AlertDialog` never closes so,
+    a form may choose not to), so it stays `closeOnBackdropPress`. Under the default tokens a `DialogFooter`'s
+    buttons are its own children, as before, so an app's classes on them (`mr-auto`, `flex-1`, `self-*`) and on the
+    footer (`justify-*`) mean what they meant. A host's other choices put them in a box (reversed: the footer's
+    `justify-*` then places the box as it placed the buttons), and each in a box of its own to share the width, so
+    sharing it asks nothing of the app's buttons.

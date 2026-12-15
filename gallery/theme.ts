@@ -188,6 +188,13 @@ export const hostTokens: HostToken[] = [
   { name: "link-cursor", values: ["Arrow", "Hand"] },
   { name: "link-hover-underline", values: ["Off", "On"] },
   { name: "accordion-trigger-hover-underline", values: ["Off", "On"] },
+  { name: "dialog-close-button-visible", values: ["Off", "On"] },
+  { name: "sheet-close-button-visible", values: ["Off", "On"] },
+  { name: "dialog-header-align", values: ["Auto", "Start", "Center"] },
+  { name: "dialog-footer-layout", values: ["Auto", "Row", "Fill", "Column"] },
+  { name: "dialog-footer-order", values: ["As written", "Reversed"] },
+  { name: "toast-placement", values: ["TL", "TC", "TR", "BL", "BC", "BR"] },
+  { name: "toast-close-button-visible", values: ["Off", "On", "Hover"] },
 ];
 
 export const setSeed = (name: string, value: number) => setToken("theme", name, `${value}px`);

@@ -10,7 +10,14 @@
 
 use super::ScopeTokens;
 use crate::{
-    components::accordion::ACCORDION_TRIGGER_HOVER_UNDERLINE,
+    components::{
+        accordion::ACCORDION_TRIGGER_HOVER_UNDERLINE,
+        dialog::{
+            DIALOG_CLOSE_BUTTON_VISIBLE, DialogFooterLayout, DialogFooterOrder, DialogHeaderAlign,
+        },
+        sheet::SHEET_CLOSE_BUTTON_VISIBLE,
+        toast::{ToastCloseButton, ToastPlacement},
+    },
     foundation::menu::{
         MENU_GROUP_SEPARATOR_VISIBLE, MENU_ITEM_ICON_VISIBLE, MENU_SHORTCUT_VISIBLE,
     },
@@ -21,9 +28,12 @@ use crate::{
 /// variant a value. The variants' discriminants are the values' numbers,
 /// written out (`TopLeft = 0`): they are public API, so a variant is never
 /// renumbered or reordered, and a new one takes the next number. Where a
-/// prop chooses the same thing (`Toaster`'s `placement`), the token's
-/// numbers are that prop's enum in order.
-pub trait HostConvention: Copy + Default + Sized + 'static {
+/// prop chooses the same thing, the token's numbers are that prop's enum
+/// in order.
+///
+/// Sealed: only the library's enums implement it, since `VALUES` is hidden
+/// table plumbing an outside type could not keep in step.
+pub trait HostConvention: sealed::Sealed + Copy + Default + Sized + 'static {
     /// The token's name: `toast-placement`.
     const TOKEN: &'static str;
 
@@ -38,6 +48,13 @@ pub trait HostConvention: Copy + Default + Sized + 'static {
     /// The variant a theme's value names: `"2"` (or `"2.0"`) gives the
     /// variant numbered 2; `None` for a value no variant has.
     fn from_token_value(value: &str) -> Option<Self>;
+}
+
+/// Seals [`HostConvention`]: the trait is public, its supertrait is not
+/// nameable outside the crate.
+pub(crate) mod sealed {
+    /// Implemented by `host_choice!` alone.
+    pub trait Sealed {}
 }
 
 /// One value of a host convention: its number, its name (the Rust
@@ -96,6 +113,53 @@ pub fn switch_from_token_value(value: &str) -> Option<bool> {
     let n = value.trim().parse::<f32>().ok().filter(|n| n.is_finite())?;
     Some(n != 0.0)
 }
+
+/// The number a theme's value names, if it is a whole one.
+pub(crate) fn token_index(value: &str) -> Option<u8> {
+    let n = value.trim().parse::<f32>().ok()?;
+    (n >= 0.0 && n.fract() == 0.0 && n <= 255.0).then_some(n as u8)
+}
+
+/// Implements [`HostConvention`] for a choice's enum, each variant with its
+/// number (its discriminant, checked) and what it draws, and gives it
+/// `of(t)`: the variant the theme's token holds (tracked), the default for
+/// a number no variant has.
+macro_rules! host_choice {
+    ($ty:ident => $token:path { $( $variant:ident = $n:literal: $doc:literal, )* }) => {
+        const _: () = { $( assert!($ty::$variant as u8 == $n); )* };
+
+        impl $crate::theme::host::sealed::Sealed for $ty {}
+
+        impl $crate::theme::HostConvention for $ty {
+            const TOKEN: &'static str = $token.name();
+            const VALUES: &'static [$crate::theme::HostValue] = &[
+                $( $crate::theme::HostValue { value: $n, name: stringify!($variant), doc: $doc }, )*
+            ];
+
+            fn to_token_value(self) -> &'static str {
+                match self { $( Self::$variant => stringify!($n), )* }
+            }
+
+            fn from_token_value(value: &str) -> Option<Self> {
+                match $crate::theme::host::token_index(value)? {
+                    $( $n => Some(Self::$variant), )*
+                    _ => None,
+                }
+            }
+        }
+
+        impl $ty {
+            /// The variant the theme's token holds (tracked); the default
+            /// for a number no variant has.
+            pub(crate) fn of(t: $crate::theme::Theme) -> Self {
+                let n = t.number($token);
+                $( if n == $n as f32 { return Self::$variant; } )*
+                Self::default()
+            }
+        }
+    };
+}
+pub(crate) use host_choice;
 
 /// A value of [`HostConventions`]: what it sets in a theme.
 trait TokenValue {
@@ -260,8 +324,38 @@ host_conventions! {
             read by ["AccordionTrigger"],
             off "No underline on an accordion's title under the pointer",
             on "An accordion's title underlines under the pointer";
+        /// `dialog-close-button-visible`: whether a dialog shows its "×"
+        /// (default `true`); `showCloseButton={false}` takes it away.
+        dialog_close_button_visible = true => DIALOG_CLOSE_BUTTON_VISIBLE,
+            read by ["DialogContent"],
+            off "No \"×\", whatever `showCloseButton` says",
+            on "The \"×\" at the top right";
+        /// `sheet-close-button-visible`: whether a sheet shows its "×"
+        /// (default `true`); `showCloseButton={false}` takes it away.
+        sheet_close_button_visible = true => SHEET_CLOSE_BUTTON_VISIBLE,
+            read by ["SheetContent"],
+            off "No \"×\", whatever `showCloseButton` says",
+            on "The \"×\" at the top right";
     }
-    choices {}
+    choices {
+        /// `dialog-header-align`: how a dialog's title and description
+        /// align.
+        dialog_header_align: DialogHeaderAlign,
+            read by ["DialogHeader", "AlertDialogHeader"];
+        /// `dialog-footer-layout`: how a dialog's buttons are laid out.
+        dialog_footer_layout: DialogFooterLayout,
+            read by ["DialogFooter", "AlertDialogFooter"];
+        /// `dialog-footer-order`: the order of a dialog's buttons.
+        dialog_footer_order: DialogFooterOrder,
+            read by ["DialogFooter", "AlertDialogFooter"];
+        /// `toast-placement`: where a `Toaster` puts its stack.
+        toast_placement: ToastPlacement,
+            read by ["Toaster"];
+        /// `toast-close-button-visible`: whether a toast shows its "×";
+        /// its or its `Toaster`'s `closeButton={false}` takes it away.
+        toast_close_button_visible: ToastCloseButton,
+            read by ["Toaster"];
+    }
 }
 
 impl HostConventions {

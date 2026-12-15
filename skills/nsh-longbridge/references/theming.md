@@ -250,8 +250,69 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 | `link-cursor` | 1 | The arrow over a link | The pointing hand over a link | `Button`, `BreadcrumbLink` |
 | `link-hover-underline` | 1 | No underline on a link under the pointer | A link underlines under the pointer | `Button` |
 | `accordion-trigger-hover-underline` | 1 | No underline on an accordion's title under the pointer | An accordion's title underlines under the pointer | `AccordionTrigger` |
+| `dialog-close-button-visible` | 1 | No "×", whatever `showCloseButton` says | The "×" at the top right | `DialogContent` |
+| `sheet-close-button-visible` | 1 | No "×", whatever `showCloseButton` says | The "×" at the top right | `SheetContent` |
+
+#### `dialog-header-align`
+
+Rust `DialogHeaderAlign`; read by `DialogHeader`, `AlertDialogHeader`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Auto` | Centered on a window narrower than 640, start-aligned from 640 | ✓ |
+| 1 | `Start` | Start-aligned |  |
+| 2 | `Center` | Centered |  |
+
+#### `dialog-footer-layout`
+
+Rust `DialogFooterLayout`; read by `DialogFooter`, `AlertDialogFooter`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Auto` | A column on a window narrower than 640, a row at the end from 640 | ✓ |
+| 1 | `Row` | A row at the end |  |
+| 2 | `Fill` | A row of buttons sharing the panel's width |  |
+| 3 | `Column` | A column, each button as wide as the panel |  |
+
+#### `dialog-footer-order`
+
+Rust `DialogFooterOrder`; read by `DialogFooter`, `AlertDialogFooter`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `AsWritten` | As written: the confirming button at a row's end, a column's top | ✓ |
+| 1 | `Reversed` | Reversed: the confirming button at a row's start, a column's bottom |  |
+
+#### `toast-placement`
+
+Rust `ToastPlacement`; read by `Toaster`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `TopLeft` | The top left corner |  |
+| 1 | `TopCenter` | The middle of the top edge |  |
+| 2 | `TopRight` | The top right corner |  |
+| 3 | `BottomLeft` | The bottom left corner |  |
+| 4 | `BottomCenter` | The middle of the bottom edge |  |
+| 5 | `BottomRight` | The bottom right corner | ✓ |
+
+#### `toast-close-button-visible`
+
+Rust `ToastCloseButton`; read by `Toaster`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Hidden` | No "×" | ✓ |
+| 1 | `Shown` | A "×" |  |
+| 2 | `OnHover` | A "×" shown while the pointer is on the toast or the keyboard focus on it (shown on touch screens) |  |
 <!-- /host-conventions -->
 
+- Where a component has a prop for what a token here decides, the prop is one of two kinds (api-design.md D6), by
+  whether a screen has a good reason to turn the part on, or to pick a value, whatever the host's convention:
+  - A platform's convention only (`showCloseButton`, `Toaster`'s and a toast's `closeButton`): the prop can only take
+    the part away. `false` leaves it out, and `true`, its default, leaves it to the token. Where toasts stack
+    (`toast-placement`) has no prop; a screen that needs another value sets the token in a `ThemeScope`.
+  - A screen's choice: the prop is optional. Left out, the token decides; given, the prop wins.
 - They are read in bindings: a theme or a `ThemeScope` that changes one changes what is on screen, an open menu
   included.
 - `link-cursor` and `link-hover-underline` are about real links only: `Button`'s `link` variant and a
@@ -276,7 +337,7 @@ string (`"1"`).
   default, and a setter of the same name. `to_tokens()` gives the ones set as a theme's `(name, value)` pairs, for the
   theme the host gives its apps; `scope_tokens()` gives them as a `ThemeScope`'s; `defaults()` sets each to its
   default. A switch is a `bool`. A choice is an enum that implements `HostConvention`: `TOKEN` (the token's name),
-  `to_token_value()` and `from_token_value()`.
+  `to_token_value()` and `from_token_value()`. The trait is sealed: the library's enums alone implement it.
 
   ```rust
   let tokens = HostConventions::default()

@@ -135,7 +135,7 @@ No `class` / `style`: the root draws nothing; the panel's are `SheetContent`'s.
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `side` | `side` | `"right" \| "left" \| "top" \| "bottom"` / `Placement` (NSH's) | `"right"` | The edge the panel is at and slides in from (`nsh/base`'s `Sheet`'s name and type). See "Sides" |
-| `showCloseButton` | `show_close_button` | `boolean` | `true` | The "×" button at the panel's top right (`DialogContent`'s name) |
+| `showCloseButton` | `show_close_button` | `boolean` | `true` | `false`: no "×" button at the panel's top right; `true`: as `sheet-close-button-visible` says (shown, by default). It can take the "×" away, never add one the host leaves out (Decisions 12) |
 | `class` / `style` | `class` / `style` | | | The panel, merged last (`class="sm:max-w-[540px]"`, `class="w-[480px] sm:max-w-none"`: "Variants and sizes") |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
 | `closeClass` / `closeStyle` | `close_class` / `close_style` | | | The "×" button |
@@ -289,6 +289,7 @@ Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --tes
 | `sheet-close-opacity` | number | `0.7` | 0.7 |
 | `sheet-duration` | number | `duration × 2` | 300 |
 | `sheet-animate` | number | `1` | 1 |
+| `sheet-close-button-visible` | number | `1` | 1 |
 <!-- /tokens -->
 - `sheet` is not a semantic token, so the panel's fill is the component's (`background`, `bg-background`) and the text
   on it `sheet-foreground`. A sheet the color of the sidebar sets `"sheet": "var(--sidebar)"`.
@@ -408,6 +409,12 @@ sheet from a library text field too, dialog.md Decisions 14). None of its own.
     most the window's height below the top safe area, so its header and "×" stay on the screen.
 11. **`SheetHeader`'s room for the "×" follows `sheet-close-offset`**, so a theme that moves the "×" in does not put it
     over a long title. `DialogHeader` still leaves `dialog-padding`'s room, as before: a change there is `Dialog`'s.
+12. **The "×" is a host's to leave out, with `sheet-close-button-visible`** ([tokens.md](../tokens.md), "Host
+    conventions"). shadcn/ui's sheets and Material 3's modal side sheets show a close button; Apple's sheets close
+    with Cancel and Done buttons in their toolbar and, on iOS, a vertical swipe
+    ([Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), "Anatomy", "iOS, iPadOS"), and
+    Material 3's bottom sheets with a swipe or the back gesture. `showCloseButton={false}` takes the "×" away;
+    `true`, the default, leaves it to the token (api-design.md D6), as `DialogContent`'s.
 
 ## Open questions
 

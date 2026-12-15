@@ -1008,3 +1008,79 @@ fn from_tsx_one_escape_in_its_field_closes_it() {
     app.run_for(Duration::from_millis(600)).unwrap();
     assert!(!app.shows("Notes"), "one Escape closes it");
 }
+
+/// `sheet-close-button-visible` 0 leaves the "×" out of a sheet whose
+/// `showCloseButton` is left out.
+#[component]
+fn HostNoClose() -> impl IntoElement {
+    theme_scope()
+        .tokens(ScopeTokens::new().set("sheet-close-button-visible", 0))
+        .child(
+            sheet().default_open(true).child(
+                sheet_content().child(
+                    sheet_header()
+                        .test_id("header")
+                        .child(sheet_title().test_id("title").child("Plain")),
+                ),
+            ),
+        )
+}
+
+#[test]
+fn sheet_close_button_0_leaves_the_x_out() {
+    let mut app = start::<HostNoClose>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("Plain"));
+    assert!(!app.screen().matches("role:button[Close]").unwrap());
+}
+
+/// A sheet under `sheet-close-button-visible` `token`, its content's
+/// `showCloseButton` `prop` (left out for `None`).
+fn close_case(token: &'static str, prop: Option<bool>) -> impl IntoElement {
+    let content = sheet_content().child(sheet_title().child("Plain"));
+    let content = match prop {
+        Some(p) => content.show_close_button(p),
+        None => content,
+    };
+    theme_scope()
+        .tokens(ScopeTokens::new().set("sheet-close-button-visible", token))
+        .child(sheet().default_open(true).child(content))
+}
+
+#[component]
+fn HostShowsPropLeftOut() -> impl IntoElement {
+    close_case("1", None)
+}
+
+#[component]
+fn HostShowsPropFalse() -> impl IntoElement {
+    close_case("1", Some(false))
+}
+
+#[component]
+fn HostHidesPropTrue() -> impl IntoElement {
+    close_case("0", Some(true))
+}
+
+fn shows_close<C: Component<Props = ()>>() -> bool {
+    let mut app = start::<C>(true);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("Plain"));
+    app.screen().matches("role:button[Close]").unwrap()
+}
+
+/// The "×" is the host's convention: `showCloseButton` left out follows
+/// `sheet-close-button-visible`, `false` takes the "×" away, and `true`
+/// cannot add one the host leaves out.
+#[test]
+fn the_close_button_shows_where_the_host_and_the_content_both_allow_it() {
+    assert!(
+        shows_close::<HostShowsPropLeftOut>(),
+        "left out: as the token"
+    );
+    assert!(!shows_close::<HostShowsPropFalse>(), "false wins over 1");
+    assert!(
+        !shows_close::<HostHidesPropTrue>(),
+        "true does not force it"
+    );
+}
