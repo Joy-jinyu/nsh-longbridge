@@ -345,7 +345,10 @@ pub fn AccordionTrigger(props: AccordionTriggerProps, _cx: Scope<NoEvent>) -> im
     // the side taken is made, so an app's `iconClass` (`flex`) cannot show
     // the other one too.
     let chevron = move |at_start: bool| {
-        dynamic(move || (icon_at_start() == at_start).then(|| chevron_at(at_start)))
+        when(
+            move || icon_at_start() == at_start,
+            move || chevron_at(at_start),
+        )
     };
     let trigger = base_trigger()
         .accessibility_label(props.accessibility_label)

@@ -459,6 +459,10 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                     .collect()
             })
         });
+        // `watch_order` is public but `#[doc(hidden)]` in nsh (`nsh/base`'s
+        // menus use it), and nothing documented gives the tree's order:
+        // check it when the nsh the library builds against moves (tabs.md,
+        // NSH gaps 9).
         let order = watch_order(
             move || entries.with_untracked(|e| e.iter().map(|e| e.node).collect()),
             move |order| {

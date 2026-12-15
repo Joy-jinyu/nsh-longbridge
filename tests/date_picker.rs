@@ -1520,3 +1520,72 @@ fn the_calendar_icon_takes_the_side_date_picker_icon_side_says() {
     assert_eq!(end[1].1, 16.0);
     assert!(end[0].1 > 16.0);
 }
+
+/// A picker in a scope whose tokens two views change when pressed: one a
+/// token the icon does not follow, the other `date-picker-icon-side`.
+#[component]
+fn LiveSide() -> impl IntoElement {
+    let tinted = signal(false);
+    let end = signal(false);
+    view()
+        .w(px(300.0))
+        .child(
+            theme_scope()
+                .tokens(move || {
+                    let mut t = ScopeTokens::new();
+                    if tinted.get() {
+                        t = t.set("primary", "#2563eb");
+                    }
+                    if end.get() {
+                        t = t.set("date-picker-icon-side", "1");
+                    }
+                    t
+                })
+                .child(
+                    date_picker()
+                        .default_value(DateTime::from(d(2026, 10, 5)))
+                        .accessibility_label("Live"),
+                ),
+        )
+        .child(
+            view()
+                .test_id("tint")
+                .on_press(move || tinted.set(true))
+                .w(px(20.0))
+                .h(px(20.0)),
+        )
+        .child(
+            view()
+                .test_id("flip")
+                .on_press(move || end.set(true))
+                .w(px(20.0))
+                .h(px(20.0)),
+        )
+        .child(text(move || format!("tinted:{}", tinted.get())))
+}
+
+/// A theme change that leaves the side alone makes no view again; one that
+/// flips it makes the end's icon.
+#[test]
+fn the_calendar_icon_is_made_again_only_when_its_side_flips() {
+    let mut app = common::start::<LiveSide>(true);
+    let made = Arc::new(Mutex::new(0usize));
+    let count = made.clone();
+    app.observe(move |_, batch| {
+        *count.lock().unwrap() += batch
+            .items
+            .iter()
+            .filter(|i| matches!(i, MountItem::Create { .. }))
+            .count();
+    });
+    let field = combobox("Live");
+    assert_eq!(row_parts(&app, &field)[0].1, 16.0, "the icon first");
+    app.press("id:tint").unwrap();
+    app.wait_for("text:tinted:true").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert_eq!(*made.lock().unwrap(), 0, "kept");
+    app.press("id:flip").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert!(*made.lock().unwrap() > 0, "the end's made");
+    assert_eq!(row_parts(&app, &field)[1].1, 16.0, "the icon last");
+}

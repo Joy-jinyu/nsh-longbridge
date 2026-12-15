@@ -539,6 +539,11 @@ tabs()
    engine scrolls only for Tab. So an arrow reaching a tab out of a scroll view's sight left it there. Workaround:
    a trigger that takes the focus asks the scroll views around it to reveal it (`ElementRef::reveal`, nearest on
    both axes, so a tab in sight stays where it is).
+9. **The tree's order of elements is a hidden API.** A list with a "More" menu keeps its tabs in the row's order,
+   not the order they are made in (a tab behind a condition is made later), with `nsh_core::element::watch_order`:
+   public but `#[doc(hidden)]`, which `nsh/base`'s menus and roving focus use. Nothing documented gives that order,
+   so it may change without notice: check it when the nsh the library builds against moves, and ask nsh to make it
+   public.
 
 ## Decisions
 

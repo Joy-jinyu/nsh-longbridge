@@ -678,9 +678,10 @@ pub fn DropdownMenuItem(
 }
 
 /// The box holding a checkable row's check, at the row's end or, while
-/// `menu-item-check-side` is 1, at its start (`icon-size-<size>` square, kept while unchecked so the labels and what
-/// sits at the end line up), with the app's `indicatorClass` /
-/// `indicatorStyle`. Checkbox and radio items draw the same check.
+/// `menu-item-check-side` is 1, at its start (`icon-size-<size>` square,
+/// kept while unchecked so the labels and what sits at the end line up),
+/// with the app's `indicatorClass` / `indicatorStyle`. Checkbox and radio
+/// items draw the same check.
 fn check_box(
     t: Theme,
     size: Memo<Size>,
@@ -809,15 +810,14 @@ pub fn DropdownMenuCheckboxItem(
     )
 }
 
-/// A checkable row on `el` (`nsh/base`'s `MenuItem`): its icon, its
-/// children in their labels, then its `mark` box last, in the end lane
-/// ([`end_lane`]) after what sits at the end (a shortcut), as shadcn/ui's
-/// indicator at `right-2` with the row's `pr-8`; or, while
-/// `menu-item-check-side` is 1, its `mark` first. The icon is before the
-/// label, or after it and the shortcut while `menu-item-icon-side` is 1. The box is a
-/// child of the row, not the content of `nsh/base`'s `indicator` slot,
-/// whose place in the row is `nsh/base`'s. In a terminal no mark is made:
-/// `nsh/base` draws its own.
+/// A checkable row on `el` (`nsh/base`'s `MenuItem`): its icon, its children
+/// in their labels, then its `mark` box last, in the end lane ([`end_lane`])
+/// after what sits at the end (a shortcut), as shadcn/ui's indicator at
+/// `right-2` with the row's `pr-8`; or, while `menu-item-check-side` is 1,
+/// its `mark` first. The icon is before the label, or after it and the
+/// shortcut while `menu-item-icon-side` is 1. The box is a child of the row,
+/// not the content of `nsh/base`'s `indicator` slot, whose place in the row
+/// is `nsh/base`'s. In a terminal no mark is made: `nsh/base` draws its own.
 fn checkable(
     el: nsh_base::MenuItemElement,
     t: Theme,

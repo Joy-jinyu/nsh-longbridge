@@ -632,3 +632,89 @@ fn the_chevron_takes_the_side_accordion_trigger_icon_side_says() {
         "{gapped:?}"
     );
 }
+
+/// An accordion in a scope whose tokens two buttons change: one a token the
+/// chevron does not follow, the other `accordion-trigger-icon-side`.
+#[component]
+fn LiveSide() -> impl IntoElement {
+    let tinted = signal(false);
+    let start = signal(false);
+    view()
+        .w(px(320.0))
+        .child(
+            theme_scope()
+                .tokens(move || {
+                    let mut t = ScopeTokens::new();
+                    if tinted.get() {
+                        t = t.set("primary", "#2563eb");
+                    }
+                    if start.get() {
+                        t = t.set("accordion-trigger-icon-side", "1");
+                    }
+                    t
+                })
+                .child(
+                    accordion().child(
+                        accordion_item()
+                            .value("one")
+                            .child(accordion_trigger().test_id("live").child("Shipping"))
+                            .child(accordion_panel().child("Two days")),
+                    ),
+                ),
+        )
+        .child(
+            view()
+                .test_id("tint")
+                .on_press(move || tinted.set(true))
+                .w(px(20.0))
+                .h(px(20.0)),
+        )
+        .child(text(move || format!("tinted:{}", tinted.get())))
+        .child(
+            view()
+                .test_id("flip")
+                .on_press(move || start.set(true))
+                .w(px(20.0))
+                .h(px(20.0)),
+        )
+}
+
+/// The chevron of the trigger `id`: its node and x.
+fn chevron(app: &Headless, id: &str) -> (NodeId, f32) {
+    let screen = app.screen();
+    let trigger = screen.id(&format!("id:{id}")).unwrap();
+    screen
+        .layout_nodes()
+        .iter()
+        .find(|n| n.parent == trigger && n.bounds.size.width.0 == 16.0)
+        .map(|n| (n.id, n.bounds.origin.x.0))
+        .unwrap()
+}
+
+/// A theme change that leaves the side alone keeps the chevron the trigger
+/// made; one that flips the side makes the other side's.
+#[test]
+fn the_chevron_is_made_again_only_when_its_side_flips() {
+    let mut app = common::start::<LiveSide>(true);
+    // The views the host is told to make.
+    let made = Arc::new(Mutex::new(0usize));
+    let count = made.clone();
+    app.observe(move |_, batch| {
+        *count.lock().unwrap() += batch
+            .items
+            .iter()
+            .filter(|i| matches!(i, MountItem::Create { .. }))
+            .count();
+    });
+    let (first, _) = chevron(&app, "live");
+    app.press("id:tint").unwrap();
+    app.wait_for("text:tinted:true").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    // Nothing made: the chevron is kept.
+    assert_eq!(*made.lock().unwrap(), 0, "kept");
+    assert_eq!(chevron(&app, "live").0, first);
+    app.press("id:flip").unwrap();
+    app.run_for(Duration::from_millis(50)).unwrap();
+    assert!(*made.lock().unwrap() > 0, "the start's made");
+    assert_eq!(chevron(&app, "live").1, 0.0, "at the start");
+}

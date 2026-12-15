@@ -821,9 +821,10 @@ fn field_trigger(
     // side taken is made, so an app's `iconClass` (`flex`) cannot show the
     // other one too.
     let icon = move |at_end: bool| {
-        dynamic(move || {
-            ((DatePickerIconSide::of(t) == DatePickerIconSide::End) == at_end).then(calendar)
-        })
+        when(
+            move || (DatePickerIconSide::of(t) == DatePickerIconSide::End) == at_end,
+            calendar,
+        )
     };
     let value = text(move || {
         shown
