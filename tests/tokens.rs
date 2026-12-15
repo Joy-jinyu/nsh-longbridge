@@ -168,6 +168,15 @@ fn the_card_token_table_is_current() {
 }
 
 #[test]
+fn the_item_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/item.md"),
+        "item",
+        &token_table(nsh_longbridge::components::item::TOKENS),
+    );
+}
+
+#[test]
 fn the_label_token_table_is_current() {
     check_block(
         &root().join("docs/components/label.md"),

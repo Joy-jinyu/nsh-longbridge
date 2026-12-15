@@ -181,6 +181,16 @@ pub use crate::{
             InputGroupPasswordToggleProps, InputGroupProps, input_group, input_group_addon,
             input_group_button, input_group_password_toggle,
         },
+        item::{
+            Item, ItemActions, ItemActionsElement, ItemActionsProps, ItemContent,
+            ItemContentElement, ItemContentProps, ItemDescription, ItemDescriptionElement,
+            ItemDescriptionProps, ItemElement, ItemFooter, ItemFooterElement, ItemFooterProps,
+            ItemGroup, ItemGroupElement, ItemGroupProps, ItemHeader, ItemHeaderElement,
+            ItemHeaderProps, ItemMedia, ItemMediaElement, ItemMediaProps, ItemMediaVariant,
+            ItemProps, ItemTitle, ItemTitleElement, ItemTitleProps, ItemVariant, item,
+            item_actions, item_content, item_description, item_footer, item_group, item_header,
+            item_media, item_title,
+        },
         kbd::{
             Kbd, KbdElement, KbdGroup, KbdGroupElement, KbdGroupProps, KbdProps, kbd, kbd_group,
         },
@@ -389,6 +399,15 @@ fn native(registry: &mut Registry) {
         .register::<InputGroupAddon>()
         .register::<InputGroupButton>()
         .register::<InputGroupPasswordToggle>()
+        .register::<Item>()
+        .register::<ItemActions>()
+        .register::<ItemContent>()
+        .register::<ItemDescription>()
+        .register::<ItemFooter>()
+        .register::<ItemGroup>()
+        .register::<ItemHeader>()
+        .register::<ItemMedia>()
+        .register::<ItemTitle>()
         .register::<NumberInput>()
         .register::<Kbd>()
         .register::<KbdGroup>()

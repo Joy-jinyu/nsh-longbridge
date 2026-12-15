@@ -84,6 +84,12 @@ import {
   Input,
   InputGroup,
   InputGroupAddon,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
   Kbd,
   KbdGroup,
   Label,
@@ -829,6 +835,26 @@ const previews: Record<string, () => JSX.Element> = {
         </EmptyDescription>
       </EmptyHeader>
     </Empty>
+  ),
+  item: () => (
+    <Item variant="outline" size="sm" class="w-[300px]">
+      <ItemMedia variant="icon">
+        <Icon name="circle-check" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>
+          <Text>Profile verified</Text>
+        </ItemTitle>
+        <ItemDescription>
+          <Text>Your details are up to date.</Text>
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <Button variant="outline" size="xs">
+          <Text>Review</Text>
+        </Button>
+      </ItemActions>
+    </Item>
   ),
   kbd: () => (
     <View class="flex-row items-center gap-4">

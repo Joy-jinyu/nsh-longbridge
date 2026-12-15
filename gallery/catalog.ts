@@ -31,6 +31,7 @@ import { IconsPage } from "./pages/icons";
 import { InputPage } from "./pages/input";
 import { InputGroupPage } from "./pages/input-group";
 import { FilterChipPage } from "./pages/filter-chip";
+import { ItemPage } from "./pages/item";
 import { KbdPage } from "./pages/kbd";
 import { LabelPage } from "./pages/label";
 import { NumberInputPage } from "./pages/number-input";
@@ -114,6 +115,7 @@ export const catalog: PageGroup[] = [
       { id: "hover-card", label: "Hover Card", page: HoverCardPage },
       { id: "input", label: "Input", page: InputPage },
       { id: "input-group", label: "Input Group", page: InputGroupPage },
+      { id: "item", label: "Item", page: ItemPage },
       { id: "kbd", label: "Kbd", page: KbdPage },
       { id: "label", label: "Label", page: LabelPage },
       { id: "number-input", label: "Number Input", page: NumberInputPage },

@@ -40,6 +40,7 @@ export const about: Record<string, [Kind, string]> = {
   "hover-card": ["Overlays", "A preview while the pointer rests on a link."],
   input: ["Forms", "One line of text, in all its states."],
   "input-group": ["Forms", "An input with icons, text or buttons inside."],
+  item: ["Display", "A list row: media, words, actions."],
   kbd: ["Display", "A key or a shortcut: ⌘K, Ctrl+K."],
   label: ["Forms", "Names a control; a press focuses it."],
   "number-input": ["Forms", "A number typed or stepped, − and +."],

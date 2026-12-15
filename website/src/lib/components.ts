@@ -31,6 +31,7 @@ export const components: { id: string; label: string; kind: Kind; line: string }
   { id: 'hover-card', label: 'Hover Card', kind: 'Overlays', line: 'A preview while the pointer rests on a link.' },
   { id: 'input', label: 'Input', kind: 'Forms', line: 'One line of text, in all its states.' },
   { id: 'input-group', label: 'Input Group', kind: 'Forms', line: 'An input with icons, text or buttons inside.' },
+  { id: 'item', label: 'Item', kind: 'Display', line: 'A list row: media, words, actions.' },
   { id: 'kbd', label: 'Kbd', kind: 'Display', line: 'A key or a shortcut: ⌘K, Ctrl+K.' },
   { id: 'label', label: 'Label', kind: 'Forms', line: 'Names a control; a press focuses it.' },
   { id: 'number-input', label: 'Number Input', kind: 'Forms', line: 'A number typed or stepped, − and +.' },
