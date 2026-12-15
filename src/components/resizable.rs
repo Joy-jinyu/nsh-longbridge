@@ -230,7 +230,10 @@ fn indicator_class(t: Theme) -> Classes {
             opacity(RESIZABLE_HANDLE_INDICATOR_OPACITY_ACTIVE),
         )
         .number("group-active", "scale-y", share(active))
-        .push("transition-[transform,opacity] ease-in-out")
+        // Tailwind's `transition` (colors, opacity, shadows, transforms,
+        // filters): NSH 0.9.1 has no `transition-[…]`, and of
+        // `transition-transform` and `transition-opacity` the last wins.
+        .push("transition ease-in-out")
         .push(&format!("duration-[{}ms]", ms.round()))
 }
 
