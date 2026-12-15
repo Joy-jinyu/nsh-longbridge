@@ -1,6 +1,6 @@
 // The Tabs page: account settings in cards, the looks, sizes, icons and a
 // disabled tab, folder tabs that close, a segmented filter that is a radio
-// group, vertical, controlled.
+// group, many tabs with a "More" menu, vertical, controlled.
 
 import { signal, Text, View } from "nsh";
 import {
@@ -115,6 +115,13 @@ export function TabsPage() {
         description={`With role="radiogroup" the list is a radio group for screen readers: it sets what the page below shows rather than switching panels, and every arrow moves and selects.`}
       >
         <FilterDemo />
+      </Section>
+
+      <Section
+        title="Many tabs"
+        description={`With overflow="menu" the tabs that do not fit go to a "More" menu at the row's end, listed by their textValue; the selected one stays in the row. Left out, the host's convention decides (tabs-list-overflow, "visible" by default). Narrow the window to see the row give way.`}
+      >
+        <OverflowDemo />
       </Section>
 
       <Section
@@ -337,6 +344,29 @@ function FilterDemo() {
           <Text class="text-sm text-foreground">{i.title}</Text>
         ))}
       </View>
+    </Demo>
+  );
+}
+
+const sections = ["Overview", "Analytics", "Reports", "Notifications", "Settings", "Billing", "Members", "Integrations"];
+
+/** Eight tabs in a column narrower than they are: the rest in "More". */
+function OverflowDemo() {
+  const tab = signal("overview");
+  return (
+    <Demo label={`overflow="menu"`} class="items-stretch justify-start">
+      <View class="w-full max-w-md">
+        <Tabs value={tab()} onChange={(e) => tab.set(e.value)}>
+          <TabsList overflow="menu" variant="line" accessibilityLabel="Project sections">
+            {sections.map((s) => (
+              <TabsTrigger value={s.toLowerCase()} textValue={s}>
+                {s}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </View>
+      <Text class="text-sm text-muted-foreground">{`Selected: ${tab()}`}</Text>
     </Demo>
   );
 }

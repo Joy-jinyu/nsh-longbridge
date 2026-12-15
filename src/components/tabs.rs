@@ -24,7 +24,10 @@ use nsh_core::{
 };
 
 use crate::{
-    components::button::{BUTTON_GHOST_HOVER, content_gap},
+    components::{
+        button::{BUTTON_GHOST_HOVER, content_gap},
+        dropdown_menu::{dropdown_menu, dropdown_menu_radio_group, dropdown_menu_radio_item},
+    },
     foundation::{
         class::Classes,
         focus::focus_ring,
@@ -37,7 +40,9 @@ use crate::{
         typography::{font_size_token, label_or_as_is, line_height, medium, semibold},
     },
     theme::{
-        TRANSPARENT, Token, kind,
+        TRANSPARENT, Token,
+        host::host_choice,
+        kind,
         seeds::SPACING,
         semantic::{
             ACCENT, BACKGROUND, BORDER, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
@@ -150,7 +155,36 @@ tokens! {
     TABS_CLOSE_RADIUS: Length = "tabs-close-radius" => |t| t.length(RADIUS_SM),
     /// A `TabsClose`'s fill under the pointer.
     TABS_CLOSE_HOVER: Color = "tabs-close-hover" => |t| t.color(BUTTON_GHOST_HOVER),
+    /// What a horizontal list whose `overflow` is left out does with tabs
+    /// its parent has no room for: 0 keeps them in the row, past the
+    /// parent's end, for the app's scroll view (the default: shadcn/ui's);
+    /// 1 moves those that do not fit to a "More" menu at the row's end
+    /// (Material's and many desktop apps' tab strips; a `metric` list keeps
+    /// every tab, its columns sharing the width). Read when the list is
+    /// made.
+    TABS_LIST_OVERFLOW: Number = "tabs-list-overflow" => |t| t.value(0.0),
 }
+
+/// What a horizontal [`TabsList`] does with the tabs its parent has no
+/// room for: `tabs-list-overflow`'s values, in their numbers' order
+/// (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, PropEnum)]
+pub enum TabsListOverflow {
+    /// They stay in the row, past its parent's end: the app puts the list
+    /// in a horizontal scroll view.
+    #[default]
+    Visible = 0,
+    /// Those that do not fit leave the row for a "More" menu at its end,
+    /// which lists them; the selected tab stays in the row.
+    Menu = 1,
+}
+
+nsh_core::static_reactive!(TabsListOverflow: TabsListOverflow);
+
+host_choice!(TabsListOverflow => TABS_LIST_OVERFLOW {
+    Visible = 0: "Every tab stays in the row, past its parent's end, for the app's scroll view",
+    Menu = 1: "The tabs that do not fit go to a \"More\" menu at the row's end",
+});
 
 /// A tab list's look.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, PropEnum)]
@@ -215,6 +249,32 @@ struct ListContext {
     radio: bool,
     /// The selected trigger, which the list's indicator follows.
     active: Signal<Option<ActiveTab>>,
+    /// The list moves the tabs that do not fit to a "More" menu.
+    overflow: Option<Overflow>,
+}
+
+/// A list's "More" menu: its triggers, measured, and those that do not fit.
+#[derive(Clone, Copy)]
+struct Overflow {
+    /// The triggers in the list's order, as they registered.
+    entries: Signal<Vec<Entry>>,
+    /// The ids of the triggers that do not fit, which the menu lists.
+    hidden: Memo<Vec<u64>>,
+}
+
+/// A trigger as a list's "More" menu needs it.
+#[derive(Clone, Copy)]
+struct Entry {
+    id: u64,
+    value: Prop<SharedString>,
+    /// What the menu shows for it.
+    label: Memo<SharedString>,
+    disabled: Prop<bool>,
+    /// Its width the last time it was in the row.
+    width: Signal<f32>,
+    /// Where it starts in its parent, the last time it was in the row: the
+    /// first trigger's is how far in from the list's edge its room starts.
+    start: Signal<f32>,
 }
 
 /// The selected trigger of a list, as its indicator needs it.
@@ -315,6 +375,12 @@ pub struct TabsListProps {
     /// `TabsContent` panels are then no tab panels. Other roles are not
     /// taken. Read when made.
     pub role: Prop<Option<AccessibilityRole>>,
+    /// What a horizontal list does with the tabs its parent has no room
+    /// for: `"visible"` keeps them in the row, for the app's scroll view;
+    /// `"menu"` moves those that do not fit to a "More" menu at its end.
+    /// Left out, as `tabs-list-overflow` says (`"visible"` by default).
+    /// Read when made; a vertical list and a `metric` list keep every tab.
+    pub overflow: Prop<Option<TabsListOverflow>>,
     /// The `TabsTrigger`s, or views around them.
     pub children: Prop<Children>,
 }
@@ -334,12 +400,68 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     if radio && let Some(c) = tabs {
         c.radio.set(true);
     }
+    // The "More" menu: a horizontal list's, asked for or the host's
+    // convention. The list is then no wider than its parent, and as wide
+    // while tabs are in the menu, so its width less its insets is the room
+    // the triggers have.
+    let menu = horizontal
+        && !is_terminal()
+        && props
+            .overflow
+            .get_untracked()
+            .unwrap_or_else(|| untracked(|| TabsListOverflow::of(t)))
+            == TabsListOverflow::Menu;
+    let room = signal(0.0f32);
+    let more_width = signal(0.0f32);
+    let overflow = menu.then(|| {
+        let entries = signal_with(Vec::<Entry>::new(), SignalEquals::Never);
+        let hidden = computed(move || {
+            let variant = props.variant.get();
+            // A `metric` list's tabs share its width as equal columns: none
+            // is left out for want of room.
+            if variant == TabsVariant::Metric {
+                return Vec::new();
+            }
+            let gap = if variant == TabsVariant::Line {
+                t.length(TABS_LINE_GAP).0
+            } else {
+                0.0
+            };
+            let widths: Vec<f32> = entries.with(|e| e.iter().map(|e| e.width.get()).collect());
+            // Inside the list's padding and border, the app's too, taken as
+            // as wide at the end as before the first trigger.
+            let inset = entries.with(|e| e.first().map_or(0.0, |e| e.start.get()));
+            let fit = fitting(
+                room.get() - inset * 2.0,
+                &widths,
+                gap,
+                // Until it is measured: as wide as the list is high.
+                if more_width.get() > 0.0 {
+                    more_width.get()
+                } else {
+                    t.length(list_height_token(props.size.get())).0
+                },
+                tabs.and_then(|c| c.value.get())
+                    .and_then(|v| entries.with(|e| e.iter().position(|e| e.value.get() == v))),
+            );
+            entries.with(|e| {
+                e.iter()
+                    .enumerate()
+                    .filter(|(i, _)| !fit.contains(i))
+                    .map(|(_, e)| e.id)
+                    .collect()
+            })
+        });
+        Overflow { entries, hidden }
+    });
     provide_context(ListContext {
         variant: props.variant,
         size: props.size,
         radio,
         active,
+        overflow,
     });
+    let overflowed = move || overflow.is_some_and(|o| !o.hidden.with(Vec::is_empty));
     let line = move || props.variant.get() == TabsVariant::Line;
     let enclosed = move || props.variant.get() == TabsVariant::Enclosed;
     let metric = move || props.variant.get() == TabsVariant::Metric;
@@ -368,6 +490,10 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 .app_class(move || {
                     Some(SharedString::from(match (metric(), horizontal) {
                         (true, true) => "w-full",
+                        // With tabs in a "More" menu: as wide as its
+                        // parent (were it as wide as what it shows, its
+                        // room would shrink with each tab it moves there).
+                        (false, true) if overflowed() => "w-full",
                         (true, false) => "h-fit",
                         (false, true) => "w-fit",
                         (false, false) => "w-fit h-fit",
@@ -441,6 +567,27 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 }))
                 .child(indicator(t, active, props.variant, props.size, horizontal))
                 .child(props.children)
+                .child(
+                    overflow.map(|o| more_menu(t, o, tabs, props.variant, props.size, more_width)),
+                )
+                // With a "More" menu, the app's class still on the list
+                // itself: no wider than its parent, its triggers keeping
+                // their widths.
+                .when(menu, |v| {
+                    v.style_when(
+                        move || !metric(),
+                        |s| {
+                            // From its start: the first trigger's place is
+                            // the inset of its room, and while tabs are in
+                            // the menu the row starts at the start.
+                            s.justify_start()
+                                .flex_shrink(1.0)
+                                .max_w(Length::Definite(relative(1.0)))
+                                .min_w(px(0.0))
+                        },
+                    )
+                    .on_layout(move |b: &Bounds<Points>| room.set(b.size.width.0))
+                })
                 .into_element()
         }};
     }
@@ -457,6 +604,129 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 .accessibility_label(props.accessibility_label)
         )
     }
+}
+
+/// Which triggers stay in a row `room` wide (inside the list's padding),
+/// by index: as many as fit from the start, `gap` apart; when not all fit,
+/// with room for the "More" button (`more` wide) after them, and the
+/// selected one (`selected`) kept in place of the last ones it needs room
+/// for. Triggers not yet measured (0 wide) fit.
+fn fitting(room: f32, widths: &[f32], gap: f32, more: f32, selected: Option<usize>) -> Vec<usize> {
+    let all = (0..widths.len()).collect();
+    let total: f32 = widths.iter().sum::<f32>() + gap * widths.len().saturating_sub(1) as f32;
+    // Not laid out yet, or room for all.
+    if room <= 0.0 || total <= room + 0.5 {
+        return all;
+    }
+    let budget = room - more - gap;
+    let cost = |shown: &[usize], w: f32| if shown.is_empty() { w } else { gap + w };
+    let mut shown: Vec<usize> = Vec::new();
+    let mut used = 0.0;
+    for (i, &w) in widths.iter().enumerate() {
+        let add = cost(&shown, w);
+        if used + add > budget {
+            break;
+        }
+        used += add;
+        shown.push(i);
+    }
+    if let Some(sel) = selected
+        && !shown.contains(&sel)
+    {
+        while !shown.is_empty() && used + cost(&shown, widths[sel]) > budget {
+            let last = shown.pop().unwrap_or_default();
+            used -= cost(&shown, widths[last]);
+        }
+        shown.push(sel);
+    }
+    shown
+}
+
+/// The "More" button at the end of a list's row, while tabs do not fit:
+/// a trigger's look, "More" and a chevron, opening a menu of those tabs
+/// (the selected one checked; it is in the row, so never there). Choosing
+/// one selects it, which brings it into the row.
+fn more_menu(
+    t: crate::theme::Theme,
+    o: Overflow,
+    tabs: Option<TabsContext>,
+    variant: Prop<TabsVariant>,
+    size: Prop<Size>,
+    more_width: Signal<f32>,
+) -> impl IntoElement {
+    let any = computed(move || !o.hidden.with(Vec::is_empty));
+    dynamic(move || {
+        any.get().then(|| {
+            let font_size = move || t.length(font_size_token(size.get()));
+            // A trigger's height (as `TabsTrigger`'s): the list's, inside
+            // its padding.
+            let height = move || {
+                t.length(list_height_token(size.get())) - list_padding(t, variant.get()) * 2.0
+            };
+            let trigger = view()
+                .role(AccessibilityRole::Button)
+                .label(move || labels::text(Label::MoreTabs))
+                .flex_row()
+                .flex_none()
+                .items_center()
+                .gap(move || content_gap(t, size.get()))
+                .h(height)
+                .px(move || t.length(TABS_TRIGGER_PADDING_X))
+                .rounded(move || t.length(TABS_TRIGGER_RADIUS).clamp(px(0.0), height() / 2.0))
+                .text_color(move || t.color(TABS_TRIGGER_FOREGROUND))
+                .hover(move |s| s.text_color(move || t.color(TABS_TRIGGER_HOVER_FOREGROUND)))
+                .focus_visible(move |s| {
+                    focus_ring(
+                        s,
+                        t,
+                        move || t.color(TABS_TRIGGER_RING),
+                        Some(TABS_TRIGGER_BORDER_FOCUS),
+                    )
+                })
+                .on_layout(move |b: &Bounds<Points>| {
+                    if b.size.width.0 > 0.0 {
+                        more_width.set(b.size.width.0);
+                    }
+                })
+                .child(
+                    text(move || labels::text(Label::MoreTabs))
+                        .text_size(font_size)
+                        .line_height(move || line_height(font_size()))
+                        .font_weight(medium(t))
+                        .whitespace_nowrap(),
+                )
+                .child(icon_view(
+                    t,
+                    || IconName::ChevronDown,
+                    move || t.length(icon_size_token(size.get())),
+                ));
+            dropdown_menu().trigger(trigger).align(Align::End).child(
+                dropdown_menu_radio_group()
+                    .value(move || tabs.and_then(|c| c.value.get()))
+                    .on_change(move |value: &SharedString| {
+                        if let Some(c) = tabs {
+                            c.select(value.clone());
+                        }
+                    })
+                    .child(dynamic(move || {
+                        let hidden = o.hidden.get();
+                        o.entries.with(|e| {
+                            e.iter()
+                                .filter(|e| hidden.contains(&e.id))
+                                .map(|e| {
+                                    let e = *e;
+                                    dropdown_menu_radio_item()
+                                        .value(move || e.value.get())
+                                        .disabled(e.disabled)
+                                        .child(text(move || e.label.get()))
+                                        .into_element()
+                                })
+                                .collect::<Vec<_>>()
+                        })
+                    })),
+            )
+        })
+    })
 }
 
 /// The space between a list's edge and its triggers: none in an
@@ -658,6 +928,10 @@ pub struct TabsTriggerProps {
     /// What screen readers say, when the children have no text (an
     /// icon-only tab).
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// Its label as text, which a list's "More" menu shows for it when it
+    /// does not fit (`overflow="menu"`): the menu cannot show the
+    /// children. Left out, its `accessibilityLabel`, else its `value`.
+    pub text_value: Prop<Option<SharedString>>,
     /// More about the tab, read after its name. A closable tab (with a
     /// `TabsClose`) says "Press Delete to close" when it is left out.
     pub accessibility_description: Prop<Option<SharedString>>,
@@ -834,9 +1108,42 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
             .get()
             .or_else(|| closable().then(|| labels::text(Label::CloseTabHint)))
     };
+    static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+    let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+    // In a list with a "More" menu: listed with its width, out of the row
+    // (and out of the arrows' reach) while it does not fit.
+    let overflow = list.and_then(|l| l.overflow);
+    let width = signal(0.0f32);
+    let start = signal(0.0f32);
+    if let Some(o) = overflow {
+        let label = computed(move || {
+            props
+                .text_value
+                .get()
+                .or_else(|| props.accessibility_label.get())
+                .unwrap_or_else(|| props.value.get())
+        });
+        o.entries.update(|e| {
+            e.push(Entry {
+                id,
+                value: props.value,
+                label,
+                disabled: props.disabled,
+                width,
+                start,
+            })
+        });
+        // The list may go first (as for `active` below).
+        cleanup(move || {
+            if let Some(mut e) = untracked(|| o.entries.try_get()) {
+                e.retain(|e| e.id != id);
+                o.entries.try_set(e);
+            }
+        });
+    }
+    let hidden = move || overflow.is_some_and(|o| o.hidden.with(|h| h.contains(&id)));
+    let unreachable = move || props.disabled.get() || hidden();
     if let Some(l) = list {
-        static NEXT_ID: AtomicU64 = AtomicU64::new(0);
-        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
         let mine = move || {
             l.active
                 .with_untracked(|a| a.as_ref().is_some_and(|a| a.id == id))
@@ -1000,7 +1307,25 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                         Some(TABS_TRIGGER_BORDER_FOCUS),
                     )
                 })
-                .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)));
+                .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
+                .style_when(hidden, |s| s.hidden())
+                // In a list with a "More" menu, which is no wider than its
+                // parent and as wide while tabs are in the menu: its own
+                // width, neither grown nor shrunk, measured to choose what
+                // fits (a `metric` list's columns share the width).
+                .style_when(
+                    move || {
+                        overflow.is_some()
+                            && list.is_some_and(|l| l.variant.get() != TabsVariant::Metric)
+                    },
+                    |s| s.flex_grow(0.0).flex_shrink_0(),
+                )
+                .on_layout(move |b: &Bounds<Points>| {
+                    if b.size.width.0 > 0.0 {
+                        width.set(b.size.width.0);
+                        start.set(b.origin.x.0);
+                    }
+                });
             let root = motion::transition_all(root, t)
                 .cursor(Cursor::Default)
                 // The middle button closes a closable tab, as a browser's
@@ -1078,7 +1403,7 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
         look!(
             base_radio()
                 .checked(selected)
-                .disabled(props.disabled)
+                .disabled(unreachable)
                 .accessibility_label(props.accessibility_label)
                 .hit_slop(props.hit_slop)
                 .on_change(move |_: &bool| select())
@@ -1087,7 +1412,7 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
         look!(
             base_tab()
                 .selected(selected)
-                .disabled(props.disabled)
+                .disabled(unreachable)
                 .accessibility_label(props.accessibility_label)
                 .accessibility_description(description)
                 .hit_slop(props.hit_slop)

@@ -187,7 +187,7 @@ Sources cited below: NSH's [`docs/dev/api-naming.md`](https://github.com/longbri
     another value sets the token in a `ThemeScope`.
   - Yes: a choice a screen makes for its own reasons (`DataTable`'s `stripe`: few tables want their rows striped;
     `NumberInput`'s `controlsRight`: a narrow place, a table's cell; `Input`'s `cleanable`: a search or filter
-    field). The prop is optional (`T | null`, D4): left out, the token decides; given, the prop wins.
+    field; `TabsList`'s `overflow`: a list whose tabs must all stay in sight). The prop is optional (`T | null`, D4): left out, the token decides; given, the prop wins.
   *(a maintainer's decision)*
 
 ## Parts, classes and styles

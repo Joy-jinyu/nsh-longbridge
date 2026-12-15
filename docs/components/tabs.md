@@ -92,8 +92,9 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 | `size` | `size` | `Size` | `"md"` | The list's height and the triggers' type, icon and padding. In `metric`, only the label and icon scale |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the list ("Sections") |
 | `role` | `role` | `AccessibilityRole \| null` | `null` (a tab list) | The list's role. `"radiogroup"`: a radio group and its triggers radios, for a list that filters or sets what the page shows rather than switching between panels; see Accessibility. Other roles are not taken (a debug build warns). Read when made |
+| `overflow` | `overflow` | `"visible"` \| `"menu"` (`TabsListOverflow`) \| `null` | `null` (`tabs-list-overflow`: `"visible"`) | What a horizontal list does with tabs its parent has no room for: `"visible"` keeps them in the row, for the app's scroll view; `"menu"` moves those that do not fit to a "More" menu at its end ([Many tabs](#many-tabs)). Left out, the host's convention decides. Read when made; a vertical list and a `metric` list keep every tab |
 | `children` | `.child(..)` | `TabsTrigger`s, elements | — | The triggers, or views around them (a badge beside one) |
-| `class` / `style` | `class` / `style` | | | The list |
+| `class` / `style` | `class` / `style` | | | The list, with the "More" menu too |
 
 ### `TabsTrigger`
 
@@ -105,6 +106,7 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 | `count` | `count` | `string \| null` | — | A count or figure for the tab ("12", "1.2k", "$3,400"): muted after the label, or in a `metric` list large under it. Tabular digits |
 | `disabled` | `disabled` | `boolean` | `false` | No presses, passed over by the keys, dimmed |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | Its name, when its children have no text (an icon-only tab) |
+| `textValue` | `text_value` | `string` | its `accessibilityLabel`, else its `value` | Its label as text, which a list's "More" menu shows for it while it does not fit: the menu cannot show the children. Give it in a list with `overflow="menu"` |
 | `accessibilityDescription` | `accessibility_description` | `string` | — | Read after the name |
 | `hitSlop` | `hit_slop` | `number` \| `Partial<Edges>` (`EdgeInsets`) | 0 | How far outside its bounds presses still count (`nsh/base`'s): for triggers that stand apart; in a list they touch. No `null`, unlike `Button`'s (see Decisions) |
 | `class` / `style` | `class` / `style` | | | The tab |
@@ -159,6 +161,26 @@ Accessibility.
 
 A `forceMount` (keeping a hidden panel's state) is not offered in P2: an app that must keep a panel's state keeps
 it in its own signals, or shows and hides its own views with the value.
+
+### Many tabs
+
+By default a horizontal list is as long as its tabs, past its parent's end: the app puts it in a horizontal scroll view.
+With `overflow="menu"` (or, left out, `tabs-list-overflow` set to 1 by the host, as Material's and many desktop apps'
+tab strips do), the tabs that do not fit leave the row for a "More" menu at its end:
+
+- The list is no wider than its parent, and as wide while tabs are in the menu; `class` / `style` stay on the list,
+  as without the menu (an app's `w-full` widens it, its `px-4` narrows the room). The room is inside the list's
+  padding and border, the app's too, taken as wide at the end as before the first trigger. A `Tabs` in a parent
+  that sizes to its content gives it no limit, so every tab fits.
+- The triggers keep their own widths in the row (in the `default` look too, whose segments otherwise share it). A
+  `metric` list keeps every tab: its tabs are equal columns sharing its width, so none is left out for want of room.
+- As many tabs as fit stay, from the start; the selected one always does, in place of the last ones it needs room
+  for. Each trigger is measured while it is in the row.
+- The "More" button has a trigger's look: "More" (`more-tabs`, translatable) and a chevron. Its menu lists the other
+  tabs, by their `textValue` (else their `accessibilityLabel`, else their `value`), disabled ones disabled. Choosing
+  one selects it, which brings it into the row.
+- The arrows move between the tabs in the row; one in the menu is out of their reach until it is chosen.
+- A vertical list, or a terminal, keeps every tab.
 
 ### Parts
 
@@ -297,7 +319,7 @@ while no tab is selected, and dimmed (`opacity-disabled`) while the selected tab
 | Focus | Edge and ring | Edge only |
 | Hover | Yes | No |
 | Close | The "×", the middle button anywhere on the tab, Delete / Backspace | The "×" |
-| Many tabs | The app puts the `TabsList` in a horizontal scroll view (`nsh/base` keeps the arrow pair across the row for the page); a tab the arrows reach out of its sight scrolls into view (NSH gaps 8) | The same |
+| Many tabs | The app puts the `TabsList` in a horizontal scroll view (`nsh/base` keeps the arrow pair across the row for the page); a tab the arrows reach out of its sight scrolls into view (NSH gaps 8). Or `overflow="menu"`: [Many tabs](#many-tabs) | The same |
 
 The same look on every platform; a phone app that wants the system's segmented control uses `nsh/mobile`'s
 `SegmentedControl`.
@@ -378,6 +400,7 @@ Values are those of `nsh/base`'s default theme.
 | `tabs-metric-indicator-width` | length | `2` | 2 |
 | `tabs-close-radius` | length | `radius-sm` | 6 |
 | `tabs-close-hover` | color | `button-ghost-hover` |  |
+| `tabs-list-overflow` | number | `0` | 0 |
 <!-- /tokens -->
 
 - `selected` is the trigger's form, so it goes where a variant goes (`tabs-trigger-selected-border`), as Checkbox's
@@ -586,3 +609,8 @@ tabs()
     the indicator's travel. The figure is a prop rather than a child, so that the trigger can place it (under the label
     in `metric`, after it elsewhere) and color it with the selection; it is a string, the app's own formatting
     ("1.2k", "$3,400"). `count` serves the other variants too ("Open 12" on a segmented list).
+16. **Tabs that do not fit can go to a "More" menu** (`overflow`, `tabs-list-overflow`). The default keeps today's
+    row, which the app scrolls; a host whose platform's tab strips collect the rest in a menu sets the token, and a
+    screen that must look one way says so with the prop (api-design.md D6, a screen's choice). The menu lists the tabs by `textValue`, since NSH's
+    children cannot be read as text or shown twice. The selected tab stays in the row, so the list's indicator
+    always has a tab to mark.

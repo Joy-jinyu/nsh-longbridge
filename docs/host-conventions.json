@@ -276,6 +276,18 @@
       ],
       "default": 0,
       "read_by": ["AccordionTrigger"]
+    },
+    {
+      "name": "tabs-list-overflow",
+      "kind": "choice",
+      "enum": "TabsListOverflow",
+      "doc": "What a horizontal list whose `overflow` is left out does with tabs its parent has no room for: 0 keeps them in the row, past the parent's end, for the app's scroll view (the default: shadcn/ui's); 1 moves those that do not fit to a \"More\" menu at the row's end (Material's and many desktop apps' tab strips; a `metric` list keeps every tab, its columns sharing the width). Read when the list is made.",
+      "values": [
+        { "value": 0, "name": "Visible", "doc": "Every tab stays in the row, past its parent's end, for the app's scroll view" },
+        { "value": 1, "name": "Menu", "doc": "The tabs that do not fit go to a \"More\" menu at the row's end" }
+      ],
+      "default": 0,
+      "read_by": ["TabsList"]
     }
   ]
 }

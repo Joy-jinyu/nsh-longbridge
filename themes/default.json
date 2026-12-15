@@ -284,6 +284,7 @@
       "tabs-metric-count-font-size": "calc(var(--text-xl))",
       "tabs-metric-indicator-width": "2px",
       "tabs-close-radius": "calc(var(--radius-sm))",
+      "tabs-list-overflow": "0",
       "select-list-max-height": "calc(var(--spacing) * 87)",
       "select-cover": "0",
       "select-trigger-icon": "0",

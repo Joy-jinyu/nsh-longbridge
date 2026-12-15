@@ -248,9 +248,9 @@ pub use crate::{
         },
         tabs::{
             Tabs, TabsClose, TabsCloseElement, TabsCloseProps, TabsContent, TabsContentElement,
-            TabsContentProps, TabsElement, TabsEvent, TabsList, TabsListElement, TabsListProps,
-            TabsProps, TabsTrigger, TabsTriggerElement, TabsTriggerEvent, TabsTriggerProps,
-            TabsVariant, tabs, tabs_close, tabs_content, tabs_list, tabs_trigger,
+            TabsContentProps, TabsElement, TabsEvent, TabsList, TabsListElement, TabsListOverflow,
+            TabsListProps, TabsProps, TabsTrigger, TabsTriggerElement, TabsTriggerEvent,
+            TabsTriggerProps, TabsVariant, tabs, tabs_close, tabs_content, tabs_list, tabs_trigger,
         },
         textarea::{
             Textarea, TextareaApi, TextareaElement, TextareaEvent, TextareaProps, textarea,

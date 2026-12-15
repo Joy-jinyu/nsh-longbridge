@@ -20,6 +20,7 @@ use crate::{
         select::{SelectCover, SelectTriggerIcon},
         sheet::SHEET_CLOSE_BUTTON_VISIBLE,
         table::TABLE_ROW_STRIPE_VISIBLE,
+        tabs::TabsListOverflow,
         toast::{ToastCloseButton, ToastPlacement},
     },
     foundation::{
@@ -431,6 +432,10 @@ host_conventions! {
         /// trigger its chevron is on.
         accordion_trigger_icon_side: AccordionTriggerIconSide,
             read by ["AccordionTrigger"];
+        /// `tabs-list-overflow`: what a horizontal tab list does with the
+        /// tabs its parent has no room for.
+        tabs_list_overflow: TabsListOverflow,
+            read by ["TabsList"];
     }
 }
 

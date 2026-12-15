@@ -216,6 +216,10 @@ pub enum Label {
     /// done.
     #[prop(rename = "step-of-completed")]
     StepOfCompleted,
+    /// "More": the button at the end of a tab list whose menu lists the
+    /// tabs that do not fit.
+    #[prop(rename = "more-tabs")]
+    MoreTabs,
 }
 
 impl Label {
@@ -286,6 +290,7 @@ impl Label {
         Label::Breadcrumb,
         Label::StepOf,
         Label::StepOfCompleted,
+        Label::MoreTabs,
     ];
 
     /// Its key, which a translator is given (`"loading"`).
@@ -356,6 +361,7 @@ impl Label {
             Label::Breadcrumb => "breadcrumb",
             Label::StepOf => "step-of",
             Label::StepOfCompleted => "step-of-completed",
+            Label::MoreTabs => "more-tabs",
         }
     }
 
@@ -427,6 +433,7 @@ impl Label {
             Label::Breadcrumb => "Breadcrumb",
             Label::StepOf => "Step {step} of {count}",
             Label::StepOfCompleted => "Step {step} of {count}, completed",
+            Label::MoreTabs => "More",
         }
     }
 

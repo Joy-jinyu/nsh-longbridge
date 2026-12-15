@@ -381,6 +381,15 @@ Rust `AccordionTriggerIconSide`; read by `AccordionTrigger`.
 |---|---|---|---|
 | 0 | `End` | At the title's end, a chevron down that turns up while open | ✓ |
 | 1 | `Start` | Before the title, a chevron right that turns down while open |  |
+
+#### `tabs-list-overflow`
+
+Rust `TabsListOverflow`; read by `TabsList`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Visible` | Every tab stays in the row, past its parent's end, for the app's scroll view | ✓ |
+| 1 | `Menu` | The tabs that do not fit go to a "More" menu at the row's end |  |
 <!-- /host-conventions -->
 
 - Where a component has a prop for what a token here decides, the prop is one of two kinds (api-design.md D6), by
@@ -389,7 +398,8 @@ Rust `AccordionTriggerIconSide`; read by `AccordionTrigger`.
     the part away. `false` leaves it out, and `true`, its default, leaves it to the token. Where toasts stack
     (`toast-placement`) has no prop; a screen that needs another value sets the token in a `ThemeScope`.
   - A screen's choice (`NumberInput`'s `controlsRight`, a compact control in a table cell; `DataTable`'s `stripe`,
-    a table that wants its rows told apart; `Input`'s `cleanable`, a search or filter field): the prop is optional. Left out, the token decides; given, the prop
+    a table that wants its rows told apart; `Input`'s `cleanable`, a search or filter field; `TabsList`'s `overflow`, a list whose tabs must all
+    stay in sight): the prop is optional. Left out, the token decides; given, the prop
     wins.
 - They are read in bindings: a theme or a `ThemeScope` that changes one changes what is on screen, an open menu
   included. `number-input-controls` and `input-clear-button-visible` change which elements a field is made of, so
