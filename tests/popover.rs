@@ -301,16 +301,22 @@ fn the_scope_around_the_trigger_reaches_the_popup() {
 /// A trigger with a tooltip, opened from the keyboard.
 #[component]
 fn TippedTrigger() -> impl IntoElement {
-    view().pt(px(100.0)).pl(px(100.0)).child(
-        view()
-            .self_start()
-            .tooltip(tooltip().delay(0.0).child("Hint"))
-            .child(
-                popover()
-                    .trigger(button().child("Open"))
-                    .child(view().test_id("content").child(text("Panel"))),
-            ),
-    )
+    view()
+        .pt(px(100.0))
+        .pl(px(100.0))
+        .gap(px(8.0))
+        .child(
+            view()
+                .self_start()
+                .tooltip(tooltip().delay(0.0).child("Hint"))
+                .child(
+                    popover()
+                        .trigger(button().child("Open"))
+                        .child(view().test_id("content").child(text("Panel"))),
+                ),
+        )
+        // Somewhere else for the focus to go.
+        .child(view().self_start().child(button().child("Other")))
 }
 
 /// The trigger's tooltip neither covers its open popover nor takes its
@@ -338,11 +344,12 @@ fn a_triggers_tooltip_stays_out_of_its_open_popover() {
 
 /// Escape closes the popover and the focus is back on its trigger as the
 /// popover starts to go: the trigger's tooltip stays hidden for the exit
-/// (it would show over the popover going away) and shows once the popover
-/// is gone, the keyboard's focus being on the trigger. On Windows, whose
-/// keyboard focus shows a tooltip.
+/// (it would show over the popover going away) and after it, as a native
+/// control's hint does not come back with the focus: `nsh/base`'s tooltip
+/// takes no hint while the library disables it (NSH 0.9.1). The next focus
+/// shows it. On Windows, whose keyboard focus shows a tooltip.
 #[test]
-fn a_triggers_tooltip_shows_again_once_its_popover_is_gone() {
+fn a_triggers_tooltip_stays_hidden_as_the_focus_comes_back_from_its_popover() {
     let mut app = start_on::<TippedTrigger>(Os::Windows);
     app.press_key("Tab").unwrap();
     app.run_for(Duration::from_millis(300)).unwrap();
@@ -355,7 +362,13 @@ fn a_triggers_tooltip_shows_again_once_its_popover_is_gone() {
     assert!(!app.shows("Hint"), "hidden while the popover goes");
     app.run_for(Duration::from_millis(600)).unwrap();
     assert!(!app.shows("Panel"));
-    assert!(app.shows("Hint"), "shown again once it is gone");
+    assert!(!app.shows("Hint"), "the focus coming back shows no hint");
+    app.press_key("Tab").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(!app.shows("Hint"), "the focus is on the other button");
+    app.press_key("Shift+Tab").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(app.shows("Hint"), "the next focus shows it");
 }
 
 /// A `Button` trigger keeps its hover fill while its popover is open.
