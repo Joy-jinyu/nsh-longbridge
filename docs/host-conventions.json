@@ -1,0 +1,270 @@
+{
+  "name": "nsh-longbridge host conventions",
+  "tokens": [
+    {
+      "name": "menu-item-icon-visible",
+      "kind": "switch",
+      "doc": "Whether a row draws what leads its label (1): its `icon`, an element before its label, an `inset` row's blank. 0 draws none of them, so every label starts at the row's start, as menus on web pages do; what sits at a row's end (a shortcut, a badge, a check, a chevron) stays. A host's convention: desktop and phone apps draw icons in menus, web pages do not.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No leading icon, leading element or `inset` blank in a menu row" },
+        { "value": 1, "name": "On", "doc": "A menu row's leading icon, leading element and `inset` blank" }
+      ],
+      "default": 1,
+      "read_by": ["DropdownMenu", "ContextMenu"]
+    },
+    {
+      "name": "menu-group-separator-visible",
+      "kind": "switch",
+      "doc": "Whether the line between groups of rows is drawn (1). 0 draws neither the line nor the space around it, so the groups run on as one list, as menus on web pages do; group headings stay. A host's convention: desktop and phone apps divide a menu's groups, web pages do not.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No line, and no space, between a menu's groups" },
+        { "value": 1, "name": "On", "doc": "A line between a menu's groups" }
+      ],
+      "default": 1,
+      "read_by": ["DropdownMenu", "ContextMenu", "Command"]
+    },
+    {
+      "name": "menu-shortcut-visible",
+      "kind": "switch",
+      "doc": "Whether a row shows its keyboard shortcut (1): a `DropdownMenuShortcut`, a command's shortcut. 0 lays none out, for a host whose menus show no shortcuts (a phone app, with no keyboard).",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No keyboard shortcut at a row's end" },
+        { "value": 1, "name": "On", "doc": "A row's keyboard shortcut at its end" }
+      ],
+      "default": 1,
+      "read_by": ["DropdownMenu", "ContextMenu", "Command"]
+    },
+    {
+      "name": "link-cursor",
+      "kind": "switch",
+      "doc": "Whether a link takes the pointing hand under the pointer (1) or the arrow (0): `Button`'s `link` variant, a `BreadcrumbLink`. The hand by default; a host whose links keep the arrow turns it off. Touch screens have no pointer.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "The arrow over a link" },
+        { "value": 1, "name": "On", "doc": "The pointing hand over a link" }
+      ],
+      "default": 1,
+      "read_by": ["Button", "BreadcrumbLink"]
+    },
+    {
+      "name": "link-hover-underline",
+      "kind": "switch",
+      "doc": "Whether a link underlines under the pointer (1) or not (0): `Button`'s `link` variant. Underlined by default; a host whose links do not underline turns it off.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No underline on a link under the pointer" },
+        { "value": 1, "name": "On", "doc": "A link underlines under the pointer" }
+      ],
+      "default": 1,
+      "read_by": ["Button"]
+    },
+    {
+      "name": "accordion-trigger-hover-underline",
+      "kind": "switch",
+      "doc": "Whether a trigger's title underlines under the pointer (1) or not (0), for a host whose disclosures do not underline.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No underline on an accordion's title under the pointer" },
+        { "value": 1, "name": "On", "doc": "An accordion's title underlines under the pointer" }
+      ],
+      "default": 1,
+      "read_by": ["AccordionTrigger"]
+    },
+    {
+      "name": "dialog-close-button-visible",
+      "kind": "switch",
+      "doc": "Whether a `DialogContent` shows the \"×\" at its top right (1) or not (0), for a host whose dialogs close with their buttons alone. A content's `showCloseButton`, `false`, takes it away.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No \"×\", whatever `showCloseButton` says" },
+        { "value": 1, "name": "On", "doc": "The \"×\" at the top right" }
+      ],
+      "default": 1,
+      "read_by": ["DialogContent"]
+    },
+    {
+      "name": "sheet-close-button-visible",
+      "kind": "switch",
+      "doc": "Whether a `SheetContent` shows the \"×\" at its top right (1) or not (0), for a host whose sheets close with their own buttons, a swipe or the back gesture. A content's `showCloseButton`, `false`, takes it away.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No \"×\", whatever `showCloseButton` says" },
+        { "value": 1, "name": "On", "doc": "The \"×\" at the top right" }
+      ],
+      "default": 1,
+      "read_by": ["SheetContent"]
+    },
+    {
+      "name": "table-row-stripe-visible",
+      "kind": "switch",
+      "doc": "Whether every other body row is filled (1) or none (0, the default): macOS's tables alternate their rows' fill, the web's and Material 3's divide them with lines. `Table`, and `DataTable` when its `stripe` is left out.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No row filled; lines divide the rows" },
+        { "value": 1, "name": "On", "doc": "Every other body row filled with `table-row-stripe`" }
+      ],
+      "default": 0,
+      "read_by": ["TableRow", "DataTable"]
+    },
+    {
+      "name": "dialog-header-align",
+      "kind": "choice",
+      "enum": "DialogHeaderAlign",
+      "doc": "How a dialog's title and description align: 0 centered on a window narrower than 640 and start-aligned from 640, 1 start-aligned, 2 centered. `DialogHeader`, `AlertDialogHeader` (but at size `sm`, always centered).",
+      "values": [
+        { "value": 0, "name": "Auto", "doc": "Centered on a window narrower than 640, start-aligned from 640" },
+        { "value": 1, "name": "Start", "doc": "Start-aligned" },
+        { "value": 2, "name": "Center", "doc": "Centered" }
+      ],
+      "default": 0,
+      "read_by": ["DialogHeader", "AlertDialogHeader"]
+    },
+    {
+      "name": "dialog-footer-layout",
+      "kind": "choice",
+      "enum": "DialogFooterLayout",
+      "doc": "How a dialog's buttons are laid out: 0 a column on a window narrower than 640 and a row at the end from 640, 1 a row at the end, 2 a row of buttons sharing the panel's width, 3 a column. `DialogFooter`, `AlertDialogFooter` (but at size `sm`, always two equal columns).",
+      "values": [
+        { "value": 0, "name": "Auto", "doc": "A column on a window narrower than 640, a row at the end from 640" },
+        { "value": 1, "name": "Row", "doc": "A row at the end" },
+        { "value": 2, "name": "Fill", "doc": "A row of buttons sharing the panel's width" },
+        { "value": 3, "name": "Column", "doc": "A column, each button as wide as the panel" }
+      ],
+      "default": 0,
+      "read_by": ["DialogFooter", "AlertDialogFooter"]
+    },
+    {
+      "name": "dialog-footer-order",
+      "kind": "choice",
+      "enum": "DialogFooterOrder",
+      "doc": "The order of a dialog's buttons, written dismissing first and confirming last: 0 as written (the confirming one at the row's end, at the column's top), 1 the other way round (the confirming one at the row's start, at the column's bottom).",
+      "values": [
+        { "value": 0, "name": "AsWritten", "doc": "As written: the confirming button at a row's end, a column's top" },
+        { "value": 1, "name": "Reversed", "doc": "Reversed: the confirming button at a row's start, a column's bottom" }
+      ],
+      "default": 0,
+      "read_by": ["DialogFooter", "AlertDialogFooter"]
+    },
+    {
+      "name": "toast-placement",
+      "kind": "choice",
+      "enum": "ToastPlacement",
+      "doc": "Where a `Toaster` puts its stack, in `ToastPlacement`'s order: 0 top left, 1 top center, 2 top right, 3 bottom left, 4 bottom center, 5 bottom right (the default). The host's alone: a toaster has no prop for it.",
+      "values": [
+        { "value": 0, "name": "TopLeft", "doc": "The top left corner" },
+        { "value": 1, "name": "TopCenter", "doc": "The middle of the top edge" },
+        { "value": 2, "name": "TopRight", "doc": "The top right corner" },
+        { "value": 3, "name": "BottomLeft", "doc": "The bottom left corner" },
+        { "value": 4, "name": "BottomCenter", "doc": "The middle of the bottom edge" },
+        { "value": 5, "name": "BottomRight", "doc": "The bottom right corner" }
+      ],
+      "default": 5,
+      "read_by": ["Toaster"]
+    },
+    {
+      "name": "toast-close-button-visible",
+      "kind": "choice",
+      "enum": "ToastCloseButton",
+      "doc": "Whether a toast shows the \"×\": 0 not shown (the default), 1 shown, 2 shown while the pointer is on the toast or the keyboard focus on the \"×\" (shown on touch screens, which have no pointer). A toast's or its `Toaster`'s `closeButton`, `false`, takes it away.",
+      "values": [
+        { "value": 0, "name": "Hidden", "doc": "No \"×\"" },
+        { "value": 1, "name": "Shown", "doc": "A \"×\"" },
+        { "value": 2, "name": "OnHover", "doc": "A \"×\" shown while the pointer is on the toast or the keyboard focus on it (shown on touch screens)" }
+      ],
+      "default": 0,
+      "read_by": ["Toaster"]
+    },
+    {
+      "name": "menu-item-icon-side",
+      "kind": "choice",
+      "enum": "MenuItemIconSide",
+      "doc": "Which side of a row its `icon` is on: 0 the start (the default), 1 the end, after the label and its shortcut (iOS's menus).",
+      "values": [
+        { "value": 0, "name": "Start", "doc": "A row's `icon` before its label" },
+        { "value": 1, "name": "End", "doc": "A row's `icon` after its label and shortcut" }
+      ],
+      "default": 0,
+      "read_by": ["DropdownMenu", "ContextMenu"]
+    },
+    {
+      "name": "menu-item-check-side",
+      "kind": "choice",
+      "enum": "MenuItemCheckSide",
+      "doc": "Which side of a row its check is on: 0 the end (the default), 1 the start, before the label (the desktops' menus). Menus' checkable items, `Select`'s, `Combobox`'s and `Command`'s rows.",
+      "values": [
+        { "value": 0, "name": "End", "doc": "A row's check at its end" },
+        { "value": 1, "name": "Start", "doc": "A row's check before its label" }
+      ],
+      "default": 0,
+      "read_by": ["DropdownMenu", "ContextMenu", "Select", "Combobox", "Command"]
+    },
+    {
+      "name": "menu-presentation",
+      "kind": "choice",
+      "enum": "MenuPresentation",
+      "doc": "How a menu presents itself: 0 as the device has it (a sheet at the bottom of a phone, a popup elsewhere), 1 always a popup, 2 always a sheet. `DropdownMenu`, `ContextMenu`.",
+      "values": [
+        { "value": 0, "name": "Auto", "doc": "A sheet at the bottom of a phone, a popup elsewhere" },
+        { "value": 1, "name": "Popover", "doc": "Always a popup" },
+        { "value": 2, "name": "Sheet", "doc": "Always a sheet" }
+      ],
+      "default": 0,
+      "read_by": ["DropdownMenu", "ContextMenu"]
+    },
+    {
+      "name": "select-cover",
+      "kind": "choice",
+      "enum": "SelectCover",
+      "doc": "Where a desktop's list opens when `cover` is left out: 0 the platform's way (over the trigger on macOS, below it elsewhere), 1 with the chosen row over the trigger, 2 on a side of it. A searchable list opens on a side whatever this says.",
+      "values": [
+        { "value": 0, "name": "Auto", "doc": "The platform's way: over the trigger on macOS, below it elsewhere" },
+        { "value": 1, "name": "Over", "doc": "Over the trigger, the chosen row on it" },
+        { "value": 2, "name": "Below", "doc": "Below the trigger (above it where there is no room)" }
+      ],
+      "default": 0,
+      "read_by": ["Select"]
+    },
+    {
+      "name": "select-trigger-icon",
+      "kind": "choice",
+      "enum": "SelectTriggerIcon",
+      "doc": "The trigger's icon: 0 a chevron down (the default), 1 a pair of chevrons up and down (macOS's pop-up buttons).",
+      "values": [
+        { "value": 0, "name": "ChevronDown", "doc": "A chevron down" },
+        { "value": 1, "name": "ChevronsUpDown", "doc": "Chevrons up and down" }
+      ],
+      "default": 0,
+      "read_by": ["Select"]
+    },
+    {
+      "name": "date-picker-icon-side",
+      "kind": "choice",
+      "enum": "DatePickerIconSide",
+      "doc": "Which side of the field its calendar icon is on: 0 the start (the default, shadcn/ui's), 1 the end (Windows' `CalendarDatePicker`, Material 3's date field).",
+      "values": [
+        { "value": 0, "name": "Start", "doc": "The calendar icon before the value" },
+        { "value": 1, "name": "End", "doc": "The calendar icon after the value" }
+      ],
+      "default": 0,
+      "read_by": ["DatePicker"]
+    },
+    {
+      "name": "number-input-controls",
+      "kind": "choice",
+      "enum": "NumberInputControls",
+      "doc": "Where the buttons are when `controlsRight` is left out: 0 a minus before the field and a plus after it (the default), 1 a column after the field, a chevron up over a chevron down (the desktops' steppers: macOS's, Windows' `NumberBox`, a browser's number field). Read when the input is made.",
+      "values": [
+        { "value": 0, "name": "Ends", "doc": "A minus before the field and a plus after it" },
+        { "value": 1, "name": "Right", "doc": "A column after the field, a chevron up over a chevron down" }
+      ],
+      "default": 0,
+      "read_by": ["NumberInput"]
+    },
+    {
+      "name": "accordion-trigger-icon-side",
+      "kind": "choice",
+      "enum": "AccordionTriggerIconSide",
+      "doc": "Which side of a trigger its chevron is on: 0 the end, a chevron down that turns up while open (the default: shadcn/ui's, Material 3's, Windows' `Expander`); 1 the start, a chevron right that turns down while open (macOS's disclosure triangles).",
+      "values": [
+        { "value": 0, "name": "End", "doc": "At the title's end, a chevron down that turns up while open" },
+        { "value": 1, "name": "Start", "doc": "Before the title, a chevron right that turns down while open" }
+      ],
+      "default": 0,
+      "read_by": ["AccordionTrigger"]
+    }
+  ]
+}

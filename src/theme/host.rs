@@ -282,7 +282,8 @@ macro_rules! host_conventions {
             }
 
             /// Every host convention, switches first: what the generated
-            /// tables of `docs/tokens.md` are made from. Not public API.
+            /// tables of `docs/tokens.md` and `docs/host-conventions.json`
+            /// are made from. Not public API.
             #[doc(hidden)]
             pub fn decls() -> Vec<HostConventionDecl> {
                 vec![

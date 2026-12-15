@@ -401,9 +401,12 @@ Rust `AccordionTriggerIconSide`; read by `AccordionTrigger`.
 
 ### Setting them from a host
 
-A host writes a convention by its name, not as a bare number. The tables above are generated from the code
-(`NSH_LONGBRIDGE_WRITE=1 cargo test --test host_conventions` regenerates them; the test fails while they are out of
-date).
+A host writes a convention by its name, not as a bare number. The tables above and `docs/host-conventions.json`, a
+machine-readable list of the same, are generated from the code (`NSH_LONGBRIDGE_WRITE=1 cargo test --test
+host_conventions` regenerates them; the test fails while they are out of date). The list has an entry per token: its
+`name`, its `kind` (`switch` or `choice`), the Rust `enum` of a choice, its `doc`, its `values` (each a `value`, an
+UpperCamelCase `name`, the Rust variant's, `Off` and `On` for a switch, and a `doc`), its `default` and the components
+that read it (`read_by`).
 
 A choice's numbers are its Rust enum's discriminants, written out (`TopLeft = 0`). Where a prop chooses the same
 thing, the enum is that prop's own, so the token's numbers are the prop's values in order. The numbers are public API:
@@ -423,7 +426,8 @@ string (`"1"`).
       .to_tokens(); // [("menu-shortcut-visible", "0"), ("link-cursor", "0")]
   ```
 
-- **TSX**: the library exports no constants to TypeScript (NSH's registry exports components, modules and classes),
-  so a package reads these tokens as the numbers the tables give.
+- **Other languages** (a TSX package, a Swift or Kotlin host): write the numbers the tables give. The library ships
+  no constants for them (NSH's registry exports no constants to TypeScript either); a host that wants named
+  constants generates them from `docs/host-conventions.json`.
 
 How a read resolves and how the library declares its tokens: [docs/tokens.md](https://github.com/longbridge/nsh-longbridge/blob/main/docs/tokens.md).

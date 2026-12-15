@@ -70,3 +70,4 @@ Install: `nsh add github:longbridge/nsh-longbridge` (TSX), or the `nsh-longbridg
 - [Everything in one file](https://longbridge.github.io/nsh-longbridge/llms-full.txt): the rules and every reference
 - [Component specs](https://github.com/longbridge/nsh-longbridge/blob/main/docs/components/README.md): each component's look, states, tokens and decisions
 - [API rules](https://github.com/longbridge/nsh-longbridge/blob/main/docs/api-design.md): how the public API is named and versioned
+- [Host conventions](https://raw.githubusercontent.com/longbridge/nsh-longbridge/main/docs/host-conventions.json): the tokens a host sets for its platform's conventions, each value named, as JSON
