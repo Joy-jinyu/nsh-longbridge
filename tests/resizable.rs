@@ -358,15 +358,10 @@ fn the_indicator_grows_as_the_pointer_engages_the_handle() {
         .expect("its length and opacity ease")
         .properties
         .0;
+    // Its scale and opacity alone: a class NSH does not know is dropped,
+    // and the transition falls back to every property.
     let wanted = nsh_core::TransitionProps::TRANSFORM | nsh_core::TransitionProps::OPACITY;
-    assert_eq!(eased & wanted, wanted, "its scale and opacity ease");
-    // A class NSH does not know is dropped, and the transition falls back
-    // to every property: not those of the class written.
-    assert_ne!(
-        eased,
-        nsh_core::TransitionProps::ALL,
-        "its classes are NSH's"
-    );
+    assert_eq!(eased, wanted, "its scale and opacity ease, nothing else");
 
     assert_eq!(engaged(&app, &styles, pill), (0.0, 0.0), "unseen at rest");
 

@@ -81,11 +81,11 @@ carry a look, matched to a boundary by its place, and leaving it out would still
   centered on the line, drawn upright (`resizable-handle-indicator-thickness` across the line,
   `resizable-handle-indicator-length-active` along it, fully rounded, fill `resizable-handle-indicator`), turned a
   quarter on a stacked group by `nsh/base`. At rest it is not seen (`opacity-0`, `scale-y-0`); `group-hover:` shows it
-  at `resizable-handle-indicator-length-hover` and `resizable-handle-indicator-opacity-hover`, `group-active:` (pressed
-  or dragged, ranked after hover) at `resizable-handle-indicator-length-active` and
-  `resizable-handle-indicator-opacity-active`. Its length changes as a `scale-y` of the longer of the two lengths, so it
-  transitions natively (NSH gaps 5), with its opacity: Tailwind's `transition` (NSH 0.9.1 has no `transition-[…]`) over
-  `duration-fast`, the library's easing (`ease-in-out`), none with reduced motion. A disabled group has no indicator.
+  at `resizable-handle-indicator-length-hover` and `resizable-handle-indicator-opacity-hover`, `group-active:`
+  (pressed or dragged, ranked after hover) at `resizable-handle-indicator-length-active` and
+  `resizable-handle-indicator-opacity-active`. Its length changes as a `scale-y` of the longer of the two lengths, so
+  it transitions natively (NSH gaps 5), with its opacity: `transition-[transform,opacity]` over `duration-fast`, the
+  library's easing (`ease-in-out`), none with reduced motion. A disabled group has no indicator.
 - **The grip** is `nsh/base`'s handle thumb, one view per handle that stays as the handle's state changes (so
   `group-hover:` / `group-active:` changes of its classes transition), which `nsh/base` centers on the line and turns
   a quarter on a stacked group. While `handleThumb`, the library gives it its look as generated classes before the
