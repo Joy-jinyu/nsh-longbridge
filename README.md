@@ -23,8 +23,29 @@ revision: the workspace `nsh` generates for the app takes the library's from cra
 them links two copies. A TSX app whose own Rust does not use the library needs no `nsh-longbridge` line in its
 `Cargo.toml`.
 
-It requires NSH 0.10. Within `0.1.x` the public API only grows, but for a few recorded changes, each with its migration
+It requires NSH 0.10; for an older NSH, take the commit of its row in [NSH versions](#nsh-versions). Within `0.1.x` the
+public API only grows, but for a few recorded changes, each with its migration
 ([docs/api-design.md](docs/api-design.md), "Exceptions").
+
+Its components are Rust, so an app that uses it builds with Rust, and its web build carries its own `nsh.wasm`: that
+needs the `wasm32-unknown-unknown` target, and a `clang` and `llvm-ar` that compile to WebAssembly (NSH's web docs,
+"Apps with Rust components"). A host whose web side loads only an app's JavaScript cannot run such an app on the web.
+
+## NSH versions
+
+Each NSH release builds with this library's commits made for it. The library has no release tags yet: `nsh add` takes
+its default branch, which follows NSH's latest release, and refuses it under an older NSH
+(`nsh-core requires nsh 0.10; this is nsh 0.9.0`). For an older NSH, add its row's commit with `--rev`; `nsh.json`
+keeps the rev and `nsh.lock` the commit.
+
+| NSH | This library | Add it with |
+|---|---|---|
+| 0.10.0 | `0dedbf2` and later (the default branch) | `nsh add github:longbridge/nsh-longbridge` |
+| 0.9.0 | `3111807`, the last commit for 0.9 | `nsh add github:longbridge/nsh-longbridge --rev 311180756a0d971617620b5c64c86b2e53e7554e` |
+
+A Rust app pins the same commit
+(`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge", rev = "…" }`) and requires nsh's crates of
+that release (`nsh-core = "0.9"` for 0.9.0).
 
 ## Agent skill
 

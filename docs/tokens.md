@@ -77,8 +77,9 @@ Tailwind 4's `--line-height` (`text-sm--line-height`).
   - This library's components pair their text's line height with its size through `foundation`'s
     `line_height(size)`, as Tailwind does (12→16, 13→18, 14→20, 16→24, 18→28); the tiers' line-height tokens are
     for an app's own text.
-  - In NSH a class does not read the line-height tokens: `text-sm` takes its size from `text-sm` (with an NSH that
-    has [longbridge/nsh#5823](https://github.com/longbridge/nsh/pull/5823); before it, Tailwind's 14) and keeps the
+  - In NSH a class does not read the line-height tokens: `text-sm` takes its size from `text-sm` (from NSH 0.10.0,
+    where a step's class reads the token of its name, `rounded-md` `radius-md` too; NSH 0.9.0's steps are
+    Tailwind's, 14 and 6, so there name the token: `text-(length:--text-sm)`, `rounded-(--radius-md)`) and keeps the
     step's own line height, a multiple of the size. NSH keeps a number token without its unit, so it cannot tell
     `20px` from a multiple of 20. An app's text that should follow the theme's line height names the token:
     `text-sm leading-(--text-sm--line-height)`, or `token("text-sm--line-height")` in TSX.
