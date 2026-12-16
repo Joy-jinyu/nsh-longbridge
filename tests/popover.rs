@@ -355,7 +355,7 @@ fn a_triggers_tooltip_stays_out_of_its_open_popover() {
 /// popover starts to go: the trigger's tooltip stays hidden for the exit
 /// (it would show over the popover going away) and after it, as a native
 /// control's hint does not come back with the focus: `nsh/base`'s tooltip
-/// takes no hint while the library disables it (NSH 0.9.1). The next focus
+/// takes no hint while the library disables it (NSH 0.10). The next focus
 /// shows it. On Windows, whose keyboard focus shows a tooltip.
 #[test]
 fn a_triggers_tooltip_stays_hidden_as_the_focus_comes_back_from_its_popover() {

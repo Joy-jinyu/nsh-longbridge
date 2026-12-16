@@ -511,7 +511,7 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
     let slot = signal(None::<Bounds<Points>>);
     // Where the row starts in the field: measured, not its frame, which is
     // in its parent, the field's view or one `nsh/base` holds the prefix
-    // in (NSH 0.9.1), nor taken from the field's padding, which the app
+    // in (NSH 0.10), nor taken from the field's padding, which the app
     // may change, as it may the field's height (the row then centered).
     // The field and the row are measured in one commit, as the row or the
     // field lays out again.

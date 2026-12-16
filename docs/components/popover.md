@@ -301,7 +301,7 @@ popover()
    count themselves open in a surface global and provide an "inside an open popup" context to their content
    (`foundation::popup::hold_open`); while one is open, a library `Tooltip` not inside an open popup is `disabled`. A
    test guards it. Closed with Escape, the popover gives the focus back to its trigger, whose tooltip stays hidden then
-   (since NSH 0.9.1, a disabled tooltip takes no hint), as a native control's does; the next focus or hover shows it
+   (since NSH 0.10, a disabled tooltip takes no hint), as a native control's does; the next focus or hover shows it
    ([Tooltip](tooltip.md)'s NSH gaps 4). A tooltip of the app's own (not the library's) is not covered; the NSH fix
    would be a hint not shown while a popup anchored to its element is open.
 2. **No role on the popover's content.** On the web it would be a `dialog` for screen readers; `nsh/base`'s is a
