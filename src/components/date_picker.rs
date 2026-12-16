@@ -716,9 +716,10 @@ fn preset_look(t: Theme, sheet: bool) -> StyleRefinement {
         .whitespace_nowrap()
         .cursor(Cursor::Default);
     if sheet {
+        // The edge's color is a class (`preset_class`): the keyboard's
+        // focus turns it `ring`, which an inline style cannot take.
         look.px(t.length(BUTTON_PADDING_X_SM))
             .border(t.length(BORDER_WIDTH))
-            .border_color(t.color(BUTTON_OUTLINE_BORDER))
     } else {
         look.px(t.length(MENU_ITEM_PADDING_X))
     }
@@ -888,13 +889,13 @@ fn preset_class(t: Theme, app: Option<SharedString>) -> SharedString {
         class = class.color(state, "text", text);
     }
     // The keyboard's preset: beside the calendar the ring outside it, over
-    // its neighbours (they touch); in the sheet its edge in `ring`, drawn
-    // inside it over the outline's edge (`focus_ring`'s rule: a touch
-    // screen's focus is the edge alone).
+    // its neighbours (they touch); in the sheet its outline's edge turns
+    // `ring` (`focus_ring`'s rule: a touch screen's focus is the edge
+    // alone).
     if sheet {
         class = class
-            .length("focus-visible", "inset-ring", t.length(BORDER_WIDTH))
-            .color("focus-visible", "inset-ring", t.color(RING));
+            .color("", "border", t.color(BUTTON_OUTLINE_BORDER))
+            .color("focus-visible", "border", t.color(RING));
     } else if pointer() {
         class = class
             .push("focus-visible:z-10")

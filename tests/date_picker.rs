@@ -23,7 +23,10 @@ use nsh_longbridge::{
     DatePicker, DatePickerEvent, DateRangePreset, DateTime, HourCycle, PickedDate, ScopeTokens,
     Size, TimePrecision, button,
     chrono::NaiveDate,
-    components::{calendar::CALENDAR_SELECTED, date_picker::DATE_PICKER_SEGMENT_FOCUS},
+    components::{
+        button::BUTTON_OUTLINE_BORDER, calendar::CALENDAR_SELECTED,
+        date_picker::DATE_PICKER_SEGMENT_FOCUS,
+    },
     date_picker, dialog, dialog_content, dialog_title, field, field_label,
     foundation::{
         field::{INPUT_BORDER, INPUT_BORDER_FOCUS, INPUT_PLACEHOLDER_FOREGROUND},
@@ -1046,8 +1049,8 @@ fn the_presets_rows_take_a_menu_rows_corners_and_highlight() {
     assert_eq!(common::fill(&app, "role:button[Holidays]"), lit, "selected");
 }
 
-/// Without `confirm` the presets are `nsh/base`'s one stop of Tab (after
-/// the calendar's header); the keyboard's preset shows the ring, as a
+/// Without `confirm` the presets are `nsh/base`'s one stop of Tab (before
+/// the calendar); the keyboard's preset shows the ring, as a
 /// confirmed picker's does, and Down moves it to the next.
 #[test]
 fn the_keyboards_preset_shows_the_ring() {
@@ -1068,30 +1071,34 @@ fn the_keyboards_preset_shows_the_ring() {
     assert!(common::focus_ring(&styles, holidays).is_some());
 }
 
-/// In the sheet the keyboard's preset shows its edge in `ring`, drawn
-/// inside the outline's edge. (Tab on a phone moves between fields only,
-/// so the focus is given as the platform reports it: an iPad's keyboard
-/// reaches the presets.)
+/// In the sheet the keyboard's preset turns its outline's edge `ring`: one
+/// edge, not a second line inside it. (Tab on a phone moves between fields
+/// only, so the focus is given as the platform reports it: an iPad's
+/// keyboard reaches the presets.)
 #[test]
 fn the_keyboards_preset_in_the_sheet_shows_its_edge_in_ring() {
     let (mut app, styles) = start_styled::<Pickers>(false);
     open(&mut app, "Stay");
     let launch = app.screen().id("role:button[Launch]").unwrap();
-    let edge = |styles: &common::Styles, node| {
+    let edge = |app: &Headless| {
+        let s = common::style(app, &styles, "role:button[Launch]");
+        (s.borders.widths.top.0, Some(s.borders.colors[0].0))
+    };
+    let lines_inside = |styles: &common::Styles| {
         let styles = styles.lock().unwrap();
         styles
-            .get(&node)
+            .get(&launch)
             .and_then(|s| s.effects.as_ref())
-            .and_then(|e| e.box_shadows.iter().find(|b| b.inset).cloned())
-            .map(|b| b.color.0)
+            .is_some_and(|e| e.box_shadows.iter().any(|b| b.inset))
     };
-    assert_eq!(edge(&styles, launch), None);
+    assert_eq!(edge(&app), (1.0, light(BUTTON_OUTLINE_BORDER)));
     // The keyboard's: the tap that opened the sheet left the pointer's.
     let control = app.engine().control();
     control.set_input_modality(InputModality::Keyboard);
     control.set_states(launch, state::FOCUSED | state::FOCUS_VISIBLE);
     app.run_for(Duration::from_millis(300)).unwrap();
-    assert_eq!(edge(&styles, launch), light(RING));
+    assert_eq!(edge(&app), (1.0, light(RING)));
+    assert!(!lines_inside(&styles), "the edge alone, no line inside it");
 }
 
 /// Two of them: one as it is, one with `ring-inset` in its `triggerClass`
