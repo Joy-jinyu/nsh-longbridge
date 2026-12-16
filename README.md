@@ -50,7 +50,8 @@ that release (`nsh-core = "0.9"` for 0.9.0).
 
 On NSH 0.9.0, a theme file that copies this library's entries loses those written with `min()`, `max()` or `clamp()`
 or naming a `font-weight-*` (`radius-xs`, `scale-active-sm`, `kbd-tooltip-radius`, `label-font-weight` and the ones
-derived from them): `nsh build` warns `is no number, ignored` for each and builds. NSH 0.10.0 reads them.
+derived from them): `nsh build` warns `is no number, ignored` for those and builds, and reads `font-weight-medium`
+and `font-weight-semibold` themselves as font families, silently. NSH 0.10.0 reads them all.
 
 ## Agent skill
 

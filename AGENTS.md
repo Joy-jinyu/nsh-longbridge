@@ -54,8 +54,9 @@ screenshots, index row.
   that carries it; the comments there say why and when the patch goes.
 - Run the gallery with the `nsh` CLI built from that commit, as `.github/workflows/gallery-pages.yml` does: a release
   CLI builds the app with its own nsh crates, not the patched ones.
-- A pull request that moves to a new NSH release adds the previous release's last commit to the README's
-  "NSH versions" table, and moves the newest row to the new release.
+- A pull request that moves to a new NSH release adds a row for the previous release to the README's "NSH versions"
+  table, with the commit the pull request's merge has as its parent on `main` (checked just before merging), moves the
+  newest row to the new release, and updates the commit the skill's Install rule gives.
 - What `nsh/base` lacks is written down in the component spec's "NSH gaps" and fixed in nsh, not worked around here;
   the patch then moves to the commit with the fix.
 
