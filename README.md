@@ -23,13 +23,14 @@ revision: the workspace `nsh` generates for the app takes the library's from cra
 them links two copies. A TSX app whose own Rust does not use the library needs no `nsh-longbridge` line in its
 `Cargo.toml`.
 
-It requires NSH 0.10; for an older NSH, take the commit of its row in [NSH versions](#nsh-versions). Within `0.1.x` the
-public API only grows, but for a few recorded changes, each with its migration
+It requires NSH 0.10; for an older NSH, take the commit of its row in [NSH versions](#nsh-versions). Within `0.1.x`
+the public API only grows, but for a few recorded changes, each with its migration
 ([docs/api-design.md](docs/api-design.md), "Exceptions").
 
-Its components are Rust, so an app that uses it builds with Rust, and its web build carries its own `nsh.wasm`: that
-needs the `wasm32-unknown-unknown` target, and a `clang` and `llvm-ar` that compile to WebAssembly (NSH's web docs,
-"Apps with Rust components"). A host whose web side loads only an app's JavaScript cannot run such an app on the web.
+Its components are Rust, so an app that uses it builds with Rust, and its web build compiles the library into the
+app's `nsh.wasm`: that needs the `wasm32-unknown-unknown` target, and a `clang` and `llvm-ar` that compile to
+WebAssembly (NSH's web docs, "Apps with Rust components"). A host whose web side loads only an app's JavaScript
+cannot run such an app on the web.
 
 ## NSH versions
 
@@ -46,6 +47,10 @@ keeps the rev and `nsh.lock` the commit.
 A Rust app pins the same commit
 (`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge", rev = "…" }`) and requires nsh's crates of
 that release (`nsh-core = "0.9"` for 0.9.0).
+
+On NSH 0.9.0, a theme file that copies this library's entries loses those written with `min()`, `max()` or `clamp()`
+or naming a `font-weight-*` (`radius-xs`, `scale-active-sm`, `kbd-tooltip-radius`, `label-font-weight` and the ones
+derived from them): `nsh build` warns `is no number, ignored` for each and builds. NSH 0.10.0 reads them.
 
 ## Agent skill
 

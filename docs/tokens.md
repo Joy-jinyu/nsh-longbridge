@@ -77,13 +77,14 @@ Tailwind 4's `--line-height` (`text-sm--line-height`).
   - This library's components pair their text's line height with its size through `foundation`'s
     `line_height(size)`, as Tailwind does (12→16, 13→18, 14→20, 16→24, 18→28); the tiers' line-height tokens are
     for an app's own text.
-  - From NSH 0.10.0 a step's class reads the theme's tokens of its name: `text-sm` takes its size from `text-sm`
-    and its line height from `text-sm--line-height`, `rounded-md` its radius from `radius-md`
+  - From NSH 0.10.0 the `text-*` and `rounded-*` steps' classes read the theme's tokens of their names: `text-sm` takes
+    its size from `text-sm` and its line height from `text-sm--line-height`, `rounded-md` its radius from `radius-md`
     ([longbridge/nsh#5823](https://github.com/longbridge/nsh/pull/5823),
-    [longbridge/nsh#5885](https://github.com/longbridge/nsh/pull/5885)); `text-sm/6` and `leading-*` still replace
-    the line height. NSH 0.9.0's steps are Tailwind's (`text-sm` 14 with its own line height, `rounded-md` 6), so
-    there an app's own text names the tokens: `text-(length:--text-sm) leading-(--text-sm--line-height)`,
-    `rounded-(--radius-md)`, or `token("text-sm--line-height")` in TSX.
+    [longbridge/nsh#5885](https://github.com/longbridge/nsh/pull/5885)); `text-sm/6` and `leading-*` still replace the
+    line height; typed methods (`.text_sm()`) keep Tailwind's steps. NSH 0.9.0's steps are `nsh.json` `"tailwind"`'s or
+    Tailwind's (`text-sm` 14 with its own line height, `rounded-md` 6), so there an app's own text names the tokens:
+    `text-(length:--text-sm) leading-(--text-sm--line-height)`, `rounded-(--radius-md)`, or
+    `token("text-sm--line-height")` in TSX.
 - **Icons**: an icon in a control is paired with its type, `icon-size-xs/sm/md/lg` = text-control − 2 / ± 0 / + 2 /
   + 2 (12 / 14 / 16 / 16, by the control's `size`, buttons included). An icon without a size takes its control's; its
   color is its text's.
