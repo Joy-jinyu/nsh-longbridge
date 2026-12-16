@@ -47,15 +47,11 @@ nsh-engine = { version = "0.10", default-features = false }
 nsh-testing = { version = "0.10", default-features = false, features = ["bundle"] }
 
 # Until nsh 0.10.0 is on crates.io: this repository builds and tests against
-# the commit tagged v0.10.0, the crates apps are rebuilt with. 0.9.0 does not
-# read every entry of `themes/default.json`: it reads a `font-weight-*` name
-# as a font family and has no `min()`, `max()` or `clamp()` in a number
-# token, so it refuses the weights and the tokens written with them
-# (`radius-xs`, `scale-active-sm`, `kbd-tooltip-radius`; nsh#5169,
-# nsh#5167). Once 0.10.0 is on crates.io, drop the patch. A patch applies
-# only where this is the workspace, never in an app that installs this
-# crate, which builds against its CLI's crates. The gallery's Pages build
-# takes its CLI from the commit given here
+# the commit tagged v0.10.0, from nsh's repository. Once 0.10.0 is on
+# crates.io, drop the patch: the requirements above resolve to it. A patch
+# applies only where this is the workspace, never in an app that installs
+# this crate, which builds against its CLI's crates. The gallery's Pages
+# build takes its CLI from the commit given here
 # (`.github/workflows/gallery-pages.yml`), and the release once it is gone.
 [patch.crates-io]
 nsh-base = { git = "https://github.com/longbridge/nsh", rev = "292a3489fbffc1002c8f6b70df44212d704f5316" }

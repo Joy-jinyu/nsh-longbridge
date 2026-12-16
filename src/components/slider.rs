@@ -351,8 +351,8 @@ pub enum SliderEvent {
     /// reader), each time it changes: the value it asks for.
     #[args(value)]
     Change(SliderValue),
-    /// The change ended (the pointer or the key released): the value it
-    /// ended at.
+    /// The change ended (the pointer or the key released, a screen
+    /// reader's step done): the value it ended at.
     #[args(value)]
     ChangeEnd(SliderValue),
 }
