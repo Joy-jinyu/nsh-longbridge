@@ -11,25 +11,25 @@ publish = false
 [lib]
 path = "src/lib.rs"
 
-# nsh's crates are a caret requirement on the release line (`0.9`: any
-# 0.9.x), not a pin. This crate is installed into apps as an nshm, and the
+# nsh's crates are a caret requirement on the release line (`0.10`: any
+# 0.10.x), not a pin. This crate is installed into apps as an nshm, and the
 # workspace the `nsh` CLI generates for an app requires nsh's crates from
-# crates.io at exactly the CLI's version: with `0.9`, Cargo resolves one
-# `nsh-core` for the app and this crate, whichever 0.9.x CLI the app uses.
-# An exact version here fails as soon as the CLI moves (`=0.9.0` against a
-# 0.9.1 CLI): Cargo cannot select two 0.9.x of one crate, so the app does
+# crates.io at exactly the CLI's version: with `0.10`, Cargo resolves one
+# `nsh-core` for the app and this crate, whichever 0.10.x CLI the app uses.
+# An exact version here fails as soon as the CLI moves (`=0.10.0` against a
+# 0.10.1 CLI): Cargo cannot select two 0.10.x of one crate, so the app does
 # not build. A Git dependency is no way out: the generated workspace does
 # not patch nshm's Git dependencies to crates.io, so the app would link two
 # `nsh-core`s. `Cargo.lock` keeps the version of the CLI this repository is
-# developed with. Raise the minimum when this crate needs a newer 0.9.x;
-# move to the next line (`0.10`) together with the CLI.
+# developed with. Raise the minimum when this crate needs a newer 0.10.x;
+# move to the next line (`0.11`) together with the CLI.
 [dependencies]
-nsh-core = { version = "0.9" }
+nsh-core = { version = "0.10" }
 # Without its default features (`Editor`, `Terminal`, the charts, syntax
 # highlighting), which no component here uses: Cargo turns on every feature
 # any crate asks for, so with them an app or host that installs this crate
 # links those parts though it switched them off.
-nsh-base = { version = "0.9", default-features = false }
+nsh-base = { version = "0.10", default-features = false }
 # The dates of `Calendar` and `DatePicker` (`nsh/base`'s), re-exported as
 # `nsh_longbridge::chrono` so apps build them with the same crate.
 chrono = { version = "0.4.45", default-features = false, features = ["std"] }
@@ -42,35 +42,29 @@ serde_json = "1"
 chrono = { version = "0.4.45", default-features = false, features = ["std", "clock"] }
 
 [dev-dependencies]
-nsh-core = { version = "0.9", features = ["declarations"] }
-nsh-engine = { version = "0.9", default-features = false }
-nsh-testing = { version = "0.9", default-features = false, features = ["bundle"] }
+nsh-core = { version = "0.10", features = ["declarations"] }
+nsh-engine = { version = "0.10", default-features = false }
+nsh-testing = { version = "0.10", default-features = false, features = ["bundle"] }
 
-# Until the next 0.9.x release: this repository builds and tests against nsh
-# at a commit that reads every entry of `themes/default.json`. NSH 0.9.0
-# reads a `font-weight-*` name as a font family and has no `min()`, `max()`
-# or `clamp()` in a number token, so it refuses the weights and the tokens
-# written with them (`radius-xs`, `scale-active-sm`, `kbd-tooltip-radius`;
-# nsh#5169, nsh#5167, merged). A patch applies only where
-# this is the workspace, never in an app that installs this crate, which
-# builds against its CLI's crates: such an app builds with 0.9.0, and reads
-# those tokens once its CLI has that release. When the release is out, drop
-# the patch and raise `nsh-core` and `nsh-base` above (and the
-# dev-dependencies) to that release. The gallery's Pages build takes its CLI
-# from the commit given here (`.github/workflows/gallery-pages.yml`), and the
-# release once it is gone.
+# Until nsh 0.10.0 is on crates.io: this repository builds and tests against
+# the commit tagged v0.10.0, from nsh's repository. Once 0.10.0 is on
+# crates.io, drop the patch: the requirements above resolve to it. A patch
+# applies only where this is the workspace, never in an app that installs
+# this crate, which builds against its CLI's crates. The gallery's Pages
+# build takes its CLI from the commit given here
+# (`.github/workflows/gallery-pages.yml`), and the release once it is gone.
 [patch.crates-io]
-nsh-base = { git = "https://github.com/longbridge/nsh", rev = "a5200c8bf7ad58f6e56e1623fc040e8c64e642ab" }
-nsh-bundler = { git = "https://github.com/longbridge/nsh", rev = "a5200c8bf7ad58f6e56e1623fc040e8c64e642ab" }
-nsh-core = { git = "https://github.com/longbridge/nsh", rev = "a5200c8bf7ad58f6e56e1623fc040e8c64e642ab" }
-nsh-dev = { git = "https://github.com/longbridge/nsh", rev = "a5200c8bf7ad58f6e56e1623fc040e8c64e642ab" }
-nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "a5200c8bf7ad58f6e56e1623fc040e8c64e642ab" }
-nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "a5200c8bf7ad58f6e56e1623fc040e8c64e642ab" }
-nsh-js = { git = "https://github.com/longbridge/nsh", rev = "a5200c8bf7ad58f6e56e1623fc040e8c64e642ab" }
-nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "a5200c8bf7ad58f6e56e1623fc040e8c64e642ab" }
-nsh-package = { git = "https://github.com/longbridge/nsh", rev = "a5200c8bf7ad58f6e56e1623fc040e8c64e642ab" }
-nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "a5200c8bf7ad58f6e56e1623fc040e8c64e642ab" }
-nsh-updater = { git = "https://github.com/longbridge/nsh", rev = "a5200c8bf7ad58f6e56e1623fc040e8c64e642ab" }
+nsh-base = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-bundler = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-dev = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-js = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-package = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-updater = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
 
 [lints.rust]
 unsafe_code = "forbid"

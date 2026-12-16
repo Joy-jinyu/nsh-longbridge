@@ -49,7 +49,6 @@ use crate::{
             INPUT_PLACEHOLDER_FOREGROUND, Joined, Kind, popup_field_look,
         },
         field_ref::FieldRef,
-        focus::focus_ring,
         icon::{IconName, icon_size_token, icon_view, provide_icon_size, provide_text_color},
         labels::{self, Label},
         menu::{
@@ -57,7 +56,7 @@ use crate::{
             MENU_MIN_WIDTH, MENU_PADDING, list_as_sheet,
         },
         popup::{self, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style},
-        size::Size,
+        size::{Size, pointer},
         trigger,
         typography::{font_size_token, line_height, medium},
     },
@@ -66,7 +65,7 @@ use crate::{
         Theme,
         seeds::SPACING,
         semantic::{
-            BORDER, BORDER_WIDTH, MUTED_FOREGROUND, OVERLAY, POPOVER_FOREGROUND, RING,
+            BORDER, BORDER_WIDTH, MUTED_FOREGROUND, OVERLAY, POPOVER_FOREGROUND, RING, RING_WIDTH,
             TEXT_CONTROL_XS, TEXT_SM,
         },
         theme,
@@ -717,9 +716,10 @@ fn preset_look(t: Theme, sheet: bool) -> StyleRefinement {
         .whitespace_nowrap()
         .cursor(Cursor::Default);
     if sheet {
+        // The edge's color is a class (`preset_class`): the keyboard's
+        // focus turns it `ring`, which an inline style cannot take.
         look.px(t.length(BUTTON_PADDING_X_SM))
             .border(t.length(BORDER_WIDTH))
-            .border_color(t.color(BUTTON_OUTLINE_BORDER))
     } else {
         look.px(t.length(MENU_ITEM_PADDING_X))
     }
@@ -857,11 +857,14 @@ nsh_core::static_reactive!(FieldRef: ComponentRef<DatePicker>);
 
 /// The presets' classes: the hover (and the press, for a finger), a menu
 /// row's highlight beside the calendar (the column is a menu's list) and
-/// outline in the sheet, from the tokens, which an inline style cannot
-/// take; then the app's.
+/// outline in the sheet, and the keyboard's focus, from the tokens, which
+/// an inline style cannot take; then the app's. A class, not the view's
+/// `focus_visible`, because without `confirm` the presets are
+/// `nsh/base`'s views (one stop of Tab there too).
 fn preset_class(t: Theme, app: Option<SharedString>) -> SharedString {
     let mut class = Classes::new();
-    let (rest, rest_text, fill, text) = if list_as_sheet() {
+    let sheet = list_as_sheet();
+    let (rest, rest_text, fill, text) = if sheet {
         (
             Some(t.color(BUTTON_OUTLINE)),
             t.color(BUTTON_OUTLINE_FOREGROUND),
@@ -884,6 +887,20 @@ fn preset_class(t: Theme, app: Option<SharedString>) -> SharedString {
     for state in ["hover", "active", "selected"] {
         class = class.color(state, "bg", fill);
         class = class.color(state, "text", text);
+    }
+    // The keyboard's preset: beside the calendar the ring outside it, over
+    // its neighbours (they touch); in the sheet its outline's edge turns
+    // `ring` (`focus_ring`'s rule: a touch screen's focus is the edge
+    // alone).
+    if sheet {
+        class = class
+            .color("", "border", t.color(BUTTON_OUTLINE_BORDER))
+            .color("focus-visible", "border", t.color(RING));
+    } else if pointer() {
+        class = class
+            .push("focus-visible:z-10")
+            .length("focus-visible", "ring", t.length(RING_WIDTH))
+            .color("focus-visible", "ring", t.color(BUTTON_RING));
     }
     class.then(app)
 }
@@ -1775,15 +1792,6 @@ fn confirm_preset(
         .on_blur(move || {
             if keys.focused.get_untracked() == Some(at) {
                 keys.focused.set(None);
-            }
-        })
-        // The keyboard's preset: the ring outside it (over its neighbours)
-        // beside the calendar; in the sheet, its edge in `ring`.
-        .focus_visible(move |s| {
-            if sheet {
-                s.border_color(move || t.color(RING))
-            } else {
-                focus_ring(s.z_index(10), t, move || t.color(BUTTON_RING), None)
             }
         })
         .accessibility_state(move || AccessibilityState {

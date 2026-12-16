@@ -139,9 +139,12 @@ fn a_drag_reports_each_value_and_its_end_once() {
     app.wait_for("text:volume:60 price:20-80 ends:60").unwrap();
 }
 
+/// On a Linux surface: a key's change ends when the key comes up
+/// (`nsh/base`'s), and the headless engine sends the focused view that
+/// release on Linux only, as the desktops' windows do.
 #[test]
 fn the_keys_move_the_focused_thumb_by_the_step() {
-    let mut app = start::<Sliders>(true);
+    let mut app = common::start_on::<Sliders>(Os::Linux);
     app.press_key("Tab").unwrap();
     app.press_key("ArrowRight").unwrap();
     app.wait_for("text:volume:45 price:20-80 ends:45").unwrap();

@@ -17,7 +17,8 @@ export const HOST_PROPS = [
   "importantForAccessibility", "accessibilityLiveRegion", "accessibilityActions", "accessibilityLevel",
   "accessibilityActiveDescendant", "accessibilityControls", "accessibilityDescribedBy", "tooltip", "focusable",
   "onLayout", "onFileDragEnter", "onFileDragLeave", "onFileDrop", "onMouseEnter", "onMouseMove", "onMouseLeave",
-  "onMouseUp", "onContextMenu", "onAccessibilityAction", "ios", "android", "macos", "windows", "desktop", "web",
+  "onMouseUp", "onContextMenu", "onFocusIn", "onFocusOut", "onAccessibilityAction", "ios", "android", "macos",
+  "windows", "desktop", "web",
 ];
 const JSX_PROPS = ["key", "ref", "children"];
 

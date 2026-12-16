@@ -354,7 +354,14 @@ fn the_indicator_grows_as_the_pointer_engages_the_handle() {
     assert_eq!(frame(&app, anchor).origin.y.0, center(l).1);
     assert_eq!(moves(&styles, turn).len(), 2, "moved back, not turned");
     let transition = style(&app, &styles, &selector).transition;
-    assert!(transition.is_some(), "its length and opacity ease");
+    let eased = transition
+        .expect("its length and opacity ease")
+        .properties
+        .0;
+    // Its scale and opacity alone: a class NSH does not know is dropped,
+    // and the transition falls back to every property.
+    let wanted = nsh_core::TransitionProps::TRANSFORM | nsh_core::TransitionProps::OPACITY;
+    assert_eq!(eased, wanted, "its scale and opacity ease, nothing else");
 
     assert_eq!(engaged(&app, &styles, pill), (0.0, 0.0), "unseen at rest");
 

@@ -77,7 +77,7 @@ jobs:
       # So while `[patch.crates-io]` takes nsh's crates from a commit of
       # nsh's repository, the gallery is built by that commit's CLI, built in
       # a checkout of it, which builds an app with the checkout's crates.
-      # Without the patch, by the latest release, which `nsh-core = "0.9"`
+      # Without the patch, by the latest release, which `nsh-core = "0.10"`
       # resolves to.
       - id: nsh
         name: Find the nsh to build with

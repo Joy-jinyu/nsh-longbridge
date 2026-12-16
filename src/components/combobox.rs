@@ -509,7 +509,32 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
     // over it.
     let row_frame = signal(None::<Bounds<Points>>);
     let slot = signal(None::<Bounds<Points>>);
+    // Where the row starts in the field: measured, not its frame, which is
+    // in its parent, the field's view or one `nsh/base` holds the prefix
+    // in (NSH 0.10), nor taken from the field's padding, which the app
+    // may change, as it may the field's height (the row then centered).
+    // The field and the row are measured in one commit, as the row or the
+    // field lays out again.
+    let row_ref = element_ref();
+    let row_at = signal(None::<Point<Points>>);
+    let remeasure = move || {
+        let (field_at, at) = (field.measure(), row_ref.measure());
+        drop(spawn(async move {
+            if let (Some(field_at), Some(at)) = (field_at.await, at.await) {
+                let at = point(at.page.x - field_at.page.x, at.page.y - field_at.page.y);
+                if row_at.with_untracked(|a| *a != Some(at)) {
+                    row_at.set(Some(at));
+                }
+            }
+        }));
+    };
     if multiple {
+        effect(move || {
+            if row_frame.get().is_some() && slot.get().is_some() {
+                remeasure();
+            }
+        });
+        root = root.on_layout(move |_: &Bounds<Points>| remeasure());
         let active = chip_keys(focused, current, query, disabled, report);
         root = root.prefix(chip_row(
             props.clone(),
@@ -519,7 +544,11 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
             report,
             disabled,
             active,
-            ChipRoom { row_frame, slot },
+            ChipRoom {
+                row_frame,
+                slot,
+                row_ref,
+            },
         ));
     }
     // The app's `empty` inherits the words' color and size, as Select's.
@@ -531,10 +560,10 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         // of the field's row, the field's height.
         let s = if chips.get() {
             let edge = t.length(INPUT_BORDER_WIDTH);
-            let at = row_frame.get().zip(slot.get()).map(|(row, slot)| {
+            let at = row_at.get().zip(slot.get()).map(|(row, slot)| {
                 (
-                    row.origin.x + slot.origin.x - edge,
-                    row.origin.y + slot.origin.y - edge,
+                    row.x + slot.origin.x - edge,
+                    row.y + slot.origin.y - edge,
                     slot.size.width,
                 )
             });
@@ -815,11 +844,13 @@ fn button(
 }
 
 /// Where the chip row and the input's slot at its end are laid out: the
-/// row's frame in the field, the slot's in the row.
+/// row's frame in its parent, the slot's in the row, and the row's ref,
+/// which measures where it is in the field.
 #[derive(Clone, Copy)]
 struct ChipRoom {
     row_frame: Signal<Option<Bounds<Points>>>,
     slot: Signal<Option<Bounds<Points>>>,
+    row_ref: ElementRef,
 }
 
 /// The chips of several values, then the input's slot: a row that fills
@@ -862,6 +893,7 @@ fn chip_row(
         .min_w(px(0.0))
         .gap(gap)
         .style_when(move || !shown.get(), |s| s.hidden())
+        .element_ref(&room.row_ref)
         .on_layout(set(room.row_frame))
         .child(each(
             move || current.get(),

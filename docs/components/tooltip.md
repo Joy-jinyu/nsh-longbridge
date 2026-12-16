@@ -335,9 +335,10 @@ view().tooltip(
    place: while a popup of the library is open, a library `Tooltip` outside every open popup is disabled
    (`foundation::popup`'s count of open popups); one inside the popup still shows. An app's own tooltip is not
    covered. Closed from the keyboard (Escape), the popup gives the focus back to its trigger as it starts to go; the
-   trigger's tooltip stays hidden for the popup's exit (it would show over the popup going away) and shows once the
-   popup is gone, as the keyboard's focus on the trigger asks (a test guards it). NSH not showing a hint while a
-   popup anchored to its element is open would lift this.
+   trigger's tooltip stays hidden for the popup's exit (it would show over the popup going away) and after it: since
+   NSH 0.10, `nsh/base`'s tooltip takes no hint while it is disabled, so the focus coming back while it still is
+   shows none, as a native control's hint does not come back with the focus. The next focus or hover shows it (a
+   test guards both). NSH not showing a hint while a popup anchored to its element is open would lift this.
 5. **No hover tooltips on an iPad with a pointer**: `nsh/base` treats every tablet as a touch screen, while iPadOS shows
    pointer hints with a trackpad. Low priority; noted.
 6. **A Rust component takes no `tooltip`**: `ComponentElement` is deliberately not `Interactive`, so `button().tooltip(..)`

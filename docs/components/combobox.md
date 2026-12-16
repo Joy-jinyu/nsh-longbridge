@@ -506,8 +506,11 @@ combobox()
    `nsh/base` knows (the clear button's hover, the rows' highlight) as classes made from the tokens.
 2. **The input is placed over the chips' slot, not flowed after them.** `nsh/base` places the app's `prefix` as one
    element before the input, so the input cannot wrap with the chips. The library ends the chip row with a slot and
-   places the input over it (absolutely, from the row's and the slot's laid out frames), which looks as a web
-   combobox's input flowing after the last chip; it follows a layout change once that layout is reported. A combobox
+   places the input over it (absolutely, from the slot's laid out frame in the row and where the row starts in the
+   field, which the library measures (`ref.measure()`, the field and the row in one commit) as the row or the field lays
+   out again: not the row's frame, which is in its parent, the field's view or one `nsh/base` holds the prefix in (NSH
+   0.10), nor the field's padding, which the app may change, as it may the field's height), which looks as a web
+   combobox's input flowing after the last chip; it follows a layout change once that layout is measured. A combobox
    root that laid its prefix's children and the input out in one wrapping row would flow the input after the chips.
 3. **`invalid` on the input.** `nsh/base`'s `Combobox` takes no `invalid` and its input's accessibility state is
    `nsh/base`'s own (expanded, has a popup, disabled), so the library cannot add `invalid` to it: screen readers do
