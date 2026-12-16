@@ -46,31 +46,29 @@ nsh-core = { version = "0.10", features = ["declarations"] }
 nsh-engine = { version = "0.10", default-features = false }
 nsh-testing = { version = "0.10", default-features = false, features = ["bundle"] }
 
-# Until nsh 0.10.0 is tagged: this repository builds and tests against the
-# commit nsh's release pull request for 0.10.0 prepares
-# (`agent/release-0.10.0`), the crates apps are rebuilt with. 0.9.0 does not
+# Until nsh 0.10.0 is on crates.io: this repository builds and tests against
+# the commit tagged v0.10.0, the crates apps are rebuilt with. 0.9.0 does not
 # read every entry of `themes/default.json`: it reads a `font-weight-*` name
 # as a font family and has no `min()`, `max()` or `clamp()` in a number
 # token, so it refuses the weights and the tokens written with them
 # (`radius-xs`, `scale-active-sm`, `kbd-tooltip-radius`; nsh#5169,
-# nsh#5167). Once v0.10.0 is tagged, the rev becomes the tag's commit; once
-# 0.10.0 is on crates.io, drop the patch. A patch applies only where this
-# is the workspace, never in an app that installs this crate, which builds
-# against its CLI's crates. The gallery's Pages build takes its CLI from the
-# commit given here (`.github/workflows/gallery-pages.yml`), and the release
-# once it is gone.
+# nsh#5167). Once 0.10.0 is on crates.io, drop the patch. A patch applies
+# only where this is the workspace, never in an app that installs this
+# crate, which builds against its CLI's crates. The gallery's Pages build
+# takes its CLI from the commit given here
+# (`.github/workflows/gallery-pages.yml`), and the release once it is gone.
 [patch.crates-io]
-nsh-base = { git = "https://github.com/longbridge/nsh", rev = "4b1dd2e33a12ec80b3a75f84e5477f61e2ac97d7" }
-nsh-bundler = { git = "https://github.com/longbridge/nsh", rev = "4b1dd2e33a12ec80b3a75f84e5477f61e2ac97d7" }
-nsh-core = { git = "https://github.com/longbridge/nsh", rev = "4b1dd2e33a12ec80b3a75f84e5477f61e2ac97d7" }
-nsh-dev = { git = "https://github.com/longbridge/nsh", rev = "4b1dd2e33a12ec80b3a75f84e5477f61e2ac97d7" }
-nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "4b1dd2e33a12ec80b3a75f84e5477f61e2ac97d7" }
-nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "4b1dd2e33a12ec80b3a75f84e5477f61e2ac97d7" }
-nsh-js = { git = "https://github.com/longbridge/nsh", rev = "4b1dd2e33a12ec80b3a75f84e5477f61e2ac97d7" }
-nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "4b1dd2e33a12ec80b3a75f84e5477f61e2ac97d7" }
-nsh-package = { git = "https://github.com/longbridge/nsh", rev = "4b1dd2e33a12ec80b3a75f84e5477f61e2ac97d7" }
-nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "4b1dd2e33a12ec80b3a75f84e5477f61e2ac97d7" }
-nsh-updater = { git = "https://github.com/longbridge/nsh", rev = "4b1dd2e33a12ec80b3a75f84e5477f61e2ac97d7" }
+nsh-base = { git = "https://github.com/longbridge/nsh", rev = "292a3489fbffc1002c8f6b70df44212d704f5316" }
+nsh-bundler = { git = "https://github.com/longbridge/nsh", rev = "292a3489fbffc1002c8f6b70df44212d704f5316" }
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "292a3489fbffc1002c8f6b70df44212d704f5316" }
+nsh-dev = { git = "https://github.com/longbridge/nsh", rev = "292a3489fbffc1002c8f6b70df44212d704f5316" }
+nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "292a3489fbffc1002c8f6b70df44212d704f5316" }
+nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "292a3489fbffc1002c8f6b70df44212d704f5316" }
+nsh-js = { git = "https://github.com/longbridge/nsh", rev = "292a3489fbffc1002c8f6b70df44212d704f5316" }
+nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "292a3489fbffc1002c8f6b70df44212d704f5316" }
+nsh-package = { git = "https://github.com/longbridge/nsh", rev = "292a3489fbffc1002c8f6b70df44212d704f5316" }
+nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "292a3489fbffc1002c8f6b70df44212d704f5316" }
+nsh-updater = { git = "https://github.com/longbridge/nsh", rev = "292a3489fbffc1002c8f6b70df44212d704f5316" }
 
 [lints.rust]
 unsafe_code = "forbid"
