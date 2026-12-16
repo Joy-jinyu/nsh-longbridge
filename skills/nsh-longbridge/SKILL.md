@@ -24,7 +24,7 @@ below).
 - **Install** (only when the user asked for the library): `nsh add github:longbridge/nsh-longbridge`, which lists it in
   `nsh.json` `"dependencies"` and pins it in `nsh.lock`. A Rust app depends on the crate
   (`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge" }`) and `use nsh_longbridge::*`. It
-  requires NSH 0.9 (`nsh --version`).
+  requires NSH 0.10 (`nsh --version`).
 
 ## The library is the app's `ui` layer
 

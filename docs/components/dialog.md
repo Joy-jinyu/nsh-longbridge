@@ -591,7 +591,7 @@ dialog()
    `accessibilityDescribedBy`, which NSH has. A `labelledBy` would remove the read-back.
 2. **"Focus the first stop inside" (resolved by NSH).** Web dialogs move the focus to the first focusable element
    inside the content as they open. NSH's modal does this on the desktops and the web, and since longbridge/nsh#3924
-   (in NSH 0.9.0, which this library requires) it counts the overlay this library draws the panel in, so `Dialog`
+   (in NSH 0.9.0) it counts the overlay this library draws the panel in, so `Dialog`
    needs no code of its own: its first enabled control takes the focus. The app still picks another control with a
    ref's `focus()` in `onOpen` or an `Input`'s `autoFocus`; `AlertDialog` focuses its `AlertDialogCancel` through
    context (alert-dialog.md).

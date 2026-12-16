@@ -18,12 +18,12 @@ import { Button } from "nsh-longbridge";
 ```
 
 Rust apps depend on the crate (`nsh-longbridge = { git = "https://github.com/longbridge/nsh-longbridge" }`) and
-`use nsh_longbridge::*`. An app's own crate requires nsh's crates by release (`nsh-core = "0.9"`), not by Git
+`use nsh_longbridge::*`. An app's own crate requires nsh's crates by release (`nsh-core = "0.10"`), not by Git
 revision: the workspace `nsh` generates for the app takes the library's from crates.io, and a Git `nsh-core` beside
 them links two copies. A TSX app whose own Rust does not use the library needs no `nsh-longbridge` line in its
 `Cargo.toml`.
 
-It requires NSH 0.9. Within `0.1.x` the public API only grows, but for a few recorded changes, each with its migration
+It requires NSH 0.10. Within `0.1.x` the public API only grows, but for a few recorded changes, each with its migration
 ([docs/api-design.md](docs/api-design.md), "Exceptions").
 
 ## Agent skill
