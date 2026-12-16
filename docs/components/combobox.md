@@ -103,7 +103,7 @@ filter, highlight and typeahead run over the titles; a component cannot read its
   its own below the chips when less than 64 is left (NSH gaps 2). A remove button's press gives the keyboard focus to
   the input, as the clear button's does, so the field shows its focus and typing goes on: the row sits in a view
   that stays shown after the last chip goes, and the focus moves to the Tab stop after that view, the input
-  (`nsh/base` gives no handle on it; its ref's `focus()` is proposed in longbridge/nsh#5632).
+  (`nsh/base`'s `focus()` is out of the library's reach, NSH gaps 8).
 - **The chips' keys** (`multiple`): the library's, as `nsh/base`'s combobox has none (NSH gaps 4). While the input
   has the focus, nothing is typed and there are chips, it binds Backspace, Delete, Left and Right over the input's own
   keys (which do nothing in an empty input): Backspace removes the last chip, Left makes a chip active (the last,
@@ -201,9 +201,8 @@ silently).
 
 ### Ref
 
-None yet: `nsh/base`'s `Combobox` gives no handle on its input (no ref, no focus method), so no `ComboboxRef` with
-`focus()` is offered, a `Label`'s `htmlFor` cannot name a combobox, and a `FieldLabel`'s press reaches nothing (NSH
-gaps 8).
+None yet: the library cannot reach `nsh/base`'s `focus()` (NSH gaps 8), so no `ComboboxRef` with `focus()` is
+offered, a `Label`'s `htmlFor` cannot name a combobox, and a `FieldLabel`'s press reaches nothing.
 
 ### Parts
 
@@ -529,10 +528,14 @@ combobox()
 7. **The list's maximum height** goes on `nsh/base`'s list part (the scroll view of the rows). The headless test
    passes: the popup shrinks to the capped list (350 with its edges) rather than keeping the room's height, and to its
    rows for a short list.
-8. **No handle on the input.** `nsh/base`'s `Combobox` takes no ref for its input and has no focus method, so the
-   library offers no `ComboboxRef`, a `Label`'s `htmlFor` cannot name a combobox, and a `FieldLabel`'s press reaches
-   nothing (the combobox joins a field for its state only). An `inputRef`, or a `focus()` on `nsh/base`'s ref, would
-   close it.
+8. **`nsh/base`'s `focus()` is out of reach.** Since NSH 0.10 `nsh/base`'s `Combobox` has a `focus()` method
+   (`ComboboxApi`), reached through a `ComponentRef` on its element. The library cannot put one there: it already puts
+   an `ElementRef` on that element (it measures the field to place the input beside the chips, and watches the
+   field's focus), an element holds one ref (the later replaces the earlier), and a `ComponentRef` cannot measure or
+   watch the focus. So the library offers no `ComboboxRef`, a `Label`'s `htmlFor` cannot name a combobox, a
+   `FieldLabel`'s press reaches nothing (the combobox joins a field for its state only), and a chip's remove button
+   moves the focus to the Tab stop after the chips, the input, instead of calling `focus()`. It closes when an element
+   can hold both refs, or a `ComponentRef` gives its element's.
 9. **No hit slop on `nsh/base`'s input part and clear button's wrapper**: their Rust props take styles, and a hit slop
    is no style. On touch screens the field and the clear button take presses in their own bounds (the field is 40
    tall at `md`); the chevron, the library's own view, has its slop. A `hitSlop` on those parts would close it.

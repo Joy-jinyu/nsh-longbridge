@@ -76,9 +76,8 @@ silently).
 
 ### Ref
 
-None yet: `nsh/base`'s `Combobox` gives no handle on its input (no ref, no focus method), so no `ComboboxRef` with
-`focus()` is offered, a `Label`'s `htmlFor` cannot name a combobox, and a `FieldLabel`'s press reaches nothing (NSH
-gaps 8).
+None yet: the library cannot reach `nsh/base`'s `focus()` (NSH gaps 8), so no `ComboboxRef` with `focus()` is
+offered, a `Label`'s `htmlFor` cannot name a combobox, and a `FieldLabel`'s press reaches nothing.
 
 ### Parts
 

@@ -243,8 +243,8 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
     provide_text_color();
     let t = theme();
     let size = move || props.size.get();
-    // `nsh/base` gives no handle on its input: a label's press reaches
-    // nothing (the docs' NSH gaps).
+    // `nsh/base`'s `focus()` is out of reach (the docs' NSH gaps 8): a
+    // label's press reaches nothing.
     let joined = field::join(cx.__host(), Kind::Inert, move || props.disabled.get());
     let disabled = computed(move || props.disabled.get() || joined.disabled());
     let invalid = move || props.invalid.get() || joined.invalid();
@@ -482,8 +482,9 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
     // as the user picks).
     root = field_rest(root, t, invalid).focus_within(move |s| field_focus(s, t, invalid));
     root = crate::foundation::motion::transition_all(root, t);
-    // `nsh/base` gives no handle on its input: the field's focus is
-    // watched on the combobox's node, which holds the input.
+    // The field's focus is watched on the combobox's node, which holds
+    // the input. This ref takes the element's one ref, so `nsh/base`'s
+    // `ComponentRef` (its `focus()`) cannot go there too (NSH gaps 8).
     let field = element_ref();
     root = root.element_ref(&field);
     let focused = signal(false);
@@ -895,11 +896,11 @@ fn chip_row(
         }
     };
     // Where a chip's remove button sends the keyboard focus: the stop
-    // after this view, the input (`nsh/base` gives no handle on it, and
-    // the chips' buttons are no stops). It stays shown, empty and
-    // without room, after the last chip goes, so the input is still
-    // found after it. Once `nsh/base`'s ref focuses the input
-    // (longbridge/nsh#5632), its `focus()` replaces this.
+    // after this view, the input (the chips' buttons are no stops). It
+    // stays shown, empty and without room, after the last chip goes, so
+    // the input is still found after it. `nsh/base`'s `focus()` would do
+    // this, but the element's one ref is taken (NSH gaps 8); once an
+    // element holds both, it replaces this.
     let anchor = element_ref();
     let row = view()
         .flex_row()
