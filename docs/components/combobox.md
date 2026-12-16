@@ -80,8 +80,8 @@ filter, highlight and typeahead run over the titles; a component cannot read its
   itself, its own signal following first).
 - **The field**: `nsh/base`'s root view (a row: the prefix, the input, the clear button, the chevron button) is drawn
   with the field look on its root element: edge, fill, shadow and invalid edge from `foundation::field`'s
-  `field_rest`, and the focus edge and ring (`popup_field_focus`, the edge only on touch screens; no ring while the
-  list is open, Select's Decisions 2) under `focus-within:`, while the input inside has the focus. `field_look` is these two with `focus-visible:`; the split is an addition to
+  `field_rest`, and the focus edge and ring (`field_focus`, the edge only on touch screens; kept while the list is
+  open, Decisions 14) under `focus-within:`, while the input inside has the focus. `field_look` is these two with `focus-visible:`; the split is an addition to
   foundation. `nsh/base`'s root has no disabled state, so the disabled opacity is a binding. Height (`min-h`)
   `input-height-<size>`.
 - **The input**: `nsh/base`'s part. Its look is a style binding set on the part's `inputStyle` prop (the builder's
@@ -97,10 +97,14 @@ filter, highlight and typeahead run over the titles; a component cannot read its
   clear button's frame is a style binding on `nsh/base`'s wrapper and its hover a class made from the tokens (only
   `nsh/base` knows the wrapper's states). `clearButtonAccessibilityLabel` is the library's "Clear" (`labels`,
   translatable).
-- **The chips** (`multiple`): a row of this library's in `nsh/base`'s `prefix` slot, one chip per value (its title
-  from `items`), each with a remove button, then a slot at least 64 wide that takes the rest of the last row. The row
-  fills the field and wraps; the input sits over the slot, so it follows the last chip on its row, or takes a row of
-  its own below the chips when less than 64 is left (NSH gaps 2).
+- **The chips** (`multiple`): a row of this library's in `nsh/base`'s `prefix` slot, one chip per value (its title from
+  `items`), each with a remove button, then a slot at least 64 wide that takes the rest of the last row. The row fills
+  the field and wraps; the input sits over the slot, so it follows the last chip on its row, or takes a row of its own
+  below the chips when less than 64 is left (NSH gaps 2). On a desktop a remove button's press gives the keyboard focus
+  to the input, as the clear button's does, so the field shows its focus and typing goes on: the row sits in a view that
+  stays shown after the last chip goes, and the focus moves to the Tab stop after that view, the input (`nsh/base`'s
+  `focus()` is out of the library's reach, NSH gaps 8). On a touch screen it leaves the focus where it is, as the clear
+  button does: focusing the input would raise the software keyboard and open the list.
 - **The chips' keys** (`multiple`): the library's, as `nsh/base`'s combobox has none (NSH gaps 4). While the input
   has the focus, nothing is typed and there are chips, it binds Backspace, Delete, Left and Right over the input's own
   keys (which do nothing in an empty input): Backspace removes the last chip, Left makes a chip active (the last,
@@ -156,7 +160,7 @@ filter, highlight and typeahead run over the titles; a component cannot read its
 | `defaultValue` | `default_value` | `string[]` | `[]` | The first value while uncontrolled |
 | `query` | `query` | `string` / `Prop<Option<SharedString>>` | Uncontrolled | What is typed (controlled), for an app that filters `items` itself |
 | `defaultQuery` | `default_query` | `string` | — | The query each opening starts with |
-| `placeholder` | `placeholder` | `string` | — | Shown while the input is empty |
+| `placeholder` | `placeholder` | `string` | — | Shown while the input is empty; with `multiple`, only while no value is chosen (Decisions 15) |
 | `size` | `size` | `Size` | `"md"` | The field's height, type, padding and icons, and the rows'; Input's and Select's sizes |
 | `disabled` | `disabled` | `boolean` | `false` | It does not open, takes no focus, is dimmed |
 | `invalid` | `invalid` | `boolean` | `false` | The app rejects the value: the field look's red edge and ring; screen readers say invalid |
@@ -198,9 +202,8 @@ silently).
 
 ### Ref
 
-None yet: `nsh/base`'s `Combobox` gives no handle on its input (no ref, no focus method), so no `ComboboxRef` with
-`focus()` is offered, a `Label`'s `htmlFor` cannot name a combobox, and a `FieldLabel`'s press reaches nothing (NSH
-gaps 8).
+None yet: the library cannot reach `nsh/base`'s `focus()` (NSH gaps 8), so no `ComboboxRef` with `focus()` is
+offered, a `Label`'s `htmlFor` cannot name a combobox, and a `FieldLabel`'s press reaches nothing.
 
 ### Parts
 
@@ -294,8 +297,8 @@ The field takes the field look's states (Input's table), its focus on the input 
 | Input focused (touch) | The edge only |
 | Invalid | Edge `input-border-invalid`; focused, ring `input-ring-invalid` |
 | Disabled | `opacity-disabled` over the field, no presses, the arrow cursor |
-| Open | The input keeps the focus: the focus edge without the ring, so the 4 points to the list stay clear (Select's Decisions 2); the ring comes back when the list closes |
-| Placeholder | Input's placeholder color |
+| Open | The input keeps the focus, and the field its focus edge and ring (Decisions 14) |
+| Placeholder | Input's placeholder color; with `multiple`, none beside chips (Decisions 15) |
 | Button hover (pointer) | `button-ghost-hover` fill |
 | Button pressed (chevron, clear) | `button-ghost-hover` fill, sinking to `scale-active-sm` (0.9; none with reduced motion) |
 | Row highlighted, chosen, disabled, pressed on touch | Select's rows |
@@ -398,7 +401,6 @@ const picked = signal<string[]>(["next"]);
   items={frameworks}
   value={picked()}
   onChange={({ value }) => picked.set(value)}
-  placeholder="Add frameworks"
   accessibilityLabel="Frameworks"
 />
 
@@ -528,10 +530,14 @@ combobox()
 7. **The list's maximum height** goes on `nsh/base`'s list part (the scroll view of the rows). The headless test
    passes: the popup shrinks to the capped list (350 with its edges) rather than keeping the room's height, and to its
    rows for a short list.
-8. **No handle on the input.** `nsh/base`'s `Combobox` takes no ref for its input and has no focus method, so the
-   library offers no `ComboboxRef`, a `Label`'s `htmlFor` cannot name a combobox, and a `FieldLabel`'s press reaches
-   nothing (the combobox joins a field for its state only). An `inputRef`, or a `focus()` on `nsh/base`'s ref, would
-   close it.
+8. **`nsh/base`'s `focus()` is out of reach.** Since NSH 0.10 `nsh/base`'s `Combobox` has a `focus()` method
+   (`ComboboxApi`), reached through a `ComponentRef` on its element. The library cannot put one there: it already puts
+   an `ElementRef` on that element (it measures the field to place the input beside the chips, and watches the field's
+   focus), an element holds one ref (the later replaces the earlier), and a `ComponentRef` cannot measure or watch the
+   focus. So the library offers no `ComboboxRef`, a `Label`'s `htmlFor` cannot name a combobox, a `FieldLabel`'s press
+   reaches nothing (the combobox joins a field for its state only), and a chip's remove button (on a desktop) moves the
+   focus to the Tab stop after the chips, the input, instead of calling `focus()`. It closes when an element can hold
+   both refs, or a `ComponentRef` gives its element's.
 9. **No hit slop on `nsh/base`'s input part and clear button's wrapper**: their Rust props take styles, and a hit slop
    is no style. On touch screens the field and the clear button take presses in their own bounds (the field is 40
    tall at `md`); the chevron, the library's own view, has its slop. A `hitSlop` on those parts would close it.
@@ -635,3 +641,10 @@ Added with the chips' keys:
     choice by the pointer empties it too: the list stays open and shows every item, the chosen one checked. One value
     is unchanged: the choice closes the list, and the query goes back to `defaultQuery` as before. An app that holds
     `query` gets `onQueryChange({ query: "" })` and sets it.
+14. **The focus ring stays while the list is open.** The input keeps the focus as the user types and picks, so the
+    field keeps the look of a focused field: its edge and its ring, with the list 4 points below. Select drops its
+    ring while its list is open (Select's Decisions 2): its trigger is a button the list answers, while a combobox's
+    field is where the user goes on typing, and a ring that went at each opening and came back at each closing made
+    the field look as if it lost the focus.
+15. **With `multiple`, no placeholder beside chips.** The chips say what is chosen; the placeholder after them read
+    as a value of its own and took room from the input. It shows while nothing is chosen, as one value's does.

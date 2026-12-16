@@ -19,7 +19,8 @@ use std::{
 
 use common::{bounds, drawn_over, length, light, radius, size, start};
 use nsh_core::{
-    MountItem, NodeId, Size as Viewport, ViewStyle, platform::Os, prelude::*, tailwind::state,
+    Command, MountItem, NodeId, Size as Viewport, ViewStyle, platform::Os, prelude::*,
+    tailwind::state,
 };
 use nsh_engine::EngineConfig;
 use nsh_longbridge::{
@@ -148,6 +149,129 @@ fn several_values_show_as_chips_whose_buttons_remove_them() {
     app.press("role:option[Remix]").unwrap();
     app.wait_for("text:one: many:astro+remix").unwrap();
     assert!(app.screen().matches("role:listbox").unwrap());
+}
+
+#[test]
+fn several_values_show_no_placeholder_beside_chips() {
+    let mut app = start::<Boxes>(true);
+    let placeholder = |app: &Headless| app.screen().matches("text:Add").unwrap();
+    // Chips: no placeholder after them.
+    assert!(!placeholder(&app));
+    app.press("role:button[Remove Next.js]").unwrap();
+    app.wait_for("text:one: many:astro").unwrap();
+    assert!(!placeholder(&app));
+    // No value: the placeholder, as the one-value combobox beside it,
+    // also without a value, shows its own.
+    app.press("role:button[Remove Astro]").unwrap();
+    app.run_for(Duration::from_millis(100)).unwrap();
+    assert!(app.shows("one: many:"));
+    assert!(placeholder(&app));
+    assert!(app.screen().matches("text:Select a framework").unwrap());
+}
+
+/// The nodes the keyboard focus was sent to since the commands were last
+/// cleared, in order.
+fn focus_sent(app: &Headless) -> Vec<NodeId> {
+    app.screen()
+        .commands()
+        .iter()
+        .filter(|(_, c)| *c == Command::Focus)
+        .map(|(id, _)| *id)
+        .collect()
+}
+
+#[test]
+fn a_chips_remove_button_gives_the_focus_to_the_input() {
+    let mut app = start::<Boxes>(true);
+    let input = app.screen().id("role:combobox[Frameworks]").unwrap();
+    // The first chip.
+    app.clear_commands();
+    app.press("role:button[Remove Next.js]").unwrap();
+    app.wait_for("text:one: many:astro").unwrap();
+    app.settle();
+    assert_eq!(focus_sent(&app), [input]);
+    // The last one too: the input is still found after the chips.
+    app.clear_commands();
+    app.press("role:button[Remove Astro]").unwrap();
+    app.settle();
+    assert!(app.shows("one: many:"));
+    assert_eq!(focus_sent(&app), [input]);
+}
+
+/// On a touch screen a chip's remove button leaves the focus where it is,
+/// as the clear button does: focusing the input would raise the software
+/// keyboard and open the list.
+#[test]
+fn on_a_touch_screen_a_chips_remove_button_moves_no_focus() {
+    let mut app = start::<Boxes>(false);
+    app.clear_commands();
+    app.press("role:button[Remove Next.js]").unwrap();
+    app.wait_for("text:one: many:astro").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(focus_sent(&app).is_empty());
+    assert!(!app.screen().matches("role:listbox").unwrap());
+}
+
+/// Three chips, and a disabled combobox with one.
+#[component]
+fn ChipFocus() -> impl IntoElement {
+    let many = signal(vec![
+        SharedString::from("next"),
+        SharedString::from("nuxt"),
+        SharedString::from("astro"),
+    ]);
+    let locked = signal(vec![SharedString::from("remix")]);
+    view()
+        .flex_col()
+        .gap(px(12.0))
+        .p(px(20.0))
+        .w(px(320.0))
+        .child(
+            combobox()
+                .multiple(true)
+                .items(frameworks())
+                .value(move || Some(many.get()))
+                .on_change(move |v: &Vec<SharedString>| many.set(v.clone()))
+                .accessibility_label("Frameworks"),
+        )
+        .child(
+            combobox()
+                .multiple(true)
+                .items(frameworks())
+                .value(move || Some(locked.get()))
+                .on_change(move |v: &Vec<SharedString>| locked.set(v.clone()))
+                .disabled(true)
+                .accessibility_label("Locked"),
+        )
+        .child(text(move || {
+            format!(
+                "many:{} locked:{}",
+                many.get().join("+"),
+                locked.get().join("+")
+            )
+        }))
+}
+
+#[test]
+fn a_middle_chips_remove_button_gives_the_focus_to_the_input() {
+    let mut app = start::<ChipFocus>(true);
+    let input = app.screen().id("role:combobox[Frameworks]").unwrap();
+    app.clear_commands();
+    app.press("role:button[Remove Nuxt.js]").unwrap();
+    app.wait_for("text:many:next+astro locked:remix").unwrap();
+    app.settle();
+    assert_eq!(focus_sent(&app), [input]);
+}
+
+#[test]
+fn a_disabled_comboboxs_chip_removes_nothing_and_takes_no_focus() {
+    let mut app = start::<ChipFocus>(true);
+    app.clear_commands();
+    // Its button is disabled: no press reaches it.
+    assert!(app.press("role:button[Remove Remix]").is_err());
+    app.settle();
+    assert!(app.shows("many:next+nuxt+astro locked:remix"));
+    assert!(focus_sent(&app).is_empty());
 }
 
 #[test]
@@ -348,9 +472,8 @@ fn the_field_shows_the_focus_while_the_input_has_it() {
     assert_eq!(Some(focused.borders.colors[0].0), light(INPUT_BORDER_FOCUS));
     // The ring joins the shadow.
     assert_eq!(shadows(&focused), 2, "{focused:?}");
-    // Open, the focus edge stays and the ring goes (transparent), so the 4
-    // points to the list stay clear; closed, with the focus kept, it comes
-    // back.
+    // Open, the focus edge and the ring stay (the input keeps the focus);
+    // closed, with the focus kept, they are still there.
     let ring = |s: &ViewStyle| {
         s.effects
             .as_ref()
@@ -362,7 +485,7 @@ fn the_field_shows_the_focus_while_the_input_has_it() {
     assert!(app.screen().matches("role:listbox").unwrap());
     let open = styles.lock().unwrap().get(&field).cloned().unwrap();
     assert_eq!(Some(open.borders.colors[0].0), light(INPUT_BORDER_FOCUS));
-    assert_eq!(ring(&open).unwrap_or(0), 0, "{open:?}");
+    assert!(ring(&open).is_some_and(|alpha| alpha > 0), "{open:?}");
     app.press_key("Escape").unwrap();
     app.run_for(Duration::from_millis(400)).unwrap();
     assert!(!app.screen().matches("role:listbox").unwrap());
