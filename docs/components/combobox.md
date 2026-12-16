@@ -100,10 +100,11 @@ filter, highlight and typeahead run over the titles; a component cannot read its
 - **The chips** (`multiple`): a row of this library's in `nsh/base`'s `prefix` slot, one chip per value (its title
   from `items`), each with a remove button, then a slot at least 64 wide that takes the rest of the last row. The row
   fills the field and wraps; the input sits over the slot, so it follows the last chip on its row, or takes a row of
-  its own below the chips when less than 64 is left (NSH gaps 2). A remove button's press gives the keyboard focus to
-  the input, as the clear button's does, so the field shows its focus and typing goes on: the row sits in a view
-  that stays shown after the last chip goes, and the focus moves to the Tab stop after that view, the input
-  (`nsh/base`'s `focus()` is out of the library's reach, NSH gaps 8).
+  its own below the chips when less than 64 is left (NSH gaps 2). On a desktop a remove button's press gives the keyboard
+  focus to the input, as the clear button's does, so the field shows its focus and typing goes on: the row sits in a
+  view that stays shown after the last chip goes, and the focus moves to the Tab stop after that view, the input
+  (`nsh/base`'s `focus()` is out of the library's reach, NSH gaps 8). On a touch screen it leaves the focus where it
+  is, as the clear button does: focusing the input would raise the software keyboard and open the list.
 - **The chips' keys** (`multiple`): the library's, as `nsh/base`'s combobox has none (NSH gaps 4). While the input
   has the focus, nothing is typed and there are chips, it binds Backspace, Delete, Left and Right over the input's own
   keys (which do nothing in an empty input): Backspace removes the last chip, Left makes a chip active (the last,
@@ -439,6 +440,7 @@ const chosen = signal<string[]>([]);
     tags.set([...tags(), { value, title }]);
     chosen.set([...chosen(), value]);
   }}
+  placeholder="Add tags"
   accessibilityLabel="Tags"
 />
 
@@ -534,7 +536,7 @@ combobox()
    field's focus), an element holds one ref (the later replaces the earlier), and a `ComponentRef` cannot measure or
    watch the focus. So the library offers no `ComboboxRef`, a `Label`'s `htmlFor` cannot name a combobox, a
    `FieldLabel`'s press reaches nothing (the combobox joins a field for its state only), and a chip's remove button
-   moves the focus to the Tab stop after the chips, the input, instead of calling `focus()`. It closes when an element
+   (on a desktop) moves the focus to the Tab stop after the chips, the input, instead of calling `focus()`. It closes when an element
    can hold both refs, or a `ComponentRef` gives its element's.
 9. **No hit slop on `nsh/base`'s input part and clear button's wrapper**: their Rust props take styles, and a hit slop
    is no style. On touch screens the field and the clear button take presses in their own bounds (the field is 40

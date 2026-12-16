@@ -160,7 +160,8 @@ fn several_values_show_no_placeholder_beside_chips() {
     app.press("role:button[Remove Next.js]").unwrap();
     app.wait_for("text:one: many:astro").unwrap();
     assert!(!placeholder(&app));
-    // No value: the placeholder, as one value's.
+    // No value: the placeholder, as the one-value combobox beside it,
+    // also without a value, shows its own.
     app.press("role:button[Remove Astro]").unwrap();
     app.run_for(Duration::from_millis(100)).unwrap();
     assert!(app.shows("one: many:"));
@@ -195,6 +196,20 @@ fn a_chips_remove_button_gives_the_focus_to_the_input() {
     app.settle();
     assert!(app.shows("one: many:"));
     assert_eq!(focus_sent(&app), [input]);
+}
+
+/// On a touch screen a chip's remove button leaves the focus where it is,
+/// as the clear button does: focusing the input would raise the software
+/// keyboard and open the list.
+#[test]
+fn on_a_touch_screen_a_chips_remove_button_moves_no_focus() {
+    let mut app = start::<Boxes>(false);
+    app.clear_commands();
+    app.press("role:button[Remove Next.js]").unwrap();
+    app.wait_for("text:one: many:astro").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert!(focus_sent(&app).is_empty());
+    assert!(!app.screen().matches("role:listbox").unwrap());
 }
 
 /// Three chips, and a disabled combobox with one.

@@ -164,6 +164,7 @@ const chosen = signal<string[]>([]);
     tags.set([...tags(), { value, title }]);
     chosen.set([...chosen(), value]);
   }}
+  placeholder="Add tags"
   accessibilityLabel="Tags"
 />
 
