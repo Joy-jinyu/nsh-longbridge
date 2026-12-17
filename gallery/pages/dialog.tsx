@@ -1,6 +1,6 @@
 // The Dialog page: an edit form's panel, dialogs to open (a form, a long
 // text that scrolls, one without the "×", one the app opens), a panel
-// taller than the window, controlled.
+// taller than the window, controlled, presented as a bottom sheet.
 
 import { Scroll, type Signal, signal, Text, View } from "nsh";
 import {
@@ -17,6 +17,7 @@ import {
   type InputRef,
   Label,
   Textarea,
+  ThemeScope,
   toast,
 } from "nsh-longbridge";
 import { Demo, Demos, Page, Section } from "../ui/layout";
@@ -70,6 +71,17 @@ export function DialogPage() {
       >
         <Demo row class="gap-3">
           <ShippingDialog />
+        </Demo>
+      </Section>
+
+      <Section
+        title="As a bottom sheet"
+        description="dialog-presentation 1 docks the same dialog at the window's bottom, as wide as it, its top corners sheet-radius; 2 does so on phones only and stays centered on desktops and tablets. closeOnSwipe and grabber let a swipe close it. Its footer follows sheet-footer-layout."
+      >
+        <Demo row class="gap-3">
+          <BottomSheetDialog label="Stacked buttons" footerLayout={3} />
+          <BottomSheetDialog label="Buttons in a row" footerLayout={2} />
+          <BottomSheetDialog label="On phones only" footerLayout={2} presentation={2} />
         </Demo>
       </Section>
 
@@ -408,5 +420,40 @@ function ControlledDemo() {
         )}
       </Demo>
     </Demos>
+  );
+}
+
+/** A confirmation presented as a bottom sheet, in a phone host's look. */
+function BottomSheetDialog(props: { label: string; footerLayout: number; presentation?: number }) {
+  return (
+    <ThemeScope
+      tokens={{
+        "dialog-presentation": props.presentation ?? 1,
+        "sheet-radius": "16px",
+        "sheet-footer-layout": props.footerLayout,
+        "dialog-close-button-visible": 0,
+      }}
+    >
+      <Dialog closeOnSwipe trigger={<Button variant="outline"><Text>{props.label}</Text></Button>}>
+        <DialogContent grabber>
+          <DialogHeader>
+            <DialogTitle>
+              <Text>Discard this draft?</Text>
+            </DialogTitle>
+            <DialogDescription>
+              <Text>Your changes will be lost. Press Keep editing to go back.</Text>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose>
+              <Text>Keep editing</Text>
+            </DialogClose>
+            <DialogClose variant="destructive" onPress={() => toast("Draft discarded")}>
+              <Text>Discard</Text>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </ThemeScope>
   );
 }

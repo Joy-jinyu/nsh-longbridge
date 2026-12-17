@@ -322,7 +322,9 @@ Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --tes
   each sheet's (`grabber`, `closeOnSwipe`).
 - `sheet-footer-layout` is a choice ([tokens.md](../tokens.md), "Host conventions"), Rust `SheetFooterLayout`
   (`nsh_longbridge::components::sheet`), with `dialog-footer-layout`'s numbers; its default is 3, the column a sheet
-  always had (Decisions 15).
+  always had (Decisions 15). A `Dialog` or `AlertDialog` presented as a bottom sheet (`dialog-presentation`) lays
+  out its footer by it too, and reads `sheet-radius`, the grabber's tokens and `sheet-float-*` (dialog.md
+  "Presentation").
 - Other tokens it reads: `border-width`, `radius-xs`, `font-weight-semibold`, `icon-size-md`, `spacing`, `ring-width`,
   `ring`, `ring-opacity`, `touch-target`, `shadow`, `text-sm`.
 

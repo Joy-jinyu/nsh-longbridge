@@ -1,5 +1,6 @@
 // The AlertDialog page: the question's panel, the small size with media,
-// alerts to open (a destructive one, one whose action takes time).
+// alerts to open (a destructive one, one whose action takes time, one
+// presented as a bottom sheet).
 
 import { signal, Text } from "nsh";
 import {
@@ -14,6 +15,7 @@ import {
   AlertDialogTitle,
   Button,
   Icon,
+  ThemeScope,
   toast,
 } from "nsh-longbridge";
 import { Demo, Demos, Page, Section } from "../ui/layout";
@@ -86,6 +88,15 @@ export function AlertDialogPage() {
           <ShowDialog />
           <DeleteDialog />
           <SlowActionDialog />
+        </Demo>
+      </Section>
+
+      <Section
+        title="As a bottom sheet"
+        description="dialog-presentation 1 docks the alert at the window's bottom, as a host's phone apps ask their questions. Neither a swipe nor the overlay closes it: only its buttons, Escape and back."
+      >
+        <Demo row>
+          <SheetAlertDialog />
         </Demo>
       </Section>
 
@@ -220,5 +231,33 @@ function SlowActionDialog() {
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+/** An alert presented as a bottom sheet, its buttons sharing a row. */
+function SheetAlertDialog() {
+  return (
+    <ThemeScope tokens={{ "dialog-presentation": 1, "sheet-radius": "16px", "sheet-footer-layout": 2 }}>
+      <AlertDialog trigger={<Button variant="outline"><Text>Remove device</Text></Button>}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              <Text>Remove this device?</Text>
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              <Text>It will be signed out and need a new code to sign in again.</Text>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              <Text>Cancel</Text>
+            </AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onPress={() => toast("Device removed")}>
+              <Text>Remove</Text>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </ThemeScope>
   );
 }

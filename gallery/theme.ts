@@ -193,6 +193,7 @@ export const hostTokens: HostToken[] = [
   { name: "dialog-header-align", values: ["Auto", "Start", "Center"] },
   { name: "dialog-footer-layout", values: ["Auto", "Row", "Fill", "Column"] },
   { name: "dialog-footer-order", values: ["As written", "Reversed"] },
+  { name: "dialog-presentation", values: ["Center", "Sheet", "Auto"] },
   { name: "sheet-footer-layout", values: ["Auto", "Row", "Fill", "Column"] },
   { name: "toast-placement", values: ["TL", "TC", "TR", "BL", "BC", "BR"] },
   { name: "toast-close-button-visible", values: ["Off", "On", "Hover"] },

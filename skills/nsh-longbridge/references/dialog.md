@@ -46,6 +46,7 @@
 | `trigger` | `trigger` | element (slot) | — | What opens it: pressing it requests `open: true` (`"triggerPress"`) |
 | `closeOnEscape` | `close_on_escape` | `boolean` | `true` | Escape and back close it; either way `onCancel` hears them |
 | `closeOnBackdropPress` | `close_on_backdrop_press` | `boolean` | `true` | A press on the overlay closes it; either way `onCancel` hears it |
+| `closeOnSwipe` | `close_on_swipe` | `boolean` | `false` | Presented as a bottom sheet (`dialog-presentation`, "Presentation"), the panel follows a downward swipe and closes on release past 30% of its height or 800 points per second, reason `"swipe"`, after `onCancel`; on iOS a scroll inside it hands the same drag over at its top. A centered panel is never swiped. `nsh/base`'s `Sheet`'s prop, as `Sheet` takes it (Decisions 17) |
 | `autoFocus` | `auto_focus` | `boolean` | `true` | Opening it gives the keyboard focus to its first control (desktops and the web, NSH's). `false` opens it with no control focused until Tab moves the focus in, for a confirmation that content the user does not control can open (a web page asking to open a link): a Return or Space the user was pressing confirms nothing. Closing still gives the focus back (Decisions 12) |
 | `accessibilityLabel` | `accessibility_label` | `string?` | the title's text | The dialog's name for screen readers, when there is no `DialogTitle` or it should say something else |
 | `pressPosition` | `press_position` | `Point?` / `Prop<Option<Point<Points>>>` | `null` | Where, in the window, a pointer pressed what opens it when that is not its trigger (a menu item, a button outside the slot, a command palette's row): the press's `pagePosition`. A centered panel the app opens with `open` grows out of it and goes back into it, as one its trigger's press opens; `null` (opened from the keyboard, by an assistive technology or by the app on its own) zooms from its center. Read as the panel is made; the trigger's own openings do not use it. See "Motion" and Decisions 15 |
@@ -61,6 +62,7 @@ mode is not offered: a non-modal panel is a `Popover`.
 |---|---|---|---|---|
 | `placement` | `placement` | `"center" \| "top" \| "fullScreen"` / `DialogPlacement` | `"center"` | Where the panel is: in the middle of the window, `dialog-top-offset` (96) below its top whatever the panel's height, or the whole window (no margin, corners, border or shadow; `dialog-max-width` is not used). See "Placement" |
 | `showCloseButton` | `show_close_button` | `boolean` | `true` | `false`: no "×" button at the panel's top right; `true`: as `dialog-close-button-visible` says (shown, by default). It can take the "×" away, never add one the host leaves out (Decisions 16) |
+| `grabber` | `grabber` | `boolean` | `false` | A grabber at the panel's top, centered in its top padding: a short bar (`sheet-grabber`) saying the panel can be swiped down. Drawn only where it can: presented as a bottom sheet, in a `Dialog` whose `closeOnSwipe` lets the user swipe it closed. Decorative: screen readers close the dialog with Escape, back or the "×". `nsh/base`'s `Sheet`'s prop, as `SheetContent` takes it (Decisions 17) |
 | `class` / `style` | `class` / `style` | | | The panel, merged last |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
 | `closeClass` / `closeStyle` | `close_class` / `close_style` | | | The "×" button |
@@ -86,10 +88,10 @@ own button closed it), then calls the app's `onPress`.
 
 | TSX | Rust (`DialogEvent`) | Payload | When |
 |---|---|---|---|
-| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }`: `"triggerPress"` (the trigger), `"cancel"` (Escape, back, the "×" button), `"backdropPress"` (the overlay), `"select"` (a `DialogClose`) | Every request of the user to open or close, before it applies; not the app's own `open` changes |
+| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }`: `"triggerPress"` (the trigger), `"cancel"` (Escape, back, the "×" button), `"backdropPress"` (the overlay), `"select"` (a `DialogClose`), `"swipe"` (a swipe down, presented as a bottom sheet with `closeOnSwipe`) | Every request of the user to open or close, before it applies; not the app's own `open` changes |
 | `onOpen` | `Open` | — | It is all there, after its entrance started (the commit after its content was made: refs inside name their views) |
 | `onClose` | `Close` | — | It is all gone, after its exit, whoever closed it |
-| `onCancel` | `Cancel` | — | Each attempt to close it without choosing (Escape, back, the overlay, the "×" button), whether or not `closeOnEscape` / `closeOnBackdropPress` let it close; none on its way out |
+| `onCancel` | `Cancel` | — | Each attempt to close it without choosing (Escape, back, the overlay, the "×" button, a swipe that closes it), whether or not `closeOnEscape` / `closeOnBackdropPress` let it close; none on its way out |
 
 The "×" button is reported as `"cancel"`, as Escape: both close without an answer. These are `nsh/base`'s popups'
 names and reasons; no reason is added.
@@ -209,7 +211,7 @@ dialog()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `dialog`, `dialog-foreground`, `dialog-border`, `dialog-overlay`, `dialog-radius`, `dialog-shadow`, `dialog-padding`, `dialog-gap`, `dialog-margin`, `dialog-max-width`, `dialog-top-offset`, `dialog-header-gap`, `dialog-footer-gap`, `dialog-title-font-size`, `dialog-description-font-size`, `dialog-description-foreground`, `dialog-close-offset`, `dialog-close-opacity`, `dialog-duration`, `dialog-animate`, `dialog-from-press`, `dialog-from-press-scale`, `dialog-close-button-visible`, `dialog-header-align`, `dialog-footer-layout`, `dialog-footer-order`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `dialog`, `dialog-foreground`, `dialog-border`, `dialog-overlay`, `dialog-radius`, `dialog-shadow`, `dialog-padding`, `dialog-gap`, `dialog-margin`, `dialog-max-width`, `dialog-top-offset`, `dialog-header-gap`, `dialog-footer-gap`, `dialog-title-font-size`, `dialog-description-font-size`, `dialog-description-foreground`, `dialog-close-offset`, `dialog-close-opacity`, `dialog-duration`, `dialog-animate`, `dialog-from-press`, `dialog-from-press-scale`, `dialog-close-button-visible`, `dialog-header-align`, `dialog-footer-layout`, `dialog-footer-order`, `dialog-presentation`.
 
 ## Full spec
 

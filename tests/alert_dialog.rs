@@ -8,7 +8,9 @@
 //! action past a Cancel that cannot take it; one Escape in a field closes
 //! the alert, or only reports it with `closeOnEscape` false, after a list
 //! open in it; opened by the app from TSX, its panel grows out of
-//! `pressPosition`.
+//! `pressPosition`; presented as a bottom sheet (`dialog-presentation`),
+//! docked full width, a swipe and the overlay never closing it, size `sm`
+//! keeping its centered header and two equal columns.
 
 mod common;
 
@@ -21,10 +23,11 @@ use std::{
 use common::{bounds, light, start};
 use nsh_core::prelude::*;
 use nsh_longbridge::{
-    AlertDialogEvent, ButtonVariant, IconName, PressEvent, SelectItem, Size, alert_dialog,
-    alert_dialog_action, alert_dialog_cancel, alert_dialog_content, alert_dialog_description,
-    alert_dialog_footer, alert_dialog_header, alert_dialog_media, alert_dialog_title, button,
-    components::alert_dialog::ALERT_DIALOG_MEDIA, icon, input, select, textarea,
+    AlertDialogEvent, ButtonVariant, IconName, PressEvent, ScopeTokens, SelectItem, Size,
+    alert_dialog, alert_dialog_action, alert_dialog_cancel, alert_dialog_content,
+    alert_dialog_description, alert_dialog_footer, alert_dialog_header, alert_dialog_media,
+    alert_dialog_title, button, components::alert_dialog::ALERT_DIALOG_MEDIA, icon, input, select,
+    textarea, theme_scope,
 };
 use nsh_testing::Headless;
 
@@ -952,4 +955,79 @@ fn a_small_alerts_lone_button_takes_half_the_row() {
         (320.0 - 50.0 - 8.0) / 2.0,
         "{action:?}"
     );
+}
+
+/// `logged`'s alert at `size`, presented as a bottom sheet.
+fn as_sheet(size: Size) -> impl IntoElement {
+    theme_scope()
+        .tokens(ScopeTokens::new().set("dialog-presentation", "1"))
+        .child(logged(size, true, false))
+}
+
+#[component]
+fn SheetAlert() -> impl IntoElement {
+    as_sheet(Size::Md)
+}
+
+#[component]
+fn SheetSmall() -> impl IntoElement {
+    as_sheet(Size::Sm)
+}
+
+/// Presented as a bottom sheet, the alert stands on the window's bottom,
+/// as wide as it, its header start-aligned; a swipe down and a press on
+/// the overlay are no answers: it stays open (the overlay's press is still
+/// heard as a cancel attempt, the swipe not at all).
+#[test]
+fn a_bottom_sheet_alert_is_docked_and_never_swiped_away() {
+    let mut app = start::<SheetAlert>(false);
+    open(&mut app);
+    let p = panel(&app);
+    assert_eq!(
+        (p.origin.x.0, p.size.width.0, p.origin.y.0 + p.size.height.0),
+        (0.0, 800.0, 600.0)
+    );
+    assert_eq!(bounds(&app, "id:title").origin.x.0, 24.0, "start-aligned");
+    app.drag(
+        "id:header",
+        point(px(0.0), px(250.0)),
+        nsh_testing::DragOptions::default(),
+    )
+    .unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows(QUESTION), "a swipe does not close it");
+    app.wait_for("text:log:change:true:TriggerPress,open")
+        .unwrap();
+    let pressed = app
+        .screen()
+        .layout_nodes()
+        .iter()
+        .filter(|n| n.bounds.size.width.0 == 800.0 && n.bounds.size.height.0 == 600.0)
+        .map(|n| format!("view:{}", n.id))
+        .collect::<Vec<_>>()
+        .iter()
+        .rev()
+        .any(|c| app.press_at(c, point(px(10.0), px(10.0))).is_ok());
+    assert!(pressed);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows(QUESTION), "the overlay does not close it");
+    app.wait_for("text:log:change:true:TriggerPress,open,cancel")
+        .unwrap();
+}
+
+/// At size `sm`, a bottom sheet alert keeps its centered header and its
+/// two equal columns, across the window's width inside the padding.
+#[test]
+fn a_small_bottom_sheet_alert_keeps_two_equal_columns() {
+    let mut app = start::<SheetSmall>(false);
+    open(&mut app);
+    let title = bounds(&app, "id:title");
+    let middle = title.origin.x.0 + title.size.width.0 / 2.0;
+    assert!((middle - 400.0).abs() < 0.5, "centered: {title:?}");
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let action = bounds(&app, "role:button[Continue]");
+    assert_eq!(cancel.origin.y, action.origin.y, "one row");
+    assert_eq!(cancel.size.width, action.size.width, "as wide");
+    assert_eq!(cancel.origin.x.0, 24.0);
+    assert_eq!(action.origin.x.0 + action.size.width.0, 800.0 - 24.0);
 }

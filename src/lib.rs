@@ -124,8 +124,9 @@ pub use crate::{
             DialogDescriptionProps, DialogElement, DialogEvent, DialogFooter, DialogFooterElement,
             DialogFooterLayout, DialogFooterOrder, DialogFooterProps, DialogHeader,
             DialogHeaderAlign, DialogHeaderElement, DialogHeaderProps, DialogPlacement,
-            DialogProps, DialogTitle, DialogTitleElement, DialogTitleProps, dialog, dialog_close,
-            dialog_content, dialog_description, dialog_footer, dialog_header, dialog_title,
+            DialogPresentation, DialogProps, DialogTitle, DialogTitleElement, DialogTitleProps,
+            dialog, dialog_close, dialog_content, dialog_description, dialog_footer, dialog_header,
+            dialog_title,
         },
         dropdown_menu::{
             DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuCheckboxItemElement,

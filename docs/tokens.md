@@ -190,7 +190,7 @@ Rust `DialogHeaderAlign`; read by `DialogHeader`, `AlertDialogHeader`.
 
 | Value | Name | Draws | Default |
 |---|---|---|---|
-| 0 | `Auto` | Centered on a window narrower than 640, start-aligned from 640 | ✓ |
+| 0 | `Auto` | Centered on a window narrower than 640, start-aligned from 640 and in a bottom sheet | ✓ |
 | 1 | `Start` | Start-aligned |  |
 | 2 | `Center` | Centered |  |
 
@@ -214,9 +214,19 @@ Rust `DialogFooterOrder`; read by `DialogFooter`, `AlertDialogFooter`.
 | 0 | `AsWritten` | As written: the confirming button at a row's end, a column's top | ✓ |
 | 1 | `Reversed` | Reversed: the confirming button at a row's start, a column's bottom |  |
 
+#### `dialog-presentation`
+
+Rust `DialogPresentation`; read by `DialogContent`, `AlertDialogContent`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Center` | A centered panel, on every device | ✓ |
+| 1 | `Sheet` | A bottom sheet, on every device |  |
+| 2 | `Auto` | A bottom sheet on a touch screen in a compact width (a phone), a centered panel on the desktops and in a regular width (a tablet) |  |
+
 #### `sheet-footer-layout`
 
-Rust `SheetFooterLayout`; read by `SheetFooter`.
+Rust `SheetFooterLayout`; read by `SheetFooter`, `DialogFooter`, `AlertDialogFooter`.
 
 | Value | Name | Draws | Default |
 |---|---|---|---|

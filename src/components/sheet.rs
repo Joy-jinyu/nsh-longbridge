@@ -139,7 +139,8 @@ host_choice!(SheetFooterLayout => SHEET_FOOTER_LAYOUT {
 });
 
 /// The layout `sheet-footer-layout` gives a bottom sheet's buttons, its
-/// `Auto` resolved by the window's width (tracked): never `Auto`.
+/// `Auto` resolved by the window's width (tracked): never `Auto`. A
+/// `SheetFooter`'s, and a dialog's footer presented as a bottom sheet.
 pub(crate) fn sheet_footer_layout(t: Theme) -> SheetFooterLayout {
     match SheetFooterLayout::of(t) {
         SheetFooterLayout::Auto if wide() => SheetFooterLayout::Row,
@@ -156,8 +157,9 @@ const SWIPE_VELOCITY: f32 = 800.0;
 
 /// What a modal root gives its content for the swipe that closes it:
 /// whether it may (`closeOnSwipe`), and the `onCancel` a closing swipe
-/// reports before it asks to close. Provided by each modal root that
-/// can be swiped, so a content finds its own root's.
+/// reports before it asks to close. A `Sheet`'s; a `Dialog`'s and an
+/// `AlertDialog`'s too (an alert's never swipes), so a content finds its
+/// own root's, never one around it.
 #[derive(Clone)]
 pub(crate) struct SheetSwipe {
     pub(crate) enabled: Prop<bool>,
@@ -384,7 +386,8 @@ const SHEET_MOTION: Motion = Motion {
 /// panel whose root lets it), following a downward drag and closing on a
 /// release past `nsh/base`'s threshold (`cancel`, then `"swipe"`); a drag
 /// that does not close it goes back over `motion`'s duration. A
-/// `SheetContent`'s panel; any modal panel at an edge can use it.
+/// `SheetContent`'s panel, and a `DialogContent`'s or an
+/// `AlertDialogContent`'s presented as a bottom sheet.
 pub(crate) fn sliding(
     panel: View,
     t: Theme,
@@ -592,7 +595,8 @@ fn keyboard_lift() -> Points {
 
 /// The panel's edge on its side toward the page (all round when it
 /// `floating`) and, with a `sheet-radius`, its corners away from the
-/// window's edge (all four floating).
+/// window's edge (all four floating). A `SheetContent`'s, a dialog's
+/// presented as a bottom sheet.
 pub(crate) fn edge_and_corners(
     s: StyleRefinement,
     t: Theme,
@@ -625,7 +629,8 @@ pub(crate) fn edge_and_corners(
 /// A modal panel's place at the window's bottom (tracked): standing on
 /// its bottom edge, as wide as the window, padded by the safe area there
 /// and above a software keyboard; or, `floating`, off the edges. A
-/// `SheetContent`'s at `side="bottom"`.
+/// `SheetContent`'s at `side="bottom"`, a dialog's presented as a bottom
+/// sheet (which pads by its own padding past the same safe area).
 pub(crate) fn at_bottom(s: StyleRefinement, t: Theme, floating: bool) -> StyleRefinement {
     // The keyboard's height takes in the bottom safe area, which the panel
     // pads by with or without it: it stands only as far as the keyboard
@@ -767,8 +772,9 @@ fn grabber_bar(t: Theme) -> impl IntoElement {
 }
 
 /// The grabber (`sheet-grabber`, its width and height), centered in a band
-/// `band` tall that takes the place of the panel's `gap` below it.
-/// Decorative: hidden from screen readers.
+/// `band` tall that takes the place of the panel's `gap` below it. A
+/// `SheetContent`'s, a dialog's presented as a bottom sheet (whose band is
+/// its top padding). Decorative: hidden from screen readers.
 pub(crate) fn grabber_band(
     t: Theme,
     band: impl Fn() -> Points + 'static,
