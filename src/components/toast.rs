@@ -9,7 +9,7 @@
 //! with a [`ToasterOutlet`]. API: `docs/components/toast.md`.
 
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::HashMap,
     future::Future,
     pin::Pin,
@@ -704,15 +704,18 @@ struct ToasterSlot {
     draw: Option<Rc<dyn Fn() -> AnyElement>>,
     /// The drawing `Toaster`'s event emitter.
     emit: Option<Emit>,
-    /// The `Toaster`s mounted (one draws).
-    count: u32,
+    /// The `Toaster`s mounted (one draws): counted in their bodies, which
+    /// write no signal, and read by nothing reactive.
+    count: Rc<Cell<u32>>,
 }
 
 /// The library's open modals, newest last: the last draws the stack.
 #[derive(Clone, Default)]
 struct OpenModals {
     open: Vec<u64>,
-    next: u64,
+    /// The next outlet's id: taken in the outlet's body, which writes no
+    /// signal, and read by nothing reactive.
+    next: Rc<Cell<u64>>,
 }
 
 /// The modal drawing the stack (`None`: the `Toaster`), settled from
@@ -741,17 +744,23 @@ fn settle_drawer() {
 /// app's own places a [`ToasterOutlet`].
 pub(crate) fn modal_outlet() -> impl IntoElement {
     let modals = global::<OpenModals>();
-    let id = modals.with_untracked(|m| m.next);
-    modals.update(|m| {
-        m.next += 1;
-        m.open.push(id);
-    });
-    settle_drawer();
-    cleanup(move || {
-        if let Some(modals) = try_global::<OpenModals>() {
-            modals.update(|m| m.open.retain(|o| *o != id));
+    let id = modals.with_untracked(|m| m.next.replace(m.next.get() + 1));
+    // The outlet joins the open modals once its body has run, in the same
+    // update and in the order the outlets are made: a write from the body
+    // to the surface's signal would run the graph again from inside the
+    // run. It leaves with the effect, so an outlet taken down before its
+    // effect ran neither joined nor leaves.
+    effect(move || {
+        untracked(|| {
+            modals.update(|m| m.open.push(id));
             settle_drawer();
-        }
+        });
+        cleanup(move || {
+            if let Some(modals) = try_global::<OpenModals>() {
+                modals.update(|m| m.open.retain(|o| *o != id));
+                settle_drawer();
+            }
+        });
     });
     let slot = global::<ToasterSlot>();
     let drawer = global::<Drawer>();
@@ -981,19 +990,12 @@ pub enum ToasterEvent {
 pub fn Toaster(props: ToasterProps, cx: Scope<ToasterEvent>) -> impl IntoElement {
     provide_text_color();
     let slot = global::<ToasterSlot>();
-    let first = slot.with_untracked(|s| s.count == 0);
-    slot.update(|s| s.count += 1);
-    cleanup(move || {
-        if let Some(slot) = try_global::<ToasterSlot>() {
-            slot.update(|s| {
-                s.count -= 1;
-                if first {
-                    s.draw = None;
-                    s.emit = None;
-                }
-            });
-        }
-    });
+    // Counted as the body runs: of two `Toaster`s made in one update, only
+    // the first draws.
+    let count = slot.with_untracked(|s| s.count.clone());
+    let first = count.get() == 0;
+    count.set(count.get() + 1);
+    cleanup(move || count.set(count.get() - 1));
     if !first {
         if cfg!(debug_assertions) {
             log::warn!(
@@ -1063,10 +1065,30 @@ pub fn Toaster(props: ToasterProps, cx: Scope<ToasterEvent>) -> impl IntoElement
     let draw: Rc<dyn Fn() -> AnyElement> =
         Rc::new(move || stack(props, scope, state, focused, paused).into_element());
     let emit: Emit = Rc::new(move |event| cx.emit(event));
-    slot.update(|s| {
-        s.draw = Some(draw.clone());
-        s.emit = Some(emit);
-    });
+    // Published once the body has run, in the same update (an open modal's
+    // outlet draws the stack then): a write from the body to the surface's
+    // signal would run the graph again from inside the run. Taken back with
+    // the effect.
+    {
+        let draw = draw.clone();
+        effect(move || {
+            let (draw, emit) = (draw.clone(), emit.clone());
+            untracked(|| {
+                slot.update(|s| {
+                    s.draw = Some(draw);
+                    s.emit = Some(emit);
+                });
+            });
+            cleanup(move || {
+                if let Some(slot) = try_global::<ToasterSlot>() {
+                    slot.update(|s| {
+                        s.draw = None;
+                        s.emit = None;
+                    });
+                }
+            });
+        });
+    }
     let drawer = global::<Drawer>();
     view()
         .child(when(
