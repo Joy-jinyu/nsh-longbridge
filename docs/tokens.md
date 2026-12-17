@@ -214,6 +214,17 @@ Rust `DialogFooterOrder`; read by `DialogFooter`, `AlertDialogFooter`.
 | 0 | `AsWritten` | As written: the confirming button at a row's end, a column's top | ✓ |
 | 1 | `Reversed` | Reversed: the confirming button at a row's start, a column's bottom |  |
 
+#### `sheet-footer-layout`
+
+Rust `SheetFooterLayout`; read by `SheetFooter`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Auto` | A column on a window narrower than 640, a row at the end from 640 |  |
+| 1 | `Row` | A row at the end |  |
+| 2 | `Fill` | A row of buttons sharing the panel's width |  |
+| 3 | `Column` | A column, each button as wide as the panel, the first on top | ✓ |
+
 #### `toast-placement`
 
 Rust `ToastPlacement`; read by `Toaster`.

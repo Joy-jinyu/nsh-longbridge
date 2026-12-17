@@ -15,7 +15,7 @@
 |---|---|
 | A form or a decision in the middle of the window | `Dialog` |
 | Confirm a destructive or irreversible action | `AlertDialog` |
-| A bottom sheet the user drags between heights (detents), with a grabber, closed by a swipe down | `nsh/base`'s `Sheet` (this library's `Drawer` comes later, on it) |
+| A bottom sheet the user drags between heights (detents) | `nsh/base`'s `Sheet` (this library's `Drawer` comes later, on it). A bottom `Sheet` here takes a grabber and a swipe down that closes it (`grabber`, `closeOnSwipe`), not detents |
 | Content next to what opened it, that does not block the page | `Popover` |
 | A panel that stays beside the page while the user works in both (a sidebar, an inspector) | The app's own layout (`nsh/base`'s `SplitView`, a resizable pane) |
 | A full page on a phone | `nsh/base`'s `NavStack` page |
@@ -46,6 +46,7 @@
 | `trigger` | `trigger` | element (slot) | — | What opens it: pressing it requests `open: true` (`"triggerPress"`); `expanded` while open |
 | `closeOnEscape` | `close_on_escape` | `boolean` | `true` | Escape and back close it; either way `onCancel` hears them |
 | `closeOnBackdropPress` | `close_on_backdrop_press` | `boolean` | `true` | A press on the overlay closes it; either way `onCancel` hears it |
+| `closeOnSwipe` | `close_on_swipe` | `boolean` | `false` | A bottom sheet (`side="bottom"`) follows a downward swipe and closes on release past 30% of its height or 800 points per second: `onCancel`, then `onOpenChange` with `"swipe"`. On iOS a scroll inside hands the drag over at its top. No effect at the other edges (`nsh/base`'s `Sheet` prop) |
 | `autoFocus` | `auto_focus` | `boolean` | `true` | Opening it gives the keyboard focus to its first control (desktops and the web, NSH's); `false` opens it with no control focused until Tab. Closing still gives the focus back (`nsh/base`'s `Sheet` prop, dialog.md Decisions 12) |
 | `accessibilityLabel` | `accessibility_label` | `string?` | the title's text | Its name for screen readers, when there is no `SheetTitle` or it should say something else |
 | `toasts` | `toasts` | `boolean` | `true` | Toasts show above it while it is the topmost open modal; `false` keeps them below it, under its overlay |
@@ -59,6 +60,7 @@ No `class` / `style`: the root draws nothing; the panel's are `SheetContent`'s.
 |---|---|---|---|---|
 | `side` | `side` | `"right" \| "left" \| "top" \| "bottom"` / `Placement` (NSH's) | `"right"` | The edge the panel is at and slides in from (`nsh/base`'s `Sheet`'s name and type). See "Sides" |
 | `showCloseButton` | `show_close_button` | `boolean` | `true` | `false`: no "×" button at the panel's top right; `true`: as `sheet-close-button-visible` says (shown, by default). It can take the "×" away, never add one the host leaves out (Decisions 12) |
+| `grabber` | `grabber` | `boolean` | `false` | A grabber centered at the panel's top, above the header. Drawn only at the bottom (`side="bottom"`) of a `Sheet` with `closeOnSwipe`; decorative (Decisions 14) |
 | `class` / `style` | `class` / `style` | | | The panel, merged last (`class="sm:max-w-[540px]"`, `class="w-[480px] sm:max-w-none"`: "Variants and sizes") |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
 | `closeClass` / `closeStyle` | `close_class` / `close_style` | | | The "×" button |
@@ -79,12 +81,13 @@ props"): `Button`'s props but `selected`, `expanded`, `role` and `hitSlop`, with
 
 | TSX | Rust (`SheetEvent`) | Payload | When |
 |---|---|---|---|
-| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }`: `"triggerPress"` (the trigger), `"cancel"` (Escape, back, the "×"), `"backdropPress"` (the overlay), `"select"` (a `SheetClose`) | Every request of the user to open or close, before it applies; not the app's own `open` changes |
+| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }`: `"triggerPress"` (the trigger), `"cancel"` (Escape, back, the "×"), `"backdropPress"` (the overlay), `"select"` (a `SheetClose`), `"swipe"` (a swipe down, `closeOnSwipe`) | Every request of the user to open or close, before it applies; not the app's own `open` changes |
 | `onOpen` | `Open` | — | It is all there, after its entrance started (refs inside name their views) |
 | `onClose` | `Close` | — | It is all gone, after its exit, whoever closed it |
-| `onCancel` | `Cancel` | — | Each attempt to close it without choosing (Escape, back, the overlay, the "×"), whether or not it closed |
+| `onCancel` | `Cancel` | — | Each attempt to close it without choosing (Escape, back, the overlay, the "×", a swipe past the release rule), whether or not it closed |
 
-The same events, payloads and reasons as `Dialog`'s; no `"swipe"`: a `Sheet` is not swiped away (Decisions 1).
+The same events, payloads and reasons as `Dialog`'s, and `"swipe"` (`nsh/base`'s `Sheet`'s) for a bottom sheet with
+`closeOnSwipe`.
 
 ### Rust
 
@@ -163,7 +166,7 @@ sheet()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `sheet`, `sheet-foreground`, `sheet-border`, `sheet-overlay`, `sheet-shadow`, `sheet-max-width`, `sheet-gap`, `sheet-padding`, `sheet-header-gap`, `sheet-footer-gap`, `sheet-title-font-size`, `sheet-description-font-size`, `sheet-description-foreground`, `sheet-close-offset`, `sheet-close-opacity`, `sheet-duration`, `sheet-animate`, `sheet-close-button-visible`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `sheet`, `sheet-foreground`, `sheet-border`, `sheet-overlay`, `sheet-shadow`, `sheet-max-width`, `sheet-gap`, `sheet-padding`, `sheet-header-gap`, `sheet-footer-gap`, `sheet-title-font-size`, `sheet-description-font-size`, `sheet-description-foreground`, `sheet-close-offset`, `sheet-close-opacity`, `sheet-duration`, `sheet-animate`, `sheet-close-button-visible`, `sheet-radius`, `sheet-close-icon-size`, `sheet-close-foreground`, `sheet-grabber`, `sheet-grabber-width`, `sheet-grabber-height`, `sheet-footer-layout`, `sheet-float-max-width`, `sheet-float-gap`.
 
 ## Full spec
 

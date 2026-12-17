@@ -9,7 +9,12 @@
 //! its edge by its own size; a controlled sheet waits for its app;
 //! `sheet-animate: 0`; a scope around it reaches its panel; from TSX, a
 //! `Button` trigger; one Escape in a field closes the sheet, or only
-//! reports it with `closeOnEscape` false, after a list open in it.
+//! reports it with `closeOnEscape` false, after a list open in it;
+//! `sheet-radius` on the corners away from each edge; the grabber only at
+//! the bottom of a sheet that can be swiped closed; the "×"'s size and
+//! color tokens; `sheet-footer-layout` as a row of equal buttons; a
+//! bottom sheet floating on a touch screen in a regular width; a swipe
+//! down closing a bottom sheet with `closeOnSwipe`.
 //!
 //! Not here: a sheet opened again on its way out sliding back from where it
 //! is. The headless engine ends an exit's animation at once (as for
@@ -336,7 +341,11 @@ impl Graph {
     /// A translation made as `distance × remaining`: the distance's last
     /// value and the interpolation's outputs.
     fn slide(&self, node: AnimNode) -> (f32, Vec<f32>) {
-        let (op, a, b) = self.math[&node];
+        let (mut op, mut a, mut b) = self.math[&node];
+        // The vertical one adds a swipe's pull to the slide.
+        if let (MathOp::Add, Operand::Node(slide)) = (op, a) {
+            (op, a, b) = self.math[&slide];
+        }
         assert!(matches!(op, MathOp::Mul), "{op:?}");
         let (Operand::Node(distance), Operand::Node(remaining)) = (a, b) else {
             panic!("{a:?} × {b:?}");
@@ -1083,4 +1092,395 @@ fn the_close_button_shows_where_the_host_and_the_content_both_allow_it() {
         !shows_close::<HostHidesPropTrue>(),
         "true does not force it"
     );
+}
+
+/// A sheet at `side`, open, under `tokens`, swiped closed or not, with a
+/// grabber asked for or not, writing down its events.
+fn new_look(
+    side: Placement,
+    tokens: ScopeTokens,
+    close_on_swipe: bool,
+    grabber: bool,
+) -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    let open = signal(true);
+    theme_scope()
+        .tokens(tokens)
+        .child(text(move || format!("log:{}", log.get().join(","))))
+        .child(
+            sheet()
+                .open(move || Some(open.get()))
+                .close_on_swipe(close_on_swipe)
+                .on_open_change(move |e: &SheetEvent| {
+                    if let SheetEvent::OpenChange(next, reason) = e {
+                        let entry = format!("change:{next}:{reason:?}");
+                        log.update(|l| l.push(entry));
+                        open.set(*next);
+                    }
+                })
+                .on_cancel(move || log.update(|l| l.push("cancel".into())))
+                .child(
+                    sheet_content()
+                        .side(side)
+                        .grabber(grabber)
+                        .child(
+                            sheet_header()
+                                .test_id("header")
+                                .child(sheet_title().test_id("title").child("Pick one")),
+                        )
+                        .child(view().h(px(120.0)).child(text("List")))
+                        .child(
+                            sheet_footer()
+                                .test_id("footer")
+                                .child(button().child("Confirm"))
+                                .child(sheet_close().child("Cancel")),
+                        ),
+                ),
+        )
+}
+
+fn rounded() -> ScopeTokens {
+    ScopeTokens::new().set("sheet-radius", 20)
+}
+
+#[component]
+fn RoundBottom() -> impl IntoElement {
+    new_look(Placement::Bottom, rounded(), false, false)
+}
+
+#[component]
+fn RoundTop() -> impl IntoElement {
+    new_look(Placement::Top, rounded(), false, false)
+}
+
+#[component]
+fn RoundLeft() -> impl IntoElement {
+    new_look(Placement::Left, rounded(), false, false)
+}
+
+#[component]
+fn RoundRight() -> impl IntoElement {
+    new_look(Placement::Right, rounded(), false, false)
+}
+
+#[component]
+fn SquareBottom() -> impl IntoElement {
+    new_look(Placement::Bottom, ScopeTokens::new(), false, false)
+}
+
+/// The panel's corners as the host last got them: top left, top right,
+/// bottom right, bottom left (the plain radius where a corner has none).
+fn corners<C: Component<Props = ()>>(desktop: bool) -> [f32; 4] {
+    let (mut app, styles) = common::start_styled::<C>(desktop);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    let style = common::style(&app, &styles, &panel_selector(&app));
+    let c = style.corner_radius;
+    let r = |v: Option<Points>| v.map_or(style.border_radius.0, |p| p.0);
+    [
+        r(c.top_left),
+        r(c.top_right),
+        r(c.bottom_right),
+        r(c.bottom_left),
+    ]
+}
+
+/// `sheet-radius` rounds the corners away from the panel's edge (a bottom
+/// panel's top ones, a top one's bottom ones, a side panel's inner ones);
+/// by default (0) they stay square.
+#[test]
+fn sheet_radius_rounds_the_corners_away_from_the_edge() {
+    assert_eq!(corners::<SquareBottom>(true), [0.0; 4]);
+    assert_eq!(corners::<RoundBottom>(true), [20.0, 20.0, 0.0, 0.0]);
+    assert_eq!(corners::<RoundTop>(true), [0.0, 0.0, 20.0, 20.0]);
+    assert_eq!(corners::<RoundLeft>(true), [0.0, 20.0, 20.0, 0.0]);
+    assert_eq!(corners::<RoundRight>(true), [20.0, 0.0, 0.0, 20.0]);
+}
+
+#[component]
+fn GrabberSwipe() -> impl IntoElement {
+    new_look(Placement::Bottom, ScopeTokens::new(), true, true)
+}
+
+#[component]
+fn GrabberNoSwipe() -> impl IntoElement {
+    new_look(Placement::Bottom, ScopeTokens::new(), false, true)
+}
+
+#[component]
+fn GrabberRight() -> impl IntoElement {
+    new_look(Placement::Right, ScopeTokens::new(), true, true)
+}
+
+#[component]
+fn SwipeNoGrabber() -> impl IntoElement {
+    new_look(Placement::Bottom, ScopeTokens::new(), true, false)
+}
+
+/// The grabber's bounds: the 36 × 4 view, if there is one.
+fn grabber_bar(app: &Headless) -> Option<nsh_core::geometry::Bounds<Points>> {
+    app.screen()
+        .layout_nodes()
+        .iter()
+        .find(|n| n.bounds.size.width.0 == 36.0 && n.bounds.size.height.0 == 4.0)
+        .map(|n| bounds(app, &format!("view:{}", n.id)))
+}
+
+fn opened<C: Component<Props = ()>>(desktop: bool) -> Headless {
+    let mut app = start::<C>(desktop);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("Pick one"));
+    app
+}
+
+/// `grabber` draws a 36 × 4 bar in `sheet-grabber`, centered 6 below the
+/// panel's top in a band as tall as `sheet-padding` that takes the panel's
+/// gap's place: the header starts 16 lower, and the "×" moves down with
+/// its title. Only at the bottom of a sheet that `closeOnSwipe` lets the
+/// user swipe closed.
+#[test]
+fn the_grabber_shows_only_on_a_bottom_sheet_that_swipes_closed() {
+    let app = opened::<SwipeNoGrabber>(true);
+    assert!(grabber_bar(&app).is_none(), "not asked for");
+    let panel_top = panel(&app).origin.y.0;
+    let header_without = bounds(&app, "id:header").origin.y.0 - panel_top;
+    let close_without = bounds(&app, "role:button[Close]").origin.y.0 - panel_top;
+
+    let app = opened::<GrabberSwipe>(true);
+    let panel = panel(&app);
+    let bar = grabber_bar(&app).expect("a grabber");
+    assert_eq!(bar.origin.x.0, (800.0 - 36.0) / 2.0);
+    assert_eq!(
+        bar.origin.y.0 - panel.origin.y.0,
+        1.0 + 6.0,
+        "below the 1 edge"
+    );
+    assert_eq!(
+        bounds(&app, "id:header").origin.y.0 - panel.origin.y.0,
+        header_without + 16.0
+    );
+    assert_eq!(
+        bounds(&app, "role:button[Close]").origin.y.0 - panel.origin.y.0,
+        close_without + 16.0
+    );
+
+    assert!(
+        grabber_bar(&opened::<GrabberNoSwipe>(true)).is_none(),
+        "no swipe"
+    );
+    assert!(
+        grabber_bar(&opened::<GrabberRight>(true)).is_none(),
+        "not at the bottom"
+    );
+}
+
+#[component]
+fn GrabberColored() -> impl IntoElement {
+    new_look(
+        Placement::Bottom,
+        ScopeTokens::new().set("sheet-grabber", "#ff0000"),
+        true,
+        true,
+    )
+}
+
+#[test]
+fn the_grabber_takes_its_color_from_sheet_grabber() {
+    let app = opened::<GrabberColored>(true);
+    let bar = app
+        .screen()
+        .layout_nodes()
+        .iter()
+        .find(|n| n.bounds.size.width.0 == 36.0 && n.bounds.size.height.0 == 4.0)
+        .map(|n| n.id)
+        .unwrap();
+    assert_eq!(
+        common::fill(&app, &format!("view:{bar}")),
+        common::css("#ff0000")
+    );
+}
+
+#[component]
+fn BigClose() -> impl IntoElement {
+    new_look(
+        Placement::Right,
+        ScopeTokens::new()
+            .set("sheet-close-icon-size", 20)
+            .set("sheet-close-foreground", "#ff0000"),
+        false,
+        false,
+    )
+}
+
+/// `sheet-close-icon-size` sizes the "×" (16 by default: `icon-size-md`),
+/// still centered on the title's line and the header leaving it its room;
+/// `sheet-close-foreground` colors its icon.
+#[test]
+fn the_close_buttons_size_and_color_are_tokens() {
+    let (mut app, strokes) = common::start_dark::<BigClose>();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    let close = bounds(&app, "role:button[Close]");
+    assert_eq!((close.size.width.0, close.size.height.0), (20.0, 20.0));
+    // The title's line is 24: (24 − 20) / 2 below the 16 offset.
+    assert_eq!(close.origin.y.0, 18.0);
+    assert_eq!(800.0 - (close.origin.x.0 + 20.0), 16.0);
+    let title = bounds(&app, "id:title");
+    assert_eq!(
+        title.origin.x.0 + title.size.width.0,
+        close.origin.x.0 - 8.0
+    );
+    let red = nsh_core::Color::parse("#ff0000").unwrap();
+    assert!(
+        strokes.lock().unwrap().values().any(|s| *s == Some(red)),
+        "the icon strokes in sheet-close-foreground"
+    );
+}
+
+#[component]
+fn FillFooter() -> impl IntoElement {
+    new_look(
+        Placement::Bottom,
+        ScopeTokens::new()
+            .set("sheet-footer-layout", 2)
+            .set("sheet-footer-gap", 12),
+        false,
+        false,
+    )
+}
+
+/// `sheet-footer-layout: 2` lays the footer's buttons in one row sharing
+/// the panel's width, `sheet-footer-gap` apart, in their written order.
+#[test]
+fn a_fill_footer_is_one_row_of_equal_buttons() {
+    let app = opened::<FillFooter>(true);
+    let confirm = bounds(&app, "role:button[Confirm]");
+    let cancel = bounds(&app, "role:button[Cancel]");
+    assert_eq!(confirm.origin.y, cancel.origin.y, "one row");
+    assert_eq!(confirm.size.width, cancel.size.width, "equal widths");
+    assert_eq!(confirm.origin.x.0, 16.0);
+    assert_eq!(
+        cancel.origin.x.0 - (confirm.origin.x.0 + confirm.size.width.0),
+        12.0
+    );
+    assert_eq!(cancel.origin.x.0 + cancel.size.width.0, 800.0 - 16.0);
+}
+
+fn float_tokens() -> ScopeTokens {
+    ScopeTokens::new()
+        .set("sheet-radius", 20)
+        .set("sheet-float-max-width", 560)
+}
+
+#[component]
+fn Floating() -> impl IntoElement {
+    new_look(Placement::Bottom, float_tokens(), false, false)
+}
+
+#[component]
+fn FloatingRight() -> impl IntoElement {
+    new_look(Placement::Right, float_tokens(), false, false)
+}
+
+/// A touch screen of `width` × `height`, its bottom safe area 20, keeping
+/// every style it sends.
+fn touch<C: Component<Props = ()>>(width: f32, height: f32) -> (Headless, common::Styles) {
+    let mut config = nsh_engine::EngineConfig {
+        viewport: nsh_core::Size::new(px(width), px(height)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..nsh_engine::EngineConfig::new(nsh_testing::windowed_root::<C>())
+    };
+    config.environment.os = nsh_core::platform::Os::Ios;
+    config.environment.safe_area.bottom = px(20.0);
+    let mut app = Headless::start(config).unwrap();
+    let styles = common::watch_styles(&mut app);
+    app.first_render().unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    (app, styles)
+}
+
+/// With `sheet-float-max-width`, on a touch screen in a regular width (a
+/// 1024 wide tablet) a bottom panel floats: 560 wide and centered,
+/// `sheet-float-gap` (16) above the bottom safe area, every corner
+/// `sheet-radius`, an edge all round. Not on a compact phone, nor on a
+/// desktop, nor at another edge.
+#[test]
+fn a_bottom_sheet_floats_on_a_regular_touch_screen() {
+    let (app, styles) = touch::<Floating>(1024.0, 768.0);
+    let panel = panel(&app);
+    assert_eq!(
+        (panel.origin.x.0, panel.size.width.0, bottom_of(panel)),
+        (232.0, 560.0, 768.0 - 20.0 - 16.0)
+    );
+    let style = common::style(&app, &styles, &panel_selector(&app));
+    assert_eq!(style.border_radius.0, 20.0);
+    assert_eq!(style.corner_radius.bottom_left, None);
+    // The "×" 16 inside its right edge (1), with no safe area to clear.
+    let close = bounds(&app, "role:button[Close]");
+    assert_eq!(232.0 + 560.0 - (close.origin.x.0 + 16.0), 1.0 + 16.0);
+
+    let (app, _) = touch::<Floating>(390.0, 844.0);
+    let panel = self::panel(&app);
+    assert_eq!((panel.origin.x.0, panel.size.width.0), (0.0, 390.0));
+    assert_eq!(bottom_of(panel), 844.0, "compact: at the edge");
+
+    let app = opened::<Floating>(true);
+    assert_eq!(
+        self::panel(&app).size.width.0,
+        800.0,
+        "desktop: at the edge"
+    );
+
+    let (app, _) = touch::<FloatingRight>(1024.0, 768.0);
+    let panel = self::panel(&app);
+    assert_eq!(
+        panel.origin.x.0 + panel.size.width.0,
+        1024.0,
+        "a side panel stays"
+    );
+}
+
+#[component]
+fn Swiped() -> impl IntoElement {
+    new_look(Placement::Bottom, ScopeTokens::new(), true, true)
+}
+
+#[component]
+fn NotSwiped() -> impl IntoElement {
+    new_look(Placement::Bottom, ScopeTokens::new(), false, false)
+}
+
+#[component]
+fn SwipedRight() -> impl IntoElement {
+    new_look(Placement::Right, ScopeTokens::new(), true, false)
+}
+
+fn drag_down(app: &mut Headless, by: f32) {
+    app.drag(
+        "id:header",
+        point(px(0.0), px(by)),
+        nsh_testing::DragOptions::default(),
+    )
+    .unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+}
+
+/// `closeOnSwipe`: a bottom sheet dragged down past 30% of its height
+/// closes (`onCancel`, then `"swipe"`); a short drag puts it back. Without
+/// it, or at another edge, a drag closes nothing.
+#[test]
+fn a_swipe_down_closes_a_bottom_sheet_that_allows_it() {
+    let mut app = start::<Swiped>(false);
+    app.run_for(Duration::from_millis(500)).unwrap();
+    drag_down(&mut app, 10.0);
+    assert!(app.shows("Pick one"), "a short drag");
+    app.wait_for("text:log:").unwrap();
+    drag_down(&mut app, 250.0);
+    assert!(!app.shows("Pick one"));
+    app.wait_for("text:log:cancel,change:false:Swipe").unwrap();
+
+    for mut app in [start::<NotSwiped>(false), start::<SwipedRight>(false)] {
+        app.run_for(Duration::from_millis(500)).unwrap();
+        drag_down(&mut app, 250.0);
+        assert!(app.shows("Pick one"));
+        app.wait_for("text:log:").unwrap();
+    }
 }

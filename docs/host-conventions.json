@@ -151,6 +151,20 @@
       "read_by": ["DialogFooter", "AlertDialogFooter"]
     },
     {
+      "name": "sheet-footer-layout",
+      "kind": "choice",
+      "enum": "SheetFooterLayout",
+      "doc": "How a `SheetFooter`'s buttons are laid out, with `dialog-footer-layout`'s values: 0 a column on a window narrower than 640 and a row at the end from 640, 1 a row at the end, 2 a row of buttons sharing the panel's width, 3 a column, the first on top.",
+      "values": [
+        { "value": 0, "name": "Auto", "doc": "A column on a window narrower than 640, a row at the end from 640" },
+        { "value": 1, "name": "Row", "doc": "A row at the end" },
+        { "value": 2, "name": "Fill", "doc": "A row of buttons sharing the panel's width" },
+        { "value": 3, "name": "Column", "doc": "A column, each button as wide as the panel, the first on top" }
+      ],
+      "default": 3,
+      "read_by": ["SheetFooter"]
+    },
+    {
       "name": "toast-placement",
       "kind": "choice",
       "enum": "ToastPlacement",

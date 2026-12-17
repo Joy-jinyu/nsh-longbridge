@@ -20,7 +20,7 @@ every layer shares"), and is drawn on the same modal root as `Dialog`.
 |---|---|
 | A form or a decision in the middle of the window | `Dialog` |
 | Confirm a destructive or irreversible action | `AlertDialog` |
-| A bottom sheet the user drags between heights (detents), with a grabber, closed by a swipe down | `nsh/base`'s `Sheet` (this library's `Drawer` comes later, on it) |
+| A bottom sheet the user drags between heights (detents) | `nsh/base`'s `Sheet` (this library's `Drawer` comes later, on it). A bottom `Sheet` here takes a grabber and a swipe down that closes it (`grabber`, `closeOnSwipe`), not detents |
 | Content next to what opened it, that does not block the page | `Popover` |
 | A panel that stays beside the page while the user works in both (a sidebar, an inspector) | The app's own layout (`nsh/base`'s `SplitView`, a resizable pane) |
 | A full page on a phone | `nsh/base`'s `NavStack` page |
@@ -52,7 +52,9 @@ takes the edge panel's behavior, not its detents: those are the later `Drawer`'s
 | `backdropClass` / `backdropStyle` | `SheetContent`'s `overlayClass` / `overlayStyle` | The same part `DialogContent` names `overlay`; one name in the library's modal family |
 | `footer` slot, `footerClass` / `footerStyle` | `SheetFooter`, a part placed last in `SheetContent` | Composition over switches (L4), as `DialogFooter`; it keeps to the panel's bottom by its own `margin-top: auto` |
 | `children` (lazy) | `Sheet`'s `children` (lazy), usually one `SheetContent` | — |
-| `closeOnSwipe`, `detents`, `detent`, `defaultDetent`, `onDetentChange`, `grabber`, `grabberClass` / `grabberStyle`, `grabberAccessibilityLabel` | Not exposed | A dragged bottom sheet is the later `Drawer` (Decisions 1) |
+| `closeOnSwipe` (default false) | `Sheet`'s `closeOnSwipe`, the same name, type, default and release rule (30% of the height or 800 points per second), reason `"swipe"` | A1; on the root beside `closeOnEscape` and `closeOnBackdropPress`, as `nsh/base`'s; it acts at the bottom alone, as `nsh/base`'s (Decisions 13) |
+| `grabber` (default false) | `SheetContent`'s `grabber`, drawn by the library (`sheet-grabber*` tokens), only at the bottom of a sheet that swipes closed; decorative | A1 for the name; on the part that draws it and owns `side`; no detents to adjust, so not `nsh/base`'s adjustable handle (Decisions 14) |
+| `detents`, `detent`, `defaultDetent`, `onDetentChange`, `grabberClass` / `grabberStyle`, `grabberContent`, `grabberAccessibilityLabel` | Not exposed | Detents are the later `Drawer`'s (Decisions 1); the grabber's look is tokens |
 | No trigger | `trigger` slot | As `Dialog`'s: it opens the sheet and is `expanded` while it is open |
 | No title, description or close button | `SheetTitle` (the sheet's name), `SheetDescription` (its description), the "×" (`showCloseButton`), `SheetClose` | As `Dialog`'s parts |
 | Toasts under it | `toasts` (default true): toasts show above it while it is the topmost | As `Dialog`'s (toast.md "Above dialogs") |
@@ -67,7 +69,8 @@ Sheet                         root: `Dialog`'s root (the open state, the trigger
    └─ modal (nsh/base Dialog) made by the content, as `Dialog`'s; animation none, closeOnEscape false, closeOnSwipe false
       ├─ overlay              inset 0, `sheet-overlay` fill, fades; presses: a close attempt ("backdropPress")
       ├─ layer                inset 0, pointer-events box-none
-      │  └─ panel             at the `side` edge: SheetHeader, the body, SheetFooter, the close button
+      │  └─ panel             at the `side` edge: SheetHeader, the body, SheetFooter, the close button; follows a swipe down (`closeOnSwipe`)
+      │     ├─ grabber        a bar centered at the top (`grabber`, bottom sheets that swipe closed)
       │     └─ close          the "×" button at the top right (`showCloseButton`)
       └─ toasts               the toast stack, while this is the topmost library modal
 ```
@@ -123,6 +126,7 @@ tokens differ from `Dialog`'s (padded header and footer, a footer column at the 
 | `trigger` | `trigger` | element (slot) | — | What opens it: pressing it requests `open: true` (`"triggerPress"`); `expanded` while open |
 | `closeOnEscape` | `close_on_escape` | `boolean` | `true` | Escape and back close it; either way `onCancel` hears them |
 | `closeOnBackdropPress` | `close_on_backdrop_press` | `boolean` | `true` | A press on the overlay closes it; either way `onCancel` hears it |
+| `closeOnSwipe` | `close_on_swipe` | `boolean` | `false` | A bottom sheet (`side="bottom"`) follows a downward swipe and closes on release past 30% of its height or 800 points per second: `onCancel`, then `onOpenChange` with `"swipe"`. On iOS a scroll inside hands the drag over at its top. No effect at the other edges (`nsh/base`'s `Sheet` prop) |
 | `autoFocus` | `auto_focus` | `boolean` | `true` | Opening it gives the keyboard focus to its first control (desktops and the web, NSH's); `false` opens it with no control focused until Tab. Closing still gives the focus back (`nsh/base`'s `Sheet` prop, dialog.md Decisions 12) |
 | `accessibilityLabel` | `accessibility_label` | `string?` | the title's text | Its name for screen readers, when there is no `SheetTitle` or it should say something else |
 | `toasts` | `toasts` | `boolean` | `true` | Toasts show above it while it is the topmost open modal; `false` keeps them below it, under its overlay |
@@ -136,6 +140,7 @@ No `class` / `style`: the root draws nothing; the panel's are `SheetContent`'s.
 |---|---|---|---|---|
 | `side` | `side` | `"right" \| "left" \| "top" \| "bottom"` / `Placement` (NSH's) | `"right"` | The edge the panel is at and slides in from (`nsh/base`'s `Sheet`'s name and type). See "Sides" |
 | `showCloseButton` | `show_close_button` | `boolean` | `true` | `false`: no "×" button at the panel's top right; `true`: as `sheet-close-button-visible` says (shown, by default). It can take the "×" away, never add one the host leaves out (Decisions 12) |
+| `grabber` | `grabber` | `boolean` | `false` | A grabber centered at the panel's top, above the header. Drawn only at the bottom (`side="bottom"`) of a `Sheet` with `closeOnSwipe`; decorative (Decisions 14) |
 | `class` / `style` | `class` / `style` | | | The panel, merged last (`class="sm:max-w-[540px]"`, `class="w-[480px] sm:max-w-none"`: "Variants and sizes") |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
 | `closeClass` / `closeStyle` | `close_class` / `close_style` | | | The "×" button |
@@ -156,12 +161,13 @@ props"): `Button`'s props but `selected`, `expanded`, `role` and `hitSlop`, with
 
 | TSX | Rust (`SheetEvent`) | Payload | When |
 |---|---|---|---|
-| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }`: `"triggerPress"` (the trigger), `"cancel"` (Escape, back, the "×"), `"backdropPress"` (the overlay), `"select"` (a `SheetClose`) | Every request of the user to open or close, before it applies; not the app's own `open` changes |
+| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }`: `"triggerPress"` (the trigger), `"cancel"` (Escape, back, the "×"), `"backdropPress"` (the overlay), `"select"` (a `SheetClose`), `"swipe"` (a swipe down, `closeOnSwipe`) | Every request of the user to open or close, before it applies; not the app's own `open` changes |
 | `onOpen` | `Open` | — | It is all there, after its entrance started (refs inside name their views) |
 | `onClose` | `Close` | — | It is all gone, after its exit, whoever closed it |
-| `onCancel` | `Cancel` | — | Each attempt to close it without choosing (Escape, back, the overlay, the "×"), whether or not it closed |
+| `onCancel` | `Cancel` | — | Each attempt to close it without choosing (Escape, back, the overlay, the "×", a swipe past the release rule), whether or not it closed |
 
-The same events, payloads and reasons as `Dialog`'s; no `"swipe"`: a `Sheet` is not swiped away (Decisions 1).
+The same events, payloads and reasons as `Dialog`'s, and `"swipe"` (`nsh/base`'s `Sheet`'s) for a bottom sheet with
+`closeOnSwipe`.
 
 ### Rust
 
@@ -193,11 +199,14 @@ sheet()
 | panel, `left` | `inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm` | The same, at the left, its edge on the right |
 | panel, `top` | `inset-x-0 top-0 h-auto border-b` | As wide as the window, as tall as its content, at its top, at most the window's height above a software keyboard; its edge below |
 | panel, `bottom` | `inset-x-0 bottom-0 h-auto border-t` | The same at the bottom, above a software keyboard, at most the window's height below its top safe area; its edge above |
-| close | `absolute top-4 right-4 rounded-xs opacity-70 … size-4` | `Dialog`'s "×" (an icon at `icon-size-md`, 16, `radius-xs`, the library's focus ring, named "Close"), its end `sheet-close-offset` (16, `sheet-padding`) inside the panel's right edge and centered on the title's first line (16 + (24 − 16) / 2 = 20 from the top: the title's line is 24); opacity `sheet-close-opacity` (0.7), 1 under the pointer, while focused and while held (sunk to `scale-active-sm`, 0.9, then) |
+| panel, `sheet-radius` | — | 0 by default: square. Set, the corners away from the edge are rounded: a bottom panel's top two, a top panel's bottom two, a side panel's inner two (all four while floating). The panel does not clip its content: its header and footer are padded (`sheet-padding`, 16), so their content stays inside the curve; a full-bleed child at a rounded corner rounds itself by `sheet-radius` (concentric: the inset is 0) |
+| panel, floating (`sheet-float-max-width` > 0) | — | At the bottom, on a touch screen in a regular horizontal size class (a tablet, an unfolded phone): `min(sheet-float-max-width, window − side safe areas − 2 × sheet-float-gap)` wide, centered between the side safe areas, its bottom `sheet-float-gap` (16) above the bottom safe area or the software keyboard (whichever is higher), at most as tall as the room above that and below the top safe area less the gap; an edge of `border-width` all round; every corner `sheet-radius`; no safe-area padding inside. 0 (the default): never floats |
+| grabber | — | A band `sheet-padding` (16) tall at the panel's top that takes the panel's gap's place (margin-bottom −`sheet-gap`), holding a `sheet-grabber-width` × `sheet-grabber-height` (36 × 4) bar centered in it, its ends round (half its height), filled `sheet-grabber` (`border`); the header below starts 16 lower and the "×" moves down with it; hidden from screen readers |
+| close | `absolute top-4 right-4 rounded-xs opacity-70 … size-4` | `Dialog`'s "×" (an icon at `sheet-close-icon-size` (`icon-size-md`, 16) in `sheet-close-foreground` (`sheet-foreground`), `radius-xs`, the library's focus ring, named "Close"), its end `sheet-close-offset` (16, `sheet-padding`) inside the panel's right edge and centered on the title's first line (16 + (24 − 16) / 2 = 20 from the top: the title's line is 24); opacity `sheet-close-opacity` (0.7), 1 under the pointer, while focused and while held (sunk to `scale-active-sm`, 0.9, then) |
 | `SheetHeader` | `flex flex-col gap-1.5 p-4` | A column, gap `sheet-header-gap` (6), padding `sheet-padding` (16), start-aligned; beside the "×" its end leaves the button's reach from the panel's edge (`sheet-close-offset` + 16) and `spacing × 2` (8): 40 by default |
 | `SheetTitle` | `font-semibold text-foreground` | Size `sheet-title-font-size` (`text-base`, 16), its line height from foundation (24), `font-weight-semibold`, `sheet-foreground` |
 | `SheetDescription` | `text-sm text-muted-foreground` | Size `sheet-description-font-size` (`text-sm`, 14), line height from foundation (20), color `sheet-description-foreground` (`muted-foreground`) |
-| `SheetFooter` | `mt-auto flex flex-col gap-2 p-4` | A column at the panel's bottom (`margin-top: auto`), gap `sheet-footer-gap` (8), padding `sheet-padding`; its buttons as wide as the panel less its padding, the first on top |
+| `SheetFooter` | `mt-auto flex flex-col gap-2 p-4` | At the panel's bottom (`margin-top: auto`), gap `sheet-footer-gap` (8), padding `sheet-padding`; laid out as `sheet-footer-layout` says: 3 (the default) a column, its buttons as wide as the panel less its padding, the first on top; 2 one row of buttons sharing the width equally, in their written order; 1 a row at the end; 0 a column narrower than 640 and a row at the end from 640 (`dialog-footer-layout`'s values) |
 
 The body between the header and the footer is the app's: it pads itself to the header's edge (`class="px-4"`), and a
 long one is a `Scroll` with `flex-auto`, so the header and the footer stay and the body scrolls between them, at every
@@ -252,7 +261,8 @@ keeps its hover fill then (button.md, "States").
 | Close | Escape (from a text field in it too: dialog.md Decisions 14), the overlay, the "×", the app's buttons | Back (Android), the overlay, the "×", the app's buttons |
 | "×" hit area | Its 16 square | `max(0, (touch-target − 16) / 2)` on each side (44 square) |
 | Software keyboard | — | A side or bottom panel ends above it, its content right above it: it stands as far as the keyboard reaches past the bottom safe area (`nsh/base`'s keyboard lift), and declares it clears the keyboard, so what the app pads by `env(keyboard-inset-height)` in it is not lifted twice; a top panel ends above it at most |
-| Swipe | — | None: the panel is not dragged (Decisions 1); keep the "×" or a `SheetClose` on devices without a back button |
+| Swipe | — | With `closeOnSwipe`, a bottom panel follows the finger down (never up past its place) and closes on release past 30% of its height or 800 points per second; a shorter or cancelled drag, or a controlled sheet its app keeps open, puts it back over `sheet-duration`. The overlay does not fade with the finger, only as the sheet goes. The software keyboard goes as the drag starts. Without it, or at another edge, the panel is not dragged; keep the "×" or a `SheetClose` on devices without a back button |
+| Floating | — | Only with `sheet-float-max-width`: a bottom panel on a tablet or an unfolded phone in a regular width floats, centered (see "Look") |
 
 ## Accessibility
 
@@ -290,12 +300,29 @@ Generated from the code's declarations (`NSH_LONGBRIDGE_WRITE=1 cargo test --tes
 | `sheet-duration` | number | `duration × 2` | 300 |
 | `sheet-animate` | number | `1` | 1 |
 | `sheet-close-button-visible` | number | `1` | 1 |
+| `sheet-radius` | length | `0` | 0 |
+| `sheet-close-icon-size` | length | `icon-size-md` | 16 |
+| `sheet-close-foreground` | color | `sheet-foreground` |  |
+| `sheet-grabber` | color | `border` |  |
+| `sheet-grabber-width` | length | `spacing × 9` | 36 |
+| `sheet-grabber-height` | length | `spacing` | 4 |
+| `sheet-footer-layout` | number | `3` | 3 |
+| `sheet-float-max-width` | length | `0` | 0 |
+| `sheet-float-gap` | length | `spacing × 4` | 16 |
 <!-- /tokens -->
 - `sheet` is not a semantic token, so the panel's fill is the component's (`background`, `bg-background`) and the text
   on it `sheet-foreground`. A sheet the color of the sidebar sets `"sheet": "var(--sidebar)"`.
 - `sheet-overlay` is the semantic `overlay`, as `dialog-overlay` is, unless a theme changes it for sheets alone.
 - `sheet-duration` is a number of milliseconds derived from the `duration` seed (twice 150), so a theme that slows
   everything slows sheets too.
+- `sheet-radius`, `sheet-float-max-width` and `sheet-close-foreground` default to today's look (square corners, no
+  floating, the "×" in `sheet-foreground` at `sheet-close-opacity`). A phone host's look: `sheet-radius: 20`,
+  `sheet-close-icon-size: 20`, `sheet-close-foreground: var(--muted-foreground)` with `sheet-close-opacity: 1`,
+  `sheet-footer-layout: 2` with `sheet-footer-gap: 12`, `sheet-float-max-width: 560`; the grabber and the swipe are
+  each sheet's (`grabber`, `closeOnSwipe`).
+- `sheet-footer-layout` is a choice ([tokens.md](../tokens.md), "Host conventions"), Rust `SheetFooterLayout`
+  (`nsh_longbridge::components::sheet`), with `dialog-footer-layout`'s numbers; its default is 3, the column a sheet
+  always had (Decisions 15).
 - Other tokens it reads: `border-width`, `radius-xs`, `font-weight-semibold`, `icon-size-md`, `spacing`, `ring-width`,
   `ring`, `ring-opacity`, `touch-target`, `shadow`, `text-sm`.
 
@@ -369,15 +396,26 @@ sheet()
 `Sheet` shares `Dialog`'s (dialog.md "NSH gaps": the name read from the title, the focus moved in, the private popup
 machinery re-implemented once in the library, the inherited text styles, a pressable trigger taking the press,
 Escape in a text field leaving the field first, NSH's order, which the library departs from: one Escape closes the
-sheet from a library text field too, dialog.md Decisions 14). None of its own.
+sheet from a library text field too, dialog.md Decisions 14). Its own:
+
+1. **The swipe that closes a bottom sheet is not exported by `nsh/base`.** `nsh/base`'s `Sheet` follows the finger
+   and decides on release (30% of the height or 800 points per second) in its private `SheetMotion`
+   (`crates/nsh-base/src/popup.rs`, `pub(crate)`) and its component body (`crates/nsh-base/src/sheet.rs`,
+   `on_pan_end`), and the library cannot wrap that `Sheet` (Decisions 2). The library builds the same swipe on the
+   core's public pan values (`pan_values`, `pan_enabled`, `pan_scroll_handoff`, `on_pan_end`) in `SheetContent`,
+   with `nsh/base`'s rule; the overlay fades only as the sheet goes, not with the finger, and Android's
+   `sheet_scroll_handoff` (hidden in the core) is not used. Fix in nsh: export a swipe-to-close helper (the drag
+   value, its clamp and the release rule) for a panel on a modal; the library then uses it.
+2. **The grabber is drawn by the library.** `nsh/base`'s grabber is part of its `Sheet` and an adjustable handle for
+   detents; there is no standalone grabber to place in another panel.
 
 ## Decisions
 
 1. **`Sheet` and `Drawer` are two components.** shadcn/ui has both: a `Sheet` is a dialog at an edge (a side panel,
    closed by its buttons, Escape and the overlay), a `Drawer` a bottom sheet the finger drags, with snap points.
-   NSH's split is the same: the drag, the detents, the grabber and the swipe that closes are `nsh/base`'s `Sheet`'s
-   specialty, and the later `Drawer` wraps it for them; this `Sheet` has none of those props and no `"swipe"`
-   reason. One component would carry a dozen props that mean nothing at three of its four edges.
+   NSH's split is the same: the detents are `nsh/base`'s `Sheet`'s specialty, and the later `Drawer` wraps it for
+   them. This `Sheet` takes only the two that a phone's bottom sheet needs without detents, `closeOnSwipe` and
+   `grabber` (Decisions 13, 14; this decision used to leave them out too).
 2. **Built on `Dialog`'s root rather than wrapping `nsh/base`'s `Sheet`.** Both sit on `nsh/base`'s `Dialog` modal,
    so NSH's behavior (focus, Escape, back, screen readers) is the same either way. `Dialog`'s root also gives what
    `nsh/base`'s `Sheet` cannot: the toast stack above the panel (it puts its children inside the panel, where the
@@ -415,6 +453,26 @@ sheet from a library text field too, dialog.md Decisions 14). None of its own.
     ([Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), "Anatomy", "iOS, iPadOS"), and
     Material 3's bottom sheets with a swipe or the back gesture. `showCloseButton={false}` takes the "×" away;
     `true`, the default, leaves it to the token (api-design.md D6), as `DialogContent`'s.
+13. **`closeOnSwipe` on `Sheet`, default false, bottom only.** `nsh/base`'s name, type, default, place (the root,
+    with the other ways to close) and release rule (A1), so a sheet closes alike in both; default false keeps every
+    existing sheet as it was. It acts at the bottom alone, as `nsh/base`'s: a side panel's horizontal swipe is the
+    platform's back gesture. A closing swipe reports `onCancel` first, as `nsh/base`'s does. A swipe is a choice of
+    each sheet (a list to pick from, not a form that would lose its input), not a host token.
+14. **`grabber` on `SheetContent`, drawn only where a swipe closes the sheet.** A grabber promises a drag, so it shows
+    only at the bottom of a sheet with `closeOnSwipe`; elsewhere `grabber` draws nothing. It is on the content, the
+    part that draws it and owns `side`. With no detents it adjusts nothing, so it is decorative and hidden from
+    screen readers (they close the sheet with Escape, back or the "×"), not `nsh/base`'s adjustable handle. It sits in
+    a band as tall as `sheet-padding` that takes the panel's gap's place, so the header's own padding separates it
+    from the title, with no new spacing token.
+15. **`sheet-footer-layout` takes `dialog-footer-layout`'s values, its own default.** One set of choices across the
+    modal family; a sheet's default is 3, the column it always had (Decisions 6), where a dialog's is 0. In a sheet a
+    column has its first button on top (its primary action reads first), as before; a row keeps the written order.
+    The gap stays `sheet-footer-gap`.
+16. **Radius and floating are tokens whose defaults draw nothing new.** `sheet-radius` 0 and `sheet-float-max-width`
+    0 keep the square, edge-to-edge panel; a host sets them for a phone's look. Floating is decided by the platform
+    (a touch screen in a regular horizontal size class, read in a binding so a window resized across it follows),
+    not by the app, as Apple's and Material 3's bottom sheets keep a width limit on large screens. The panel does not
+    clip to its corners: a clip would also clip its shadow on iOS.
 
 ## Open questions
 

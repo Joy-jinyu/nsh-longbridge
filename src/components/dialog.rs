@@ -278,6 +278,13 @@ fn placed(
     if !each {
         return group.child(children);
     }
+    share_width(group, children)
+}
+
+/// `children` in `group`, each in a box sharing the row's width (`flex: 1
+/// 1 0`, no minimum): a footer's buttons all as wide. A `DialogFooter`'s,
+/// a `SheetFooter`'s.
+pub(crate) fn share_width(group: View, children: Prop<Children>) -> View {
     group.children_each(children, move |child, _| {
         let placed = if child.is_text() {
             text("").child(child).into_element()
@@ -1478,6 +1485,7 @@ fn close(t: Theme, parts: Parts, cancel: Option<Rc<dyn Fn()>>) -> impl IntoEleme
             style: parts.close_style,
             top: Rc::new(top),
             right: Rc::new(offset),
+            size: Rc::new(move || t.length(ICON_SIZE_MD)),
             color: Rc::new(move || t.color(DIALOG_FOREGROUND)),
             opacity: Rc::new(move || t.number(DIALOG_CLOSE_OPACITY)),
         },
@@ -1493,27 +1501,31 @@ pub(crate) struct CloseLook {
     pub(crate) top: Rc<dyn Fn() -> Points>,
     /// From the panel's right edge.
     pub(crate) right: Rc<dyn Fn() -> Points>,
+    /// The icon's side, which is the button's.
+    pub(crate) size: Rc<dyn Fn() -> Points>,
     pub(crate) color: Rc<dyn Fn() -> AdaptiveColor>,
     /// Its opacity at rest (1 under the pointer or focused).
     pub(crate) opacity: Rc<dyn Fn() -> f32>,
 }
 
-/// A modal's "×" button (a `Dialog`'s, a `Sheet`'s): an icon at
-/// `icon-size-md` placed by `look`, named "Close"; a press runs `cancel`.
+/// A modal's "×" button (a `Dialog`'s, a `Sheet`'s): an icon sized and
+/// placed by `look`, named "Close"; a press runs `cancel`.
 pub(crate) fn close_button(
     t: Theme,
     look: CloseLook,
     cancel: Option<Rc<dyn Fn()>>,
 ) -> impl IntoElement {
-    let side = move || t.length(ICON_SIZE_MD);
     let CloseLook {
         class,
         style,
         top,
         right,
+        size,
         color,
         opacity,
     } = look;
+    let side = computed(move || size());
+    let side = move || side.get();
     let el = nsh_base::button()
         .accessibility_label(move || Some(labels::text(Label::Close)))
         .absolute()

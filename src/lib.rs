@@ -249,9 +249,9 @@ pub use crate::{
         sheet::{
             Sheet, SheetClose, SheetCloseElement, SheetContent, SheetContentElement,
             SheetContentProps, SheetDescription, SheetDescriptionElement, SheetDescriptionProps,
-            SheetElement, SheetEvent, SheetFooter, SheetFooterElement, SheetFooterProps,
-            SheetHeader, SheetHeaderElement, SheetHeaderProps, SheetProps, SheetTitle,
-            SheetTitleElement, SheetTitleProps, sheet, sheet_close, sheet_content,
+            SheetElement, SheetEvent, SheetFooter, SheetFooterElement, SheetFooterLayout,
+            SheetFooterProps, SheetHeader, SheetHeaderElement, SheetHeaderProps, SheetProps,
+            SheetTitle, SheetTitleElement, SheetTitleProps, sheet, sheet_close, sheet_content,
             sheet_description, sheet_footer, sheet_header, sheet_title,
         },
         shimmer::{Shimmer, ShimmerElement, ShimmerProps, shimmer},
