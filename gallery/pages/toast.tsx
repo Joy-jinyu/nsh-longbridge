@@ -18,7 +18,7 @@ import {
   toast,
   type ToastKind,
 } from "nsh-longbridge";
-import { numberOf, setToken } from "../theme";
+import { numberOf, resetTokens, setToken } from "../theme";
 import { Demo, Demos, Page, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 import { toasterTimer } from "../ui/toaster";
@@ -37,6 +37,19 @@ const placements = ["Top left", "Top center", "Top right", "Bottom left", "Botto
 
 // `toast-close-button-visible`'s values, in their numbers' order.
 const closeButtons = ["No ×", "A ×", "A × on hover"];
+
+// A phone app's toast: as wide as its words, at the top center, dropping in.
+const phoneLook: Record<string, string> = {
+  "toast-placement": "1",
+  "toast-fit": "1",
+  "toast-min-width": "120px",
+  "toast-max-width": "320px",
+  "toast-padding-x": "20px",
+  "toast-padding-y": "12px",
+  "toast-title-font-weight": "600",
+  "toast-motion": "1",
+  "toast-align": "1",
+};
 
 export function ToastPage() {
   return (
@@ -82,6 +95,10 @@ export function ToastPage() {
 
       <Section title="Where the stack is" description="Where the stack is and whether toasts show the × are the host's: the toast-placement and toast-close-button-visible tokens, which these change in the gallery's theme. On touch screens and windows narrower than 600 the stack spans the window at that edge. Toasts show above an open dialog.">
         <PlacementDemo />
+      </Section>
+
+      <Section title="A phone app's toast" description="Its tokens give a host its own toast: toast-fit makes it as wide as its words, between toast-min-width and toast-max-width; toast-padding-x and toast-padding-y, toast-title-font-weight and toast-align change its box; toast-motion 1 drops it in from above on a spring.">
+        <LookDemo />
       </Section>
 
       <TokensSection prefix="toast" component="Toast" />
@@ -302,6 +319,31 @@ function PlacementDemo() {
           </Button>
         </View>
       </View>
+    </Demo>
+  );
+}
+
+function LookDemo() {
+  const names = Object.keys(phoneLook);
+  return (
+    <Demo row>
+      <RadioGroup
+        accessibilityLabel="Toast look"
+        value={numberOf("toast-motion") === 1 ? "phone" : "default"}
+        onChange={(e) => {
+          resetTokens(names);
+          if (e.value === "phone") for (const name of names) setToken("theme", name, phoneLook[name]);
+          toast("Copied", { description: "The link is on the clipboard." });
+        }}
+        class="gap-3"
+      >
+        <RadioGroupItem value="default">
+          <Text>This library's</Text>
+        </RadioGroupItem>
+        <RadioGroupItem value="phone">
+          <Text>A phone app's</Text>
+        </RadioGroupItem>
+      </RadioGroup>
     </Demo>
   );
 }

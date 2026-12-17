@@ -21,7 +21,7 @@ use crate::{
         sheet::SHEET_CLOSE_BUTTON_VISIBLE,
         table::TABLE_ROW_STRIPE_VISIBLE,
         tabs::TabsListOverflow,
-        toast::{ToastCloseButton, ToastPlacement},
+        toast::{ToastCloseButton, ToastEntrance, ToastPlacement},
     },
     foundation::{
         field::INPUT_CLEAR_BUTTON_VISIBLE,
@@ -403,6 +403,9 @@ host_conventions! {
         /// `toast-close-button-visible`: whether a toast shows its "×";
         /// its or its `Toaster`'s `closeButton={false}` takes it away.
         toast_close_button_visible: ToastCloseButton,
+            read by ["Toaster"];
+        /// `toast-motion`: how toasts come in.
+        toast_motion: ToastEntrance,
             read by ["Toaster"];
         /// `menu-item-icon-side`: which side of a menu row its `icon` is on.
         menu_item_icon_side: MenuItemIconSide,

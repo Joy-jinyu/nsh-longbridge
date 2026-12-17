@@ -25,7 +25,7 @@ use nsh_base::{
 };
 use nsh_core::{
     element::{
-        Style, TextPartStyle, desktop::window_state, global, layout_rtl, module, try_global,
+        Spring, Style, TextPartStyle, desktop::window_state, global, layout_rtl, module, try_global,
     },
     platform::Lifecycle,
     prelude::*,
@@ -44,15 +44,15 @@ use crate::{
         labels::{self, Label},
         motion, shadow,
         size::{Size, hit_slop, pointer},
-        typography::{line_height, medium, reset_inherited},
+        typography::{font_weight, line_height, reset_inherited},
     },
     theme::host::host_choice,
     theme::{
         CapturedScope, Theme, capture_scope,
         seeds::SPACING,
         semantic::{
-            ACCENT, BORDER, BORDER_WIDTH, MUTED_FOREGROUND, POPOVER, POPOVER_FOREGROUND, PRIMARY,
-            RADIUS_LG, RADIUS_SM, RING, RING_OPACITY,
+            ACCENT, BORDER, BORDER_WIDTH, FONT_WEIGHT_MEDIUM, MUTED_FOREGROUND, POPOVER,
+            POPOVER_FOREGROUND, PRIMARY, RADIUS_LG, RADIUS_SM, RING, RING_OPACITY,
         },
         theme,
     },
@@ -111,10 +111,43 @@ tokens! {
     TOAST_TIMER: Color = "toast-timer" => |t| t.color(PRIMARY),
     /// The remaining-time bar's height.
     TOAST_TIMER_HEIGHT: Length = "toast-timer-height" => |t| t.px(2.0),
+    /// A toast's padding at its start and end: `toast-padding`.
+    TOAST_PADDING_X: Length = "toast-padding-x" => |t| t.length(TOAST_PADDING),
+    /// A toast's padding above and below: `toast-padding`.
+    TOAST_PADDING_Y: Length = "toast-padding-y" => |t| t.length(TOAST_PADDING),
+    /// The weight of a toast's title (`font-weight-medium`).
+    TOAST_TITLE_FONT_WEIGHT: Number = "toast-title-font-weight" => |t| t.number(FONT_WEIGHT_MEDIUM),
+    /// Whether a toast is as wide as its content (1), between
+    /// `toast-min-width` and `toast-max-width`, or as wide as the stack (0,
+    /// the default: `toast-width`, the window on a phone).
+    TOAST_FIT: Number = "toast-fit" => |t| t.value(0.0),
+    /// The narrowest a toast that fits its content gets: `toast-width`.
+    TOAST_MIN_WIDTH: Length = "toast-min-width" => |t| t.length(TOAST_WIDTH),
+    /// The widest a toast that fits its content gets, and its stack's
+    /// width with a pointer on a wide window: `toast-width`.
+    TOAST_MAX_WIDTH: Length = "toast-max-width" => |t| t.length(TOAST_WIDTH),
+    /// How toasts come and go, in `ToastEntrance`'s order: 0 a slide from
+    /// the stack's edge with a fade (the default), 1 a drop from above
+    /// growing from 80 % on a spring.
+    TOAST_MOTION: Number = "toast-motion" => |t| t.value(0.0),
+    /// How a toast's icon, text and buttons line up across it: 0 centered
+    /// (the default), 1 at its top.
+    TOAST_ALIGN: Number = "toast-align" => |t| t.value(0.0),
 }
 
 /// Narrower than this, the stack spans the window (the phone layout).
 const NARROW: f32 = 600.0;
+/// Whether the stack spans the window (the phone layout): on a touch
+/// screen, or a window narrower than [`NARROW`]. Read in a binding.
+fn spans_window() -> bool {
+    !pointer() || window().width < px(NARROW)
+}
+
+/// Whether toasts are as wide as their content (`toast-fit`; tracked).
+fn fits(t: Theme) -> bool {
+    t.number(TOAST_FIT) != 0.0
+}
+
 /// How often the lifecycle advances while toasts are mounted.
 const TICK: Duration = Duration::from_millis(50);
 
@@ -833,6 +866,32 @@ host_choice!(ToastCloseButton => TOAST_CLOSE_BUTTON_VISIBLE {
     OnHover = 2: "A \"×\" shown while the pointer is on the toast or the keyboard focus on it (shown on touch screens)",
 });
 
+/// How toasts come and go: `toast-motion`'s values, in their numbers'
+/// order (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ToastEntrance {
+    /// In from the stack's edge (above a top stack, below a bottom one) as
+    /// it fades in; out the same way.
+    #[default]
+    Slide = 0,
+    /// Down from above, growing from 80 % as it fades in, on a spring that
+    /// overshoots a little; out the same way, without the spring.
+    Drop = 1,
+}
+
+host_choice!(ToastEntrance => TOAST_MOTION {
+    Slide = 0: "In from the stack's edge with a fade",
+    Drop = 1: "Down from above, growing from 80 % on a spring",
+});
+
+/// The spring a dropping toast (`ToastEntrance::Drop`) comes in on: a
+/// response of 400 ms, the stack's own time scale (`ToastMotion`'s
+/// duration), a little under critical damping, so it overshoots a little
+/// as an alert does on a phone.
+fn drop_spring() -> Spring {
+    Spring::new(400.0).damping_ratio(0.75)
+}
+
 impl ToastPlacement {
     fn anchor(self) -> Anchor {
         match self {
@@ -1122,7 +1181,7 @@ fn stack(
         })
     });
     let placement = move || ToastPlacement::of(t);
-    let spans = move || !pointer() || window().width < px(NARROW);
+    let spans = spans_window;
     // Each side: the app's `offset` for it, else `toast-offset`; inside the
     // safe area.
     let token = move || t.length(TOAST_OFFSET);
@@ -1170,6 +1229,8 @@ fn stack(
                 .style_with(move |s| {
                     if spans() {
                         s.w_full()
+                    } else if fits(t) {
+                        s.w(t.length(TOAST_MAX_WIDTH))
                     } else {
                         s.w(t.length(TOAST_WIDTH))
                     }
@@ -1247,11 +1308,22 @@ fn one(
     let toast = move || item().1;
     let animate = move || t.number(TOAST_ANIMATE) != 0.0 && !reduce_motion();
     let top = move || ToastPlacement::of(t).top();
+    let drops = move || ToastEntrance::of(t) == ToastEntrance::Drop;
     let away = move || {
-        if top() {
+        if drops() {
+            "opacity-0 -translate-y-full scale-[0.8]"
+        } else if top() {
             "opacity-0 -translate-y-full"
         } else {
             "opacity-0 translate-y-full"
+        }
+    };
+    // A drop leaves without the spring it came in on.
+    let leave = move || {
+        if drops() {
+            format!("{} duration-200 ease-out", away())
+        } else {
+            format!("{} duration-200", away())
         }
     };
     // Changed in place by `id` (a loading toast becoming its result), its
@@ -1272,12 +1344,24 @@ fn one(
         .swipe_direction(move || Some(ToastPlacement::of(t).swipe(!pointer())))
         .on_dismiss_request(move || dismiss_with(&dismiss_id, None))
         .starting_class(move || animate().then(|| SharedString::from(away())))
-        .ending_class(move || {
-            animate().then(|| SharedString::from(format!("{} duration-200", away())))
-        })
+        .ending_class(move || animate().then(|| SharedString::from(leave())))
         .swiping_class(move || Some(SharedString::from("transition-none")))
         .transition_all()
         .duration(400.0)
+        .style_when(drops, |s| s.ease_spring(drop_spring()))
+        // A toast as wide as its content sits where the placement puts the
+        // stack: the stack is `toast-max-width` wide.
+        .style_with(move |s| {
+            if !fits(t) {
+                return s;
+            }
+            match ToastPlacement::of(t) {
+                _ if spans_window() => s.items_center(),
+                ToastPlacement::TopLeft | ToastPlacement::BottomLeft => s.items_start(),
+                ToastPlacement::TopCenter | ToastPlacement::BottomCenter => s.items_center(),
+                _ => s.items_end(),
+            }
+        })
         .child(boxed(t, props, paused, id, behind, &test_ids, item));
     with_test_id(el, &test_ids.toast)
 }
@@ -1377,10 +1461,24 @@ fn boxed(
     let el = reset_inherited(view())
         .relative()
         .flex_row()
-        .items_center()
+        .style_with(move |s| {
+            if t.number(TOAST_ALIGN) == 1.0 {
+                s.items_start()
+            } else {
+                s.items_center()
+            }
+        })
         .gap(move || t.length(TOAST_GAP))
-        .p(move || t.length(TOAST_PADDING))
-        .w_full()
+        .px(move || t.length(TOAST_PADDING_X))
+        .py(move || t.length(TOAST_PADDING_Y))
+        .style_with(move |s| {
+            if fits(t) {
+                s.min_w(t.length(TOAST_MIN_WIDTH))
+                    .max_w(t.length(TOAST_MAX_WIDTH))
+            } else {
+                s.w_full()
+            }
+        })
         .rounded(move || t.length(TOAST_RADIUS))
         .border(move || t.length(BORDER_WIDTH))
         .border_color(move || t.color(TOAST_BORDER))
@@ -1435,7 +1533,7 @@ fn boxed(
             .gap(move || t.length(SPACING))
             .child(
                 text(move || toast().title)
-                    .font_weight(medium(t))
+                    .font_weight(font_weight(t, TOAST_TITLE_FONT_WEIGHT))
                     .app_class(props.title_class)
                     .inline_style(move || Style::from(props.title_style.get())),
             )

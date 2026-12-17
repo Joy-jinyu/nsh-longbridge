@@ -284,10 +284,10 @@ A toast is a popup surface (`popover`, `popover-foreground`, `border`) with `rad
 
 | Part | Look |
 |---|---|
-| toast | A row centered vertically, gap `toast-gap` (12) between the icon, the content and the buttons, padding `toast-padding` (16), as wide as the stack (`toast-width`, 356); fill `toast` (`popover`), text `toast-foreground` (`popover-foreground`), 13 (`toast-font-size`); border `border-width` × `toast-border`; corners `toast-radius` (`radius-lg`, 10); shadow tier `toast-shadow` (3, `md`) |
+| toast | A row centered vertically (at its top while `toast-align` is 1), gap `toast-gap` (12) between the icon, the content and the buttons, padding `toast-padding-x` at the start and end and `toast-padding-y` above and below (both `toast-padding`, 16), as wide as the stack (`toast-width`, 356; as wide as its content between `toast-min-width` and `toast-max-width` while `toast-fit` is 1); fill `toast` (`popover`), text `toast-foreground` (`popover-foreground`), 13 (`toast-font-size`); border `border-width` × `toast-border`; corners `toast-radius` (`radius-lg`, 10); shadow tier `toast-shadow` (3, `md`) |
 | icon | lucide `circle-check` / `info` / `triangle-alert` / `octagon-x` / `loader-2`: `toast-icon-size` (16) in a 16 box at the padding's edge (no margins of its own), the text color; with `renderIcon`, the app's content centered in that box (its own size and color); `"loading"` draws `Spinner`'s arc instead, stretching and shrinking as it turns (it keeps turning with reduced motion, and stops while the app is out of sight or pauses the library's loops, as `Spinner`) |
 | content | A column, gap `spacing` (4) between the title and the description, `flex: 1`, shrinkable (`min-w-0`) |
-| title | `font-weight-medium`, line height from foundation (13 → 18) |
+| title | `toast-title-font-weight` (`font-weight-medium`, 500), line height from foundation (13 → 18) |
 | description | Regular, line height 18, color `toast-description-foreground` (`muted-foreground`: see Decisions 3) |
 | action | The library's `Button` `size="xs"` `variant="default"` (24 high, 8 padding, 12 / medium), pushed to the end (`ml-auto` when it is the first button) |
 | cancel | `Button` `size="xs"` `variant="secondary"`; the cancel and the action are a row of their own, `spacing × 2` (8) apart (Decisions 11) |
@@ -301,7 +301,8 @@ brand theme colors a toast's action as its other main buttons; the shadow is the
 
 | | Pointer (desktop) | Touch, or a window narrower than 600 |
 |---|---|---|
-| Stack width | `toast-width` (356) | The window less the left and right offsets (the phone layout) |
+| Stack width | `toast-width` (356); `toast-max-width` while `toast-fit` is 1 | The window less the left and right offsets (the phone layout) |
+| Toast width | The stack's; while `toast-fit` is 1, its content's, between `toast-min-width` and `toast-max-width`, at the placement's side of the stack | The stack's; while `toast-fit` is 1, its content's (as above, and no wider than the window less the offsets), centered |
 | From the edges | Per side: `offset`'s value, else `toast-offset` (24 with a pointer, also on a narrow window); plus the safe area | Per side: `offset`'s value, else `toast-offset` (16); plus the safe area |
 | Horizontal place | The placement's (left, center, right) | Centered (full width) |
 | Collapsed / expanded | `nsh/base`'s stack: 3 layers `toast-stack-peek` (12) apart, each 5% narrower; expanded under the pointer, a list `toast-stack-gap` (12) apart | Expanded while a finger is down on it |
@@ -314,8 +315,8 @@ scale).
 
 | | |
 |---|---|
-| Entrance | `startingClass="opacity-0 translate-y-full"` (`-translate-y-full` at the top), `transition-all` over 400 ms (the stack's `ToastMotion` duration) |
-| Exit | `endingClass="opacity-0 translate-y-full"` (`-translate-y-full` at the top), over the stack's exit (200 ms) |
+| Entrance | `toast-motion` 0 (the default): `startingClass="opacity-0 translate-y-full"` (`-translate-y-full` at the top), `transition-all` over 400 ms (the stack's `ToastMotion` duration). `toast-motion` 1: `startingClass="opacity-0 -translate-y-full scale-[0.8]"` at every placement, on a spring (a 400 ms response, damping ratio 0.75: it overshoots a little) |
+| Exit | `toast-motion` 0: `endingClass="opacity-0 translate-y-full"` (`-translate-y-full` at the top), over the stack's exit (200 ms). `toast-motion` 1: `endingClass="opacity-0 -translate-y-full scale-[0.8] duration-200 ease-out"`, without the spring |
 | Swipe | Follows the finger, out past the threshold: `nsh/base`'s swipe; `swipingClass="transition-none"` |
 | Reduced motion | No starting / ending classes: toasts show and go at once; the stack's layers are set at once (`nsh/base`'s, see NSH gaps 4) |
 | Remaining-time bar | One linear transition of its horizontal scale, from what is left to nothing over the time left, started when the toast is fully in (its time starts then) and again as the stack collapses; while paused it stands at what is left; a toast changed in place by `id` fills it again over `duration` (150) and it starts again once the toast is in. With reduced motion there is no bar (Decisions 8) |
@@ -411,6 +412,14 @@ Values are those of `nsh/base`'s default theme.
 | `toast-close-button-visible` | number | `0` | 0 |
 | `toast-timer` | color | `primary` |  |
 | `toast-timer-height` | length | `2` | 2 |
+| `toast-padding-x` | length | `toast-padding` | 16 |
+| `toast-padding-y` | length | `toast-padding` | 16 |
+| `toast-title-font-weight` | number | `font-weight-medium` | 500 |
+| `toast-fit` | number | `0` | 0 |
+| `toast-min-width` | length | `toast-width` | 356 |
+| `toast-max-width` | length | `toast-width` | 356 |
+| `toast-motion` | number | `0` | 0 |
+| `toast-align` | number | `0` | 0 |
 <!-- /tokens -->
 - `toast` and `toast-foreground` follow the popup surface (`popover`) but are the
   toast's own, so a theme can make toasts inverted or colored without touching popovers.
@@ -425,6 +434,19 @@ Values are those of `nsh/base`'s default theme.
   `ToastPlacement` in its order, 0 `topLeft`, 1 `topCenter`, 2 `topRight`, 3 `bottomLeft`, 4 `bottomCenter`, 5
   `bottomRight` (the default; another value is 5); `toast-close-button-visible` is 0 none (the default), 1 shown, 2 shown
   while the pointer is on the toast or the keyboard focus on the "×" (on a touch screen, shown).
+- `toast-padding-x` and `toast-padding-y` default to `toast-padding`, so a theme that sets `toast-padding` alone
+  changes both, as before; a phone app's wider, flatter toast sets the two apart.
+- `toast-title-font-weight` is `font-weight-medium` (500), as before; it is read as a toast is made.
+- `toast-fit` (0, the default; 1) makes a toast as wide as its content: never narrower than `toast-min-width` nor
+  wider than `toast-max-width` (both `toast-width`, 356, so a theme that sets `toast-fit` alone draws toasts as wide
+  as before). With a pointer on a wide window the stack is then `toast-max-width` wide and each toast sits at the
+  placement's side of it (start, center, end); on a phone it is centered in the window. A phone app's pill-shaped
+  toast sets `toast-fit: 1` with a small `toast-min-width`.
+- `toast-motion` is a host's convention (`ToastEntrance` in Rust): 0 `slide` (the default), in from the stack's edge
+  with a fade; 1 `drop`, down from above and growing from 80 % on a spring, as a phone's alerts come in. Another value
+  is 0. `toast-animate: 0` and reduced motion turn either off.
+- `toast-align` (0, the default; 1) puts a toast's icon, text and buttons at its top rather than centered across it,
+  for a toast whose description runs to several lines.
 
 ## Examples
 
