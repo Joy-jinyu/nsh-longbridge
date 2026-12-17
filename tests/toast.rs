@@ -254,6 +254,51 @@ fn three_toasts_are_mounted_at_once() {
     assert_eq!(shown, vec![false, false, true, true, true]);
 }
 
+/// One toast drawn at a time; "Show" shows a four-second toast and, in
+/// front of it, one that stays until its "OK" is pressed.
+#[component]
+fn Waiting() -> impl IntoElement {
+    view()
+        .pt(px(40.0))
+        .pl(px(40.0))
+        .child(button().child("Show").on_press(|_: &_| {
+            toast("Waited")
+                .duration(Some(Duration::from_secs(4)))
+                .show();
+            toast("In front").duration(None).action("ok", "OK").show();
+        }))
+        .child(toaster().visible_toasts(1))
+}
+
+/// A toast waiting behind the drawn ones keeps its time: it does not run
+/// out unseen, and once the one in front goes it shows for its whole time.
+#[test]
+fn a_toast_waiting_behind_the_drawn_ones_gets_its_whole_time() {
+    let mut app = start::<Waiting>(true);
+    app.press("role:button[Show]").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    assert!(app.shows("In front"));
+    assert!(!app.shows("Waited"), "one toast is drawn");
+    // Longer than its time.
+    app.run_for(Duration::from_secs(6)).unwrap();
+    // It shows as the press closes the one in front, not before.
+    let clock = app.clock().clone();
+    let pressed = clock.now();
+    app.press("role:button[OK]").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(!app.shows("In front"));
+    loop {
+        let after = clock.now().saturating_duration_since(pressed);
+        if after >= Duration::from_millis(3500) {
+            break;
+        }
+        assert!(app.shows("Waited"), "gone {after:?} after it showed");
+        app.run_for(Duration::from_millis(100)).unwrap();
+    }
+    app.run_for(Duration::from_secs(3)).unwrap();
+    assert!(!app.shows("Waited"), "then it goes by itself");
+}
+
 /// Bottom right on a desktop: 356 wide, 24 from the window's edges.
 #[test]
 fn the_stack_sits_at_the_bottom_right() {
