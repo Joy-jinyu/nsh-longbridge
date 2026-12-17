@@ -18,7 +18,7 @@ use crate::{
         },
         number_input::NumberInputControls,
         select::{SelectCover, SelectTriggerIcon},
-        sheet::SHEET_CLOSE_BUTTON_VISIBLE,
+        sheet::{SHEET_CLOSE_BUTTON_VISIBLE, SheetFooterLayout},
         table::TABLE_ROW_STRIPE_VISIBLE,
         tabs::TabsListOverflow,
         toast::{ToastCloseButton, ToastPlacement},
@@ -397,6 +397,9 @@ host_conventions! {
         /// `dialog-footer-order`: the order of a dialog's buttons.
         dialog_footer_order: DialogFooterOrder,
             read by ["DialogFooter", "AlertDialogFooter"];
+        /// `sheet-footer-layout`: how a `SheetFooter` lays out its buttons.
+        sheet_footer_layout: SheetFooterLayout,
+            read by ["SheetFooter"];
         /// `toast-placement`: where a `Toaster` puts its stack.
         toast_placement: ToastPlacement,
             read by ["Toaster"];

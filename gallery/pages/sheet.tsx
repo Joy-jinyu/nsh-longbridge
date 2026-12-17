@@ -1,6 +1,7 @@
 // The Sheet page: an edit form's panel in place, sheets to open at each
 // edge (a form at the right, navigation at the left, a search at the top,
-// actions at the bottom), one without the "×", controlled.
+// actions at the bottom), one without the "×", controlled; a phone's bottom
+// sheet (rounded, a grabber, swiped closed, a row of equal buttons).
 
 import { Scroll, type Signal, signal, Text, View } from "nsh";
 import {
@@ -16,6 +17,7 @@ import {
   SheetHeader,
   SheetTitle,
   Switch,
+  ThemeScope,
   toast,
 } from "nsh-longbridge";
 import { Demo, Demos, Page, Section } from "../ui/layout";
@@ -50,6 +52,16 @@ export function SheetPage() {
       >
         <Demo row class="gap-3">
           <SettingsSheet />
+        </Demo>
+      </Section>
+
+      <Section
+        title="A phone's bottom sheet"
+        description="grabber and closeOnSwipe: a bar at the top, and a swipe down closes it. A theme gives the rest: sheet-radius rounds the corners away from the edge (0 and 20 here), sheet-footer-layout 2 puts the buttons in one row of equal widths (sheet-footer-gap 12), sheet-close-icon-size and sheet-close-foreground restyle the ×, and sheet-float-max-width makes it float, centered, on a tablet."
+      >
+        <Demo row class="gap-3">
+          <PickSheet label="Square" radius={0} />
+          <PickSheet label="Rounded" radius={20} />
         </Demo>
       </Section>
 
@@ -200,6 +212,51 @@ function ActionsSheet() {
         </SheetFooter>
       </SheetContent>
     </Sheet>
+  );
+}
+
+const accounts = ["Main account", "Savings", "Joint account"];
+
+/** A list to pick from at the bottom, in a phone host's look with `radius` corners. */
+function PickSheet(props: { label: string; radius: number }) {
+  const picked = signal(accounts[0]);
+  return (
+    <ThemeScope
+      tokens={{
+        "sheet-radius": `${props.radius}px`,
+        "sheet-footer-layout": 2,
+        "sheet-footer-gap": "12px",
+        "sheet-close-icon-size": "20px",
+        "sheet-close-foreground": "var(--muted-foreground)",
+        "sheet-close-opacity": 1,
+        "sheet-float-max-width": "560px",
+      }}
+    >
+      <Sheet closeOnSwipe trigger={<Button variant="outline"><Text>{props.label}</Text></Button>}>
+        <SheetContent side="bottom" grabber>
+          <SheetHeader>
+            <SheetTitle>
+              <Text>Choose an account</Text>
+            </SheetTitle>
+          </SheetHeader>
+          <View class="px-4">
+            {accounts.map((name) => (
+              <Button variant={picked() === name ? "secondary" : "ghost"} class="justify-start" onPress={() => picked.set(name)}>
+                <Text>{name}</Text>
+              </Button>
+            ))}
+          </View>
+          <SheetFooter>
+            <SheetClose>
+              <Text>Cancel</Text>
+            </SheetClose>
+            <SheetClose variant="default" onPress={() => toast(`${picked()} chosen`)}>
+              <Text>Confirm</Text>
+            </SheetClose>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+    </ThemeScope>
   );
 }
 
