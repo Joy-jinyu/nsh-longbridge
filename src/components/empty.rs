@@ -11,11 +11,14 @@ use crate::{
         icon::{
             icon_size_here, icon_size_token, provide_icon_side, provide_text_color, text_color_here,
         },
-        typography::{line_height, medium},
+        typography::{font_weight, line_height},
     },
     theme::{
         seeds::SPACING,
-        semantic::{BORDER, FOREGROUND, MUTED, MUTED_FOREGROUND, RADIUS_LG, TEXT_LG, TEXT_SM},
+        semantic::{
+            BORDER, FONT_WEIGHT_MEDIUM, FOREGROUND, MUTED, MUTED_FOREGROUND, RADIUS_LG, TEXT_LG,
+            TEXT_SM,
+        },
         theme,
     },
     tokens,
@@ -49,6 +52,8 @@ tokens! {
     EMPTY_MEDIA_ICON_SIZE: Length = "empty-media-icon-size" => |t| t.length(SPACING) * 6.0,
     /// The title's text size: Tailwind's `text-lg`.
     EMPTY_TITLE_FONT_SIZE: Length = "empty-title-font-size" => |t| t.length(TEXT_LG),
+    /// The title's weight. Read when the title is made.
+    EMPTY_TITLE_FONT_WEIGHT: Number = "empty-title-font-weight" => |t| t.number(FONT_WEIGHT_MEDIUM),
     /// The description's text size: Tailwind's `text-sm`.
     EMPTY_DESCRIPTION_FONT_SIZE: Length = "empty-description-font-size" => |t| t.length(TEXT_SM),
 }
@@ -214,7 +219,7 @@ pub fn EmptyTitle(props: EmptyTitleProps, _cx: Scope<NoEvent>) -> impl IntoEleme
         .role(AccessibilityRole::Header)
         .text_size(font_size)
         .line_height(move || line_height(font_size()))
-        .font_weight(medium(t))
+        .font_weight(font_weight(t, EMPTY_TITLE_FONT_WEIGHT))
         .child(props.children)
 }
 

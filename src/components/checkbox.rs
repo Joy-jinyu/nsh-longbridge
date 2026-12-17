@@ -57,6 +57,8 @@ tokens! {
     /// quarter of the box's side; a value a theme or a scope sets, up to
     /// half of it (a circle).
     CHECKBOX_RADIUS: Length = "checkbox-radius" => |t| t.length(RADIUS_SM) - 2.0,
+    /// The width of the box's edge.
+    CHECKBOX_BORDER_WIDTH: Length = "checkbox-border-width" => |t| t.length(BORDER_WIDTH),
     /// The space between the box and its label.
     CHECKBOX_GAP: Length = "checkbox-gap" => |t| t.length(SPACING) * 2.0,
     /// The box's fill while unchecked: transparent, `input` at 30 % in the
@@ -237,7 +239,7 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
             };
             t.length(CHECKBOX_RADIUS).max(px(0.0)).min(most)
         })
-        .border(move || t.length(BORDER_WIDTH))
+        .border(move || t.length(CHECKBOX_BORDER_WIDTH))
         .border_color(move || border(t, on(), invalid()))
         .bg(move || {
             if on() {

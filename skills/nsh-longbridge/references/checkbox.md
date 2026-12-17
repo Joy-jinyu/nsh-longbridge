@@ -146,7 +146,7 @@ view()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `checkbox-size-xs`, `checkbox-size-sm`, `checkbox-size-md`, `checkbox-size-lg`, `checkbox-radius`, `checkbox-gap`, `checkbox`, `checkbox-border`, `checkbox-checked`, `checkbox-checked-border`, `checkbox-checked-foreground`, `checkbox-border-focus`, `checkbox-border-invalid`, `checkbox-ring`, `checkbox-ring-invalid`, `checkbox-shadow`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `checkbox-size-xs`, `checkbox-size-sm`, `checkbox-size-md`, `checkbox-size-lg`, `checkbox-radius`, `checkbox-border-width`, `checkbox-gap`, `checkbox`, `checkbox-border`, `checkbox-checked`, `checkbox-checked-border`, `checkbox-checked-foreground`, `checkbox-border-focus`, `checkbox-border-invalid`, `checkbox-ring`, `checkbox-ring-invalid`, `checkbox-shadow`.
 
 ## Full spec
 

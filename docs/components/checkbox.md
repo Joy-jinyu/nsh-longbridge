@@ -121,7 +121,7 @@ The box's side is half the control height of the size (`control-height-<size>` w
 `control-height-touch-<size>` on touch), so it scales with the `control-height` seed. `md` with a pointer is 16,
 `size-4`.
 
-Fixed geometry, in the component, not tokens:
+Geometry (fixed in the component where no token is named):
 
 - The check and the dash are foundation icons sized explicitly to box − 2 (not `Size`'s default icon sizes
   12 / 14 / 16 / 20, which are a button's), at the icon's default stroke, centered. Icons take the text color: the box's
@@ -130,6 +130,7 @@ Fixed geometry, in the component, not tokens:
   up to a quarter of the box's side, so a theme with large radii does not turn the box into a circle that reads as a
   radio. A value a theme file, a host or a scope sets is drawn up to half of the side: a design whose checkboxes are
   round sets `checkbox-radius: 9999px`.
+- The edge is `checkbox-border-width` (`border-width`, 1) wide.
 - The root is `flex-row items-start`, with `checkbox-gap` between the box and the label.
 - The `label` part: `min-height` = the box's side and `justify-center`, so a one-line label is centered on the box and
   a longer one starts at its top. Font size `font-size-<size>`, weight `label-font-weight`, color `label-foreground`
@@ -218,6 +219,7 @@ Values are those of `nsh/base`'s default theme.
 | `checkbox-size-md` | length | `pointer_touch(control-height-md × 0.5, control-height-touch-md × 0.5)` | 16 (touch 20) |
 | `checkbox-size-lg` | length | `pointer_touch(control-height-lg × 0.5, control-height-touch-lg × 0.5)` | 18 (touch 24) |
 | `checkbox-radius` | length | `radius-sm − 2` | 4 |
+| `checkbox-border-width` | length | `border-width` | 1 |
 | `checkbox-gap` | length | `spacing × 2` | 8 |
 | `checkbox` | color | `light_dark(transparent, input × 30%)` |  |
 | `checkbox-border` | color | `input` |  |
@@ -333,6 +335,10 @@ view()
 
 ## Decisions
 
+- **A round box is `checkbox-radius` set to half the side or more** (`9999px`), not a shape switch: a value that is
+  set is drawn up to half of the side ("Variants and sizes"). `checkbox-border-width` is a plain token, not a host
+  convention, as a toast's padding is ([Toast](toast.md), Decisions 23): it neither draws nor leaves out a part, nor
+  changes how a checkbox behaves.
 - **Controlled only: no `defaultChecked`** (api-design.md C1). `nsh/base`'s `Checkbox` keeps no value of its own, so
   neither does this one. The type would not allow it either: `checked` is a `boolean`, `false` when left out, so a
   checkbox cannot tell "not given" from `false`; an uncontrolled mode would need `checked` to become `boolean | null`

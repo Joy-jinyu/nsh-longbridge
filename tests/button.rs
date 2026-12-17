@@ -1061,3 +1061,188 @@ fn a_links_cursor_and_underline_follow_the_hosts_tokens() {
     assert_eq!(cursor(&app, &styles, "role:button[Docs]"), Cursor::Default);
     assert!(!underlined(&app, "text:Docs"), "no underline");
 }
+
+/// Disabled buttons at the default look, and in a scope that gives them
+/// the disabled colors with no dimming and another weight: one of each
+/// variant, a selected one, an enabled one beside them, and a ghost and
+/// an outline button a disabled `Toolbar` disables.
+#[component]
+fn DisabledLooks() -> impl IntoElement {
+    let row = |prefix: &'static str| {
+        let mut v = view().flex_row().flex_wrap().gap(px(8.0));
+        for (variant, name) in [
+            (ButtonVariant::Default, "Default"),
+            (ButtonVariant::Secondary, "Secondary"),
+            (ButtonVariant::Outline, "Outline"),
+            (ButtonVariant::Ghost, "Ghost"),
+            (ButtonVariant::Destructive, "Destructive"),
+            (ButtonVariant::Link, "Link"),
+        ] {
+            v = v.child(
+                button()
+                    .variant(variant)
+                    .disabled(true)
+                    .test_id(&format!("{prefix}{name}"))
+                    .child(format!("{prefix}{name}")),
+            );
+        }
+        v.child(
+            button()
+                .test_id(&format!("{prefix}Enabled"))
+                .child(format!("{prefix}Enabled")),
+        )
+    };
+    view().gap(px(8.0)).child(row("")).child(
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("button-presentation-disabled", "1")
+                    .set("button-opacity-disabled", "1")
+                    .set("button-disabled", "#e5e5e5")
+                    .set("button-border-disabled", "#ff0000")
+                    .set("button-foreground-disabled", "#737373")
+                    .set("button-font-weight", "600"),
+            )
+            .child(row("Flat "))
+            .child(
+                button()
+                    .disabled(true)
+                    .selected(true)
+                    .test_id("Flat Selected")
+                    .child("Flat Selected"),
+            )
+            .child(
+                nsh_base::toolbar()
+                    .disabled(true)
+                    .accessibility_label("Format")
+                    .child(
+                        button()
+                            .variant(ButtonVariant::Ghost)
+                            .test_id("Flat Toolbar")
+                            .child("Flat Toolbar"),
+                    )
+                    .child(
+                        button()
+                            .variant(ButtonVariant::Outline)
+                            .test_id("Flat Toolbar Outline")
+                            .child("Flat Toolbar Outline"),
+                    ),
+            ),
+    )
+}
+
+/// What a button's root shows: its opacity, fill, top edge's width and
+/// color.
+struct Root {
+    opacity: f32,
+    background_color: Option<u32>,
+    border_width: f32,
+    border_color: u32,
+}
+
+fn view_style(app: &Headless, label: &str) -> Root {
+    let s = app
+        .screen()
+        .view_style(&format!("id:{label}"))
+        .unwrap()
+        .unwrap_or_else(|| panic!("no {label}"));
+    Root {
+        opacity: s.opacity,
+        background_color: s.background_color,
+        border_width: s.border_widths[0].0,
+        border_color: s.border_colors[0],
+    }
+}
+
+fn ink(app: &Headless, label: &str) -> (Option<u32>, u16) {
+    let s = app
+        .screen()
+        .span_style(&format!("id:{label} >> text:{label}"))
+        .unwrap();
+    (Some(s.color.0), s.font_weight)
+}
+
+/// By default a disabled button is its variant's look at
+/// `button-opacity-disabled` (`opacity-disabled`), its label at
+/// `button-font-weight` (`font-weight-medium`), as before the tokens.
+#[test]
+fn a_disabled_button_is_dimmed_in_its_variants_colors_by_default() {
+    use nsh_longbridge::components::button::{
+        BUTTON_DEFAULT, BUTTON_DEFAULT_FOREGROUND, BUTTON_OUTLINE, BUTTON_OUTLINE_BORDER,
+        BUTTON_SECONDARY,
+    };
+    let app = start::<DisabledLooks>(true);
+    for name in [
+        "Default",
+        "Secondary",
+        "Outline",
+        "Ghost",
+        "Destructive",
+        "Link",
+    ] {
+        assert_eq!(view_style(&app, name).opacity, 0.5, "{name}");
+    }
+    assert_eq!(view_style(&app, "Enabled").opacity, 1.0);
+    assert_eq!(
+        view_style(&app, "Default").background_color,
+        common::light(BUTTON_DEFAULT)
+    );
+    assert_eq!(
+        view_style(&app, "Secondary").background_color,
+        common::light(BUTTON_SECONDARY)
+    );
+    let outline = view_style(&app, "Outline");
+    assert_eq!(outline.background_color, common::light(BUTTON_OUTLINE));
+    assert_eq!(
+        Some(outline.border_color),
+        common::light(BUTTON_OUTLINE_BORDER)
+    );
+    assert_eq!(view_style(&app, "Ghost").background_color, None);
+    assert_eq!(
+        ink(&app, "Default"),
+        (common::light(BUTTON_DEFAULT_FOREGROUND), 500)
+    );
+}
+
+/// With `button-presentation-disabled` 1 every variant takes the disabled
+/// colors (a ghost or link button no fill, the outline one the disabled
+/// edge), without dimming at `button-opacity-disabled` 1; one disabled by
+/// its `Toolbar` too; an enabled one keeps its look.
+#[test]
+fn the_disabled_tokens_give_every_variant_one_disabled_look() {
+    use nsh_longbridge::components::button::{BUTTON_DEFAULT, BUTTON_DEFAULT_FOREGROUND};
+    let app = start::<DisabledLooks>(true);
+    let grey = common::css("#e5e5e5");
+    let muted = common::css("#737373");
+    for name in [
+        "Default",
+        "Secondary",
+        "Outline",
+        "Destructive",
+        "Selected",
+        "Toolbar Outline",
+    ] {
+        let s = view_style(&app, &format!("Flat {name}"));
+        assert_eq!(s.opacity, 1.0, "{name}");
+        assert_eq!(s.background_color, grey, "{name}");
+        assert_eq!(ink(&app, &format!("Flat {name}")), (muted, 600), "{name}");
+    }
+    for name in ["Ghost", "Link", "Toolbar"] {
+        let s = view_style(&app, &format!("Flat {name}"));
+        assert_eq!(s.opacity, 1.0, "{name}");
+        assert_eq!(s.background_color, None, "{name}");
+        assert_eq!(ink(&app, &format!("Flat {name}")).0, muted, "{name}");
+    }
+    for name in ["Flat Outline", "Flat Toolbar Outline"] {
+        let outline = view_style(&app, name);
+        assert_eq!(Some(outline.border_color), common::css("#ff0000"), "{name}");
+        assert!(outline.border_width > 0.0, "{name}");
+    }
+    assert_eq!(view_style(&app, "Flat Default").border_width, 0.0);
+    let enabled = view_style(&app, "Flat Enabled");
+    assert_eq!(enabled.background_color, common::light(BUTTON_DEFAULT));
+    assert_eq!(
+        ink(&app, "Flat Enabled"),
+        (common::light(BUTTON_DEFAULT_FOREGROUND), 600)
+    );
+}

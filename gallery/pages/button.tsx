@@ -12,6 +12,7 @@ import {
   CardTitle,
   Separator,
   type Size,
+  ThemeScope,
   Tooltip,
 } from "nsh-longbridge";
 import { Bold, Glyph, Italic, Strikethrough, Underline } from "../ui/icons";
@@ -128,6 +129,18 @@ export function ButtonPage() {
             <Button disabled>
               <Text>Save changes</Text>
             </Button>
+          </Demo>
+          <Demo row label="Disabled in colors of its own (button-presentation-disabled 1, button-opacity-disabled 1)">
+            <ThemeScope
+              class="flex-row flex-wrap gap-2"
+              tokens={{ "button-presentation-disabled": "1", "button-opacity-disabled": "1" }}
+            >
+              {variants.map(({ variant, label }) => (
+                <Button variant={variant} disabled>
+                  {label}
+                </Button>
+              ))}
+            </ThemeScope>
           </Demo>
           <SaveDemo />
           <Demo row label="Invalid, beside the field it belongs to">

@@ -360,3 +360,63 @@ fn a_toggle_disabled_by_its_toolbar_shows_no_hover() {
     app.run_for(Duration::from_millis(300)).unwrap();
     assert_eq!(fill(&app, "role:button[Underline]"), None);
 }
+
+/// Outline toggles, off and on, at the default look and in a scope that
+/// fills the off one and colors the on one's edge.
+#[component]
+fn OutlineStates() -> impl IntoElement {
+    let pair = |prefix: &'static str| {
+        view()
+            .flex_row()
+            .gap(px(8.0))
+            .child(
+                toggle()
+                    .variant(ToggleVariant::Outline)
+                    .accessibility_label(format!("{prefix}off"))
+                    .child(text("O")),
+            )
+            .child(
+                toggle()
+                    .variant(ToggleVariant::Outline)
+                    .pressed(true)
+                    .accessibility_label(format!("{prefix}on"))
+                    .child(text("N")),
+            )
+    };
+    view().gap(px(8.0)).child(pair("")).child(
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("toggle-outline", "#f5f5f5")
+                    .set("toggle-pressed-border", "#2563eb"),
+            )
+            .child(pair("Scoped ")),
+    )
+}
+
+/// The top edge's color of the toggle `label` names.
+fn edge(app: &Headless, label: &str) -> u32 {
+    app.screen()
+        .view_style(&format!("role:button[{label}]"))
+        .unwrap()
+        .unwrap()
+        .border_colors[0]
+}
+
+#[test]
+fn the_outline_fill_and_the_pressed_edge_are_tokens() {
+    use nsh_longbridge::components::toggle::TOGGLE_OUTLINE_BORDER;
+    let app = start::<OutlineStates>(true);
+    // As before the tokens: no fill while off, the outline edge either way.
+    assert_eq!(fill(&app, "role:button[off]"), None);
+    assert_eq!(fill(&app, "role:button[on]"), light(TOGGLE_PRESSED));
+    assert_eq!(Some(edge(&app, "off")), light(TOGGLE_OUTLINE_BORDER));
+    assert_eq!(Some(edge(&app, "on")), light(TOGGLE_OUTLINE_BORDER));
+    assert_eq!(
+        fill(&app, "role:button[Scoped off]"),
+        common::css("#f5f5f5")
+    );
+    assert_eq!(fill(&app, "role:button[Scoped on]"), light(TOGGLE_PRESSED));
+    assert_eq!(Some(edge(&app, "Scoped off")), light(TOGGLE_OUTLINE_BORDER));
+    assert_eq!(Some(edge(&app, "Scoped on")), common::css("#2563eb"));
+}

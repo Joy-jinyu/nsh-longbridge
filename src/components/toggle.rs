@@ -19,7 +19,7 @@ use crate::{
         typography::{font_size_token, label_or_as_is, line_height, medium},
     },
     theme::{
-        Token, kind,
+        TRANSPARENT, Token, kind,
         seeds::SPACING,
         semantic::{
             ACCENT, ACCENT_FOREGROUND, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
@@ -66,6 +66,10 @@ tokens! {
     TOGGLE_PRESSED_FOREGROUND: Color = "toggle-pressed-foreground" => |t| t.color(ACCENT_FOREGROUND),
     /// The `outline` variant's edge.
     TOGGLE_OUTLINE_BORDER: Color = "toggle-outline-border" => |t| t.color(INPUT),
+    /// The `outline` variant's fill while off: none.
+    TOGGLE_OUTLINE: Color = "toggle-outline" => |_| TRANSPARENT,
+    /// The `outline` variant's edge while on.
+    TOGGLE_PRESSED_BORDER: Color = "toggle-pressed-border" => |t| t.color(TOGGLE_OUTLINE_BORDER),
     /// The fill under the pointer while off (`outline` variant): `accent`
     /// at 50 %, lighter than the fill while on, so hover never reads as on.
     TOGGLE_OUTLINE_HOVER: Color = "toggle-outline-hover" => |t| t.color(ACCENT).opacity(0.5),
@@ -208,6 +212,8 @@ pub(crate) fn draw(
     let rest_fill = move || {
         if pressed.get() {
             t.color(TOGGLE_PRESSED)
+        } else if outline() {
+            t.color(TOGGLE_OUTLINE)
         } else {
             AdaptiveColor::TRANSPARENT
         }
@@ -329,6 +335,8 @@ pub(crate) fn draw(
                 .border_color(move || {
                     if invalid() {
                         t.color(TOGGLE_BORDER_INVALID)
+                    } else if pressed.get() {
+                        t.color(TOGGLE_PRESSED_BORDER)
                     } else {
                         t.color(TOGGLE_OUTLINE_BORDER)
                     }

@@ -109,7 +109,7 @@ toggle()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `toggle-radius`, `toggle-height-xs`, `toggle-height-sm`, `toggle-height-md`, `toggle-height-lg`, `toggle-padding-x-xs`, `toggle-padding-x-sm`, `toggle-padding-x-md`, `toggle-padding-x-lg`, `toggle-foreground`, `toggle-hover`, `toggle-hover-foreground`, `toggle-pressed`, `toggle-pressed-foreground`, `toggle-outline-border`, `toggle-outline-hover`, `toggle-outline-hover-foreground`, `toggle-outline-shadow`, `toggle-border-focus`, `toggle-ring`, `toggle-border-invalid`, `toggle-ring-invalid`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `toggle-radius`, `toggle-height-xs`, `toggle-height-sm`, `toggle-height-md`, `toggle-height-lg`, `toggle-padding-x-xs`, `toggle-padding-x-sm`, `toggle-padding-x-md`, `toggle-padding-x-lg`, `toggle-foreground`, `toggle-hover`, `toggle-hover-foreground`, `toggle-pressed`, `toggle-pressed-foreground`, `toggle-outline-border`, `toggle-outline`, `toggle-pressed-border`, `toggle-outline-hover`, `toggle-outline-hover-foreground`, `toggle-outline-shadow`, `toggle-border-focus`, `toggle-ring`, `toggle-border-invalid`, `toggle-ring-invalid`.
 
 ## Full spec
 

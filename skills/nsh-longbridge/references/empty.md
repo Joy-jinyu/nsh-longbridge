@@ -104,7 +104,7 @@ empty()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `empty-border`, `empty-description-foreground`, `empty-media`, `empty-media-foreground`, `empty-radius`, `empty-padding`, `empty-gap`, `empty-header-gap`, `empty-content-gap`, `empty-max-width`, `empty-media-size`, `empty-media-icon-size`, `empty-title-font-size`, `empty-description-font-size`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `empty-border`, `empty-description-foreground`, `empty-media`, `empty-media-foreground`, `empty-radius`, `empty-padding`, `empty-gap`, `empty-header-gap`, `empty-content-gap`, `empty-max-width`, `empty-media-size`, `empty-media-icon-size`, `empty-title-font-size`, `empty-title-font-weight`, `empty-description-font-size`.
 
 ## Full spec
 

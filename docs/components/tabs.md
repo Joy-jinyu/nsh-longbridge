@@ -280,7 +280,10 @@ list uses the label and icon sizes below and grows to fit its content.
   `tabs-list-padding` (2) on every side, so its corners are concentric with the list's (gpui-kit's Design Guides: the
   selected fill shares the container's silhouette). It has no vertical padding (a fixed `py-1` would fit one size
   only). Horizontal padding `tabs-trigger-padding-x` (8), icon-to-label gap 4 at `xs` and `sm`, 8 at `md` and `lg`
-  (Button's), text `font-size-<size>` at `font-weight-medium`, one line.
+  (Button's), text `font-size-<size>` at `tabs-trigger-font-weight` (`font-weight-medium`), one line; the selected
+  trigger at `tabs-trigger-selected-font-weight` (the same by default; a design system whose selected tab is bolder
+  sets it). Both are read when the trigger is made (font weight takes no binding); the selected one follows the
+  selection. The "More" button takes `tabs-trigger-font-weight`.
 - Triggers share the list's width, each growing from its content (`flex: 1 1 auto`; see [NSH gaps](#nsh-gaps) 5); the
   list is as wide as its content (`w-fit`, and `h-fit` beside vertical panels: a root that stretches its children does
   not stretch the list, and a row's `items-center` still centers it), or as the app's `class` sets (`w-full`,
@@ -373,6 +376,8 @@ Values are those of `nsh/base`'s default theme.
 | `tabs-trigger-radius` | length | `tabs-list-radius − tabs-list-padding` | 8 |
 | `tabs-trigger-padding-x` | length | `spacing × 2` | 8 |
 | `tabs-trigger-foreground` | color | `light_dark(foreground × 60%, muted-foreground)` |  |
+| `tabs-trigger-font-weight` | number | `font-weight-medium` | 500 |
+| `tabs-trigger-selected-font-weight` | number | `tabs-trigger-font-weight` | 500 |
 | `tabs-trigger-hover-foreground` | color | `foreground` |  |
 | `tabs-trigger-selected` | color | `light_dark(background, input × 30%)` |  |
 | `tabs-trigger-selected-foreground` | color | `foreground` |  |
@@ -544,6 +549,9 @@ tabs()
    public but `#[doc(hidden)]`, which `nsh/base`'s menus and roving focus use. Nothing documented gives that order,
    so it may change without notice: check it when the nsh the library builds against moves, and ask nsh to make it
    public.
+10. **Font weight is read once** (Button's G2): `tabs-trigger-font-weight` and `tabs-trigger-selected-font-weight`
+    are read when a trigger is made (the selected one switches between the two as the selection moves); a `setTheme`
+    that changes them applies once the trigger is made again.
 
 ## Decisions
 

@@ -115,7 +115,7 @@ No events, no controlled values, no ref. Every part is optional; the order is th
 | `Empty` | `flex min-w-0 flex-1 flex-col items-center justify-center gap-6 rounded-lg border-dashed p-6 text-center text-balance md:p-12` | A column filling its parent's free room (`flex-auto min-w-0`, not `flex-1`: Decisions 6), its parts centered both ways, `empty-gap` (24) apart; padding `empty-padding` (24, 48 in a window at least 768 wide); corners `empty-radius`; edge dashed, `empty-border`, 0 wide until the app's `border`; text centered, `foreground` unless inside a part that colors its text |
 | `EmptyHeader` | `flex max-w-sm flex-col items-center gap-2 text-center` | A column, centered, `empty-header-gap` (8) apart, at most `empty-max-width` (384) wide |
 | `EmptyMedia` | `mb-2 flex shrink-0 items-center justify-center`, by variant | Its content centered, 8 below it, not shrunk; by variant (above) |
-| `EmptyTitle` | `text-lg font-medium tracking-tight` | `empty-title-font-size` (18) on its line height (28), `font-weight-medium` |
+| `EmptyTitle` | `text-lg font-medium tracking-tight` | `empty-title-font-size` (18) on its line height (28), `empty-title-font-weight` (`font-weight-medium`, read when the title is made) |
 | `EmptyDescription` | `text-sm/relaxed text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary` | `empty-description-font-size` (14) on its line height (20), `empty-description-foreground` |
 | `EmptyContent` | `flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-sm text-balance` | A column, centered, `empty-content-gap` (16) apart, as wide as its parent up to `empty-max-width`; text `text-sm` (14) on its line height (20) |
 
@@ -170,6 +170,7 @@ Values are those of `nsh/base`'s default theme.
 | `empty-media-size` | length | `spacing × 10` | 40 |
 | `empty-media-icon-size` | length | `spacing × 6` | 24 |
 | `empty-title-font-size` | length | `text-lg` | 18 |
+| `empty-title-font-weight` | number | `font-weight-medium` | 500 |
 | `empty-description-font-size` | length | `text-sm` | 14 |
 <!-- /tokens -->
 
@@ -243,6 +244,8 @@ empty()
    (`flex-auto`, Decisions 6), so it keeps its content wherever its parent has the room; in a parent shorter than
    its content it is squeezed and its parts overflow its edges (CSS would let the root overflow the parent instead).
    The app gives such a place a scroll view or `class="flex-none"`.
+4. **Font weight is read once** (Button's G2): `empty-title-font-weight` is read when the title is made; a
+   `setTheme` that changes it applies once the title is made again.
 
 ## Decisions
 
