@@ -21,6 +21,7 @@ pub mod dialog;
 pub mod dropdown_menu;
 pub mod empty;
 pub mod field;
+pub mod file_upload;
 pub mod filter_chip;
 pub mod hover_card;
 pub mod input;

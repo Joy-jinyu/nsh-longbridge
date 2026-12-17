@@ -165,6 +165,17 @@ pub use crate::{
             field_error, field_group, field_label, field_legend, field_separator, field_set,
             field_title,
         },
+        file_upload::{
+            FileUpload, FileUploadDescription, FileUploadDescriptionElement,
+            FileUploadDescriptionProps, FileUploadDropzone, FileUploadDropzoneElement,
+            FileUploadDropzoneProps, FileUploadElement, FileUploadEvent, FileUploadFiles,
+            FileUploadFilter, FileUploadItem, FileUploadItemElement, FileUploadItemEvent,
+            FileUploadItemProps, FileUploadList, FileUploadListElement, FileUploadListProps,
+            FileUploadProps, FileUploadTitle, FileUploadTitleElement, FileUploadTitleProps,
+            FileUploadTrigger, FileUploadTriggerElement, FileUploadTriggerProps, file_upload,
+            file_upload_description, file_upload_dropzone, file_upload_item, file_upload_list,
+            file_upload_title, file_upload_trigger,
+        },
         filter_chip::{
             FilterChip, FilterChipElement, FilterChipEvent, FilterChipProps, filter_chip,
         },
@@ -391,6 +402,13 @@ fn native(registry: &mut Registry) {
         .register::<FieldSeparator>()
         .register::<FieldSet>()
         .register::<FieldTitle>()
+        .register::<FileUpload>()
+        .register::<FileUploadDescription>()
+        .register::<FileUploadDropzone>()
+        .register::<FileUploadItem>()
+        .register::<FileUploadList>()
+        .register::<FileUploadTitle>()
+        .register::<FileUploadTrigger>()
         .register::<FilterChip>()
         .register::<HoverCard>()
         .register::<Icon>()

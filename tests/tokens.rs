@@ -150,6 +150,15 @@ fn the_empty_token_table_is_current() {
 }
 
 #[test]
+fn the_file_upload_token_table_is_current() {
+    check_block(
+        &root().join("docs/components/file-upload.md"),
+        "file_upload",
+        &token_table(nsh_longbridge::components::file_upload::TOKENS),
+    );
+}
+
+#[test]
 fn the_accordion_token_table_is_current() {
     check_block(
         &root().join("docs/components/accordion.md"),
