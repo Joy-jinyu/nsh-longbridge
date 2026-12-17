@@ -25,6 +25,7 @@ import { DialogPage } from "./pages/dialog";
 import { DropdownMenuPage } from "./pages/dropdown-menu";
 import { EmptyPage } from "./pages/empty";
 import { FieldPage } from "./pages/field";
+import { FileUploadPage } from "./pages/file-upload";
 import { HomePage } from "./pages/home";
 import { HoverCardPage } from "./pages/hover-card";
 import { IconsPage } from "./pages/icons";
@@ -111,6 +112,7 @@ export const catalog: PageGroup[] = [
       { id: "dropdown-menu", label: "Dropdown Menu", page: DropdownMenuPage },
       { id: "empty", label: "Empty", page: EmptyPage },
       { id: "field", label: "Field", page: FieldPage },
+      { id: "file-upload", label: "File Upload", page: FileUploadPage },
       { id: "filter-chip", label: "Filter Chip", page: FilterChipPage },
       { id: "hover-card", label: "Hover Card", page: HoverCardPage },
       { id: "input", label: "Input", page: InputPage },

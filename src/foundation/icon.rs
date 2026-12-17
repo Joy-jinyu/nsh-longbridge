@@ -115,6 +115,9 @@ pub enum IconName {
     /// draw it (`select-trigger-icon`).
     #[prop(rename = "chevrons-up-down")]
     ChevronsUpDown,
+    /// `upload`: files to choose or drop (`FileUploadDropzone`).
+    #[prop(rename = "upload")]
+    Upload,
 }
 
 nsh_core::static_reactive!(IconName: IconName);
@@ -155,6 +158,7 @@ impl IconName {
             IconName::User => include_str!("icons/user.svg"),
             IconName::Folder => include_str!("icons/folder.svg"),
             IconName::File => include_str!("icons/file.svg"),
+            IconName::Upload => include_str!("icons/upload.svg"),
         }
     }
 }

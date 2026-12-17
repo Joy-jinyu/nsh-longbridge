@@ -39,6 +39,7 @@ const icons: { name: IconName; for: string }[] = [
   { name: "folder", for: "A folder in a Tree" },
   { name: "file", for: "A file in a Tree" },
   { name: "chevrons-up-down", for: "A select's trigger as macOS draws it" },
+  { name: "upload", for: "Files to choose or drop" },
 ];
 
 const sizes: Size[] = ["xs", "sm", "md", "lg"];

@@ -72,7 +72,8 @@ impl JsValue for AutoComplete {
     }
 }
 
-/// A pasted file with its bytes (`onPaste`'s `files`).
+/// A file with its bytes: a pasted one (`onPaste`'s `files`), or one the
+/// user picked or dropped (`FileUpload`'s `onFiles`).
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
 #[non_exhaustive]
 pub struct InputPastedFile {
@@ -86,8 +87,9 @@ pub struct InputPastedFile {
     pub data: Vec<u8>,
 }
 
-/// A pasted file larger than `pasteMaxSize`, whose bytes were not read
-/// (`onPaste`'s `tooLarge`).
+/// A file larger than the size read, whose bytes were not read: a pasted
+/// one over `pasteMaxSize` (`onPaste`'s `tooLarge`), or a picked or dropped
+/// one over `FileUpload`'s `maxSize` (`onFiles`' `tooLarge`).
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
 #[non_exhaustive]
 pub struct InputUnreadFile {
