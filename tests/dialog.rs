@@ -12,7 +12,11 @@
 //! in a field (an `Input`, a `Textarea`, a `Combobox`) closes the dialog,
 //! or only reports it with `closeOnEscape` false, after a list open in it;
 //! opened by the app, the panel grows out of `pressPosition`, zooms in
-//! place without one, and its trigger's openings never use it.
+//! place without one, and its trigger's openings never use it;
+//! `dialog-presentation`: the centered panel by default, a bottom sheet
+//! docked full width with `sheet-radius` corners inside the safe area,
+//! `Auto` by platform and size class, the grabber and the swipe only as a
+//! bottom sheet, its footer by `sheet-footer-layout`.
 
 mod common;
 
@@ -24,6 +28,7 @@ use std::{
 
 use common::{bounds, light, start};
 use nsh_core::element::scroll;
+use nsh_core::platform::Os;
 use nsh_core::{
     MountItem, NodeId, TransformKind, ViewStyle,
     animation::{AnimationOp, AnimationProp, Output},
@@ -1803,4 +1808,358 @@ fn a_reversed_footers_justify_start_keeps_the_buttons_at_the_start() {
         (save.origin.x.0 - start).abs() < 0.5,
         "at the start: {save:?}"
     );
+}
+
+// `dialog-presentation`: a centered dialog presented as a bottom sheet.
+
+/// A dialog, open, under `tokens`, swiped closed or not, with a grabber
+/// asked for or not, writing down its events.
+fn presented(
+    tokens: &'static [(&'static str, &'static str)],
+    close_on_swipe: bool,
+    grabber: bool,
+) -> impl IntoElement {
+    let scope = tokens
+        .iter()
+        .fold(ScopeTokens::new(), |s, (name, value)| s.set(name, *value));
+    let log = signal(Vec::<String>::new());
+    let open = signal(true);
+    theme_scope()
+        .tokens(scope)
+        .child(text(move || format!("log:{}", log.get().join(","))))
+        .child(
+            dialog()
+                .open(move || Some(open.get()))
+                .close_on_swipe(close_on_swipe)
+                .on_open_change(move |e: &DialogEvent| {
+                    if let DialogEvent::OpenChange(next, reason) = e {
+                        let entry = format!("change:{next}:{reason:?}");
+                        log.update(|l| l.push(entry));
+                        open.set(*next);
+                    }
+                })
+                .on_cancel(move || log.update(|l| l.push("cancel".into())))
+                .child(
+                    dialog_content()
+                        .grabber(grabber)
+                        .child(
+                            dialog_header()
+                                .test_id("header")
+                                .child(dialog_title().test_id("title").child("Delete draft"))
+                                .child(dialog_description().child("It cannot be restored.")),
+                        )
+                        .child(
+                            dialog_footer()
+                                .test_id("footer")
+                                .child(dialog_close().child("Cancel"))
+                                .child(button().child("Save changes")),
+                        ),
+                ),
+        )
+}
+
+const SHEET: &[(&str, &str)] = &[("dialog-presentation", "1"), ("sheet-radius", "20")];
+const AUTO: &[(&str, &str)] = &[("dialog-presentation", "2")];
+
+#[component]
+fn PresentedDefault() -> impl IntoElement {
+    presented(&[], false, false)
+}
+
+#[component]
+fn PresentedCenter() -> impl IntoElement {
+    presented(&[("dialog-presentation", "0")], false, false)
+}
+
+#[component]
+fn PresentedSheet() -> impl IntoElement {
+    presented(SHEET, false, false)
+}
+
+#[component]
+fn PresentedAuto() -> impl IntoElement {
+    presented(AUTO, false, false)
+}
+
+#[component]
+fn SheetSwiped() -> impl IntoElement {
+    presented(SHEET, true, true)
+}
+
+#[component]
+fn SheetSwipedNoGrabber() -> impl IntoElement {
+    presented(SHEET, true, false)
+}
+
+#[component]
+fn CenterSwiped() -> impl IntoElement {
+    presented(&[], true, true)
+}
+
+#[component]
+fn SheetFill() -> impl IntoElement {
+    presented(
+        &[("dialog-presentation", "1"), ("sheet-footer-layout", "2")],
+        false,
+        false,
+    )
+}
+
+#[component]
+fn SheetCentered() -> impl IntoElement {
+    presented(
+        &[("dialog-presentation", "1"), ("dialog-header-align", "2")],
+        false,
+        false,
+    )
+}
+
+/// `C` on a `width` × `height` window of `os`, its bottom safe area
+/// `bottom`, open, keeping every style it sends.
+fn device<C: Component<Props = ()>>(
+    width: f32,
+    height: f32,
+    os: nsh_core::platform::Os,
+    bottom: f32,
+) -> (Headless, common::Styles) {
+    let mut config = nsh_engine::EngineConfig {
+        viewport: nsh_core::Size::new(px(width), px(height)),
+        clock: nsh_engine::Clock::manual(std::time::SystemTime::now()),
+        ..nsh_engine::EngineConfig::new(nsh_testing::windowed_root::<C>())
+    };
+    config.environment.os = os;
+    config.environment.safe_area.bottom = px(bottom);
+    let mut app = Headless::start(config).unwrap();
+    let styles = common::watch_styles(&mut app);
+    app.first_render().unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Delete draft"));
+    (app, styles)
+}
+
+fn mac<C: Component<Props = ()>>() -> (Headless, common::Styles) {
+    device::<C>(800.0, 600.0, Os::MacOs, 0.0)
+}
+
+fn iphone<C: Component<Props = ()>>() -> (Headless, common::Styles) {
+    device::<C>(390.0, 844.0, Os::Ios, 34.0)
+}
+
+/// Whether the panel stands on the window's bottom edge, as wide as it.
+fn docked(app: &Headless, width: f32, height: f32) -> bool {
+    let p = panel(app);
+    p.origin.x.0 == 0.0 && p.size.width.0 == width && bottom_of(p) == height
+}
+
+/// The panel's corners as the host last got them: top left, top right,
+/// bottom right, bottom left (the plain radius where a corner has none).
+fn panel_corners(app: &Headless, styles: &common::Styles) -> [f32; 4] {
+    let style = common::style(app, styles, &panel_selector(app));
+    let c = style.corner_radius;
+    let r = |v: Option<Points>| v.map_or(style.border_radius.0, |p| p.0);
+    [
+        r(c.top_left),
+        r(c.top_right),
+        r(c.bottom_right),
+        r(c.bottom_left),
+    ]
+}
+
+/// By default, and with `dialog-presentation` 0, a phone's dialog is the
+/// centered panel: 16 from the window's sides, all four corners rounded,
+/// its header centered.
+#[test]
+fn the_default_presentation_keeps_the_centered_panel() {
+    for (app, styles) in [iphone::<PresentedDefault>(), iphone::<PresentedCenter>()] {
+        let p = panel(&app);
+        assert_eq!((p.origin.x.0, p.size.width.0), (16.0, 390.0 - 32.0));
+        assert!(!docked(&app, 390.0, 844.0));
+        assert_eq!(panel_corners(&app, &styles), [10.0; 4]);
+        let title = bounds(&app, "id:title");
+        let middle = title.origin.x.0 + title.size.width.0 / 2.0;
+        assert!((middle - 195.0).abs() < 0.5, "centered: {title:?}");
+    }
+}
+
+/// `dialog-presentation` 1 docks the panel at the window's bottom, as wide
+/// as it, its top corners `sheet-radius` and its bottom ones square, even
+/// on a desktop; its header starts at its padding (no side edge), the "×"
+/// keeps `dialog-close-offset` from its right edge.
+#[test]
+fn sheet_presentation_docks_the_panel_at_the_bottom() {
+    let (app, styles) = mac::<PresentedSheet>();
+    assert!(docked(&app, 800.0, 600.0), "{:?}", panel(&app));
+    assert_eq!(panel_corners(&app, &styles), [20.0, 20.0, 0.0, 0.0]);
+    let p = panel(&app);
+    let title = bounds(&app, "id:title");
+    assert_eq!(title.origin.x.0, 24.0, "start-aligned: {title:?}");
+    assert_eq!(
+        title.origin.y.0 - p.origin.y.0,
+        1.0 + 24.0,
+        "below the edge"
+    );
+    let close = bounds(&app, "role:button[Close]");
+    assert_eq!(800.0 - (close.origin.x.0 + 16.0), 24.0);
+}
+
+/// On a phone, the docked panel pads its content past the home
+/// indicator: the last button ends `dialog-padding` above it.
+#[test]
+fn a_docked_panel_keeps_inside_the_safe_area() {
+    let (app, _) = iphone::<PresentedSheet>();
+    assert!(docked(&app, 390.0, 844.0));
+    let cancel = bounds(&app, "role:button[Cancel]");
+    assert_eq!(bottom_of(cancel), 844.0 - 34.0 - 24.0);
+}
+
+/// `dialog-presentation` 2: a bottom sheet on a phone (iOS's compact width,
+/// Android's narrow window), the centered panel on a tablet in a regular
+/// width and on a desktop.
+#[test]
+fn auto_presentation_docks_on_phones_only() {
+    let (app, _) = iphone::<PresentedAuto>();
+    assert!(docked(&app, 390.0, 844.0), "iPhone");
+    let (app, _) = device::<PresentedAuto>(390.0, 844.0, Os::Android, 0.0);
+    assert!(docked(&app, 390.0, 844.0), "Android phone");
+    let (app, _) = device::<PresentedAuto>(1024.0, 768.0, Os::Ios, 20.0);
+    assert!(!docked(&app, 1024.0, 768.0), "tablet");
+    assert_eq!(panel(&app).size.width.0, 512.0, "tablet: centered");
+    let (app, _) = mac::<PresentedAuto>();
+    assert!(!docked(&app, 800.0, 600.0), "desktop");
+    assert_eq!(panel(&app).size.width.0, 512.0, "desktop: centered");
+}
+
+/// The grabber's bounds: the 36 × 4 view, if there is one.
+fn grabber_bar(app: &Headless) -> Option<nsh_core::geometry::Bounds<Points>> {
+    app.screen()
+        .layout_nodes()
+        .iter()
+        .find(|n| n.bounds.size.width.0 == 36.0 && n.bounds.size.height.0 == 4.0)
+        .map(|n| bounds(app, &format!("view:{}", n.id)))
+}
+
+fn drag_down(app: &mut Headless, by: f32) {
+    app.drag(
+        "id:header",
+        point(px(0.0), px(by)),
+        nsh_testing::DragOptions::default(),
+    )
+    .unwrap();
+    app.run_for(Duration::from_millis(400)).unwrap();
+}
+
+/// Presented as a bottom sheet, `grabber` draws a 36 × 4 bar centered in
+/// the panel's top padding (10 below its edge), the header where it was;
+/// with `closeOnSwipe` a swipe down past 30% closes it (`onCancel`, then
+/// `"swipe"`), a short one puts it back.
+#[test]
+fn a_bottom_sheet_dialog_shows_its_grabber_and_swipes_closed() {
+    let (app, _) = mac::<SheetSwipedNoGrabber>();
+    assert!(grabber_bar(&app).is_none(), "not asked for");
+    let header_without = bounds(&app, "id:header").origin.y.0 - panel(&app).origin.y.0;
+
+    let (mut app, _) = mac::<SheetSwiped>();
+    let p = panel(&app);
+    let bar = grabber_bar(&app).expect("a grabber");
+    assert_eq!(bar.origin.x.0, (800.0 - 36.0) / 2.0);
+    assert_eq!(bar.origin.y.0 - p.origin.y.0, 1.0 + 10.0);
+    assert_eq!(
+        bounds(&app, "id:header").origin.y.0 - p.origin.y.0,
+        header_without
+    );
+    drag_down(&mut app, 10.0);
+    assert!(app.shows("Delete draft"), "a short drag");
+    app.wait_for("text:log:").unwrap();
+    drag_down(&mut app, 250.0);
+    assert!(!app.shows("Delete draft"));
+    app.wait_for("text:log:cancel,change:false:Swipe").unwrap();
+}
+
+/// A centered panel ignores `closeOnSwipe` and `grabber`: no grabber, and
+/// a drag closes nothing.
+#[test]
+fn a_centered_dialog_neither_shows_a_grabber_nor_swipes() {
+    let (mut app, _) = mac::<CenterSwiped>();
+    assert!(grabber_bar(&app).is_none());
+    drag_down(&mut app, 250.0);
+    assert!(app.shows("Delete draft"));
+    app.wait_for("text:log:").unwrap();
+}
+
+/// A bottom sheet's footer is laid out by `sheet-footer-layout`: by
+/// default (3) a column of buttons as wide as the panel inside its
+/// padding, the confirming one (written last) on top; 2, one row of
+/// buttons sharing the width, in the order written.
+#[test]
+fn a_bottom_sheets_footer_follows_sheet_footer_layout() {
+    let (app, _) = mac::<PresentedSheet>();
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let save = bounds(&app, "role:button[Save changes]");
+    for b in [cancel, save] {
+        assert_eq!((b.origin.x.0, b.size.width.0), (24.0, 800.0 - 48.0));
+    }
+    assert!(save.origin.y < cancel.origin.y, "Save on top");
+
+    let (app, _) = mac::<SheetFill>();
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let save = bounds(&app, "role:button[Save changes]");
+    assert_eq!(cancel.origin.y, save.origin.y, "one row");
+    assert_eq!(cancel.size.width, save.size.width, "as wide");
+    assert!(cancel.origin.x < save.origin.x, "in order");
+    assert_eq!(cancel.origin.x.0, 24.0);
+    assert_eq!(save.origin.x.0 + save.size.width.0, 800.0 - 24.0);
+}
+
+/// `dialog-header-align` 2 still centers a bottom sheet's header.
+#[test]
+fn a_hosts_header_align_still_centers_a_bottom_sheets_header() {
+    let (app, _) = mac::<SheetCentered>();
+    assert!(docked(&app, 800.0, 600.0));
+    let title = bounds(&app, "id:title");
+    let middle = title.origin.x.0 + title.size.width.0 / 2.0;
+    assert!((middle - 400.0).abs() < 0.5, "centered: {title:?}");
+}
+
+/// Under `dialog-presentation` 1, a dialog at `placement="top"` opened
+/// from a bottom sheet dialog's panel.
+#[component]
+fn NestedTop() -> impl IntoElement {
+    theme_scope()
+        .tokens(ScopeTokens::new().set("dialog-presentation", "1"))
+        .child(
+            dialog().default_open(true).child(
+                dialog_content().child(dialog_title().child("Outer")).child(
+                    dialog().default_open(true).child(
+                        dialog_content()
+                            .placement(DialogPlacement::Top)
+                            .child(
+                                dialog_header()
+                                    .test_id("header")
+                                    .child(dialog_title().test_id("title").child("Inner")),
+                            )
+                            .child(
+                                dialog_footer()
+                                    .child(dialog_close().child("Cancel"))
+                                    .child(button().child("Save changes")),
+                            ),
+                    ),
+                ),
+            ),
+        )
+}
+
+/// A panel at the top keeps its layout under `dialog-presentation` 1, and
+/// opened from a bottom sheet's panel it takes none of the sheet's header
+/// and footer: on a wide window its footer is a row at the end.
+#[test]
+fn a_top_panel_inside_a_bottom_sheet_keeps_its_own_layout() {
+    let mut app = start_at::<NestedTop>(800.0, true);
+    app.run_for(Duration::from_millis(400)).unwrap();
+    assert!(app.shows("Inner"));
+    let p = panel(&app);
+    assert_eq!((p.origin.y.0, p.size.width.0), (96.0, 512.0), "{p:?}");
+    let cancel = bounds(&app, "role:button[Cancel]");
+    let save = bounds(&app, "role:button[Save changes]");
+    assert_eq!(cancel.origin.y, save.origin.y, "a row");
+    assert!(cancel.origin.x < save.origin.x, "in order");
 }

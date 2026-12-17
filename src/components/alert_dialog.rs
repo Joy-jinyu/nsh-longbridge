@@ -4,6 +4,8 @@
 //! `Dialog`'s parts. API:
 //! `docs/components/alert-dialog.md`.
 
+use std::rc::Rc;
+
 use nsh_base::OpenChangeReason;
 use nsh_core::{element::Style, prelude::*};
 
@@ -14,6 +16,7 @@ use super::{
         FooterLayout, Parts, RootEvent, RootProps, content, description, dialog_context, footer,
         footer_layout, header_start, register_description, register_title, root,
     },
+    sheet::SheetSwipe,
 };
 use crate::{
     foundation::{
@@ -122,6 +125,13 @@ impl From<RootEvent> for AlertDialogEvent {
 /// `autoFocus` is false).
 #[component]
 pub fn AlertDialog(props: AlertDialogProps, cx: Scope<AlertDialogEvent>) -> impl IntoElement {
+    // Presented as a bottom sheet it is never swiped away: an alert is
+    // answered with a button. Its own (off) also hides a `Sheet`'s or a
+    // `Dialog`'s around it from its content.
+    provide_context(SheetSwipe {
+        enabled: Prop::new(false),
+        cancel: Rc::new(|| {}),
+    });
     root(
         RootProps {
             open: props.open,
@@ -196,6 +206,7 @@ pub fn AlertDialogContent(props: AlertDialogContentProps, _cx: Scope<NoEvent>) -
         overlay_style: props.overlay_style,
         close_class: Prop::new(None),
         close_style: Prop::new(Style::default()),
+        grabber: Prop::new(false),
         children: props.children,
     };
     let max_width = move || {

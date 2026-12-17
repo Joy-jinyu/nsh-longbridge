@@ -49,13 +49,14 @@ an app using both renames one (`import { AlertDialog as SystemAlert } from "nsh/
 | `pressPosition` | `press_position` | `Point?` / `Prop<Option<Point<Points>>>` | `null` | As `Dialog`: where, in the window, a pointer pressed what opens it when that is not its trigger (the press's `pagePosition`); the panel the app opens with `open` grows out of it and goes back into it (dialog.md "Motion", Decisions 15) |
 | `children` | `.child(..)` | elements | — | Usually one `AlertDialogContent`; made on each opening |
 
-No `closeOnBackdropPress`: an alert dialog is answered with a button, so a press outside does nothing.
+No `closeOnBackdropPress`: an alert dialog is answered with a button, so a press outside does nothing. No
+`closeOnSwipe` either, for the same reason: presented as a bottom sheet, a swipe does not close it (Decisions 6).
 
 ### `AlertDialogContent` props
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `size` | `size` | `Size` | `"md"` | `"sm"` (and `"xs"`): a narrow, centered alert with the buttons side by side; `"md"` (and `"lg"`): as wide as a dialog |
+| `size` | `size` | `Size` | `"md"` | `"sm"` (and `"xs"`): a narrow, centered alert with the buttons side by side; `"md"` (and `"lg"`): as wide as a dialog. Presented as a bottom sheet, both are as wide as the window; `sm` keeps its centered header and two equal columns |
 | `class` / `style` | `class` / `style` | | | The panel |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay |
 | `children` | `.child(..)` | elements | — | Header and footer |

@@ -117,7 +117,7 @@
       "enum": "DialogHeaderAlign",
       "doc": "How a dialog's title and description align: 0 centered on a window narrower than 640 and start-aligned from 640, 1 start-aligned, 2 centered. `DialogHeader`, `AlertDialogHeader` (but at size `sm`, always centered).",
       "values": [
-        { "value": 0, "name": "Auto", "doc": "Centered on a window narrower than 640, start-aligned from 640" },
+        { "value": 0, "name": "Auto", "doc": "Centered on a window narrower than 640, start-aligned from 640 and in a bottom sheet" },
         { "value": 1, "name": "Start", "doc": "Start-aligned" },
         { "value": 2, "name": "Center", "doc": "Centered" }
       ],
@@ -151,6 +151,19 @@
       "read_by": ["DialogFooter", "AlertDialogFooter"]
     },
     {
+      "name": "dialog-presentation",
+      "kind": "choice",
+      "enum": "DialogPresentation",
+      "doc": "How a centered dialog is presented: 0 a centered panel, 1 a bottom sheet, 2 a bottom sheet on a touch screen in a compact width (a phone) and a centered panel elsewhere. `DialogContent` (at `placement=\"center\"`), `AlertDialogContent`; chosen as the panel is made.",
+      "values": [
+        { "value": 0, "name": "Center", "doc": "A centered panel, on every device" },
+        { "value": 1, "name": "Sheet", "doc": "A bottom sheet, on every device" },
+        { "value": 2, "name": "Auto", "doc": "A bottom sheet on a touch screen in a compact width (a phone), a centered panel on the desktops and in a regular width (a tablet)" }
+      ],
+      "default": 0,
+      "read_by": ["DialogContent", "AlertDialogContent"]
+    },
+    {
       "name": "sheet-footer-layout",
       "kind": "choice",
       "enum": "SheetFooterLayout",
@@ -162,7 +175,7 @@
         { "value": 3, "name": "Column", "doc": "A column, each button as wide as the panel, the first on top" }
       ],
       "default": 3,
-      "read_by": ["SheetFooter"]
+      "read_by": ["SheetFooter", "DialogFooter", "AlertDialogFooter"]
     },
     {
       "name": "toast-placement",

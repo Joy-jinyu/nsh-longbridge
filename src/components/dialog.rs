@@ -16,7 +16,13 @@ use nsh_core::{
     time::Instant,
 };
 
-use super::button::{ButtonEvent, ButtonProps, ButtonVariant, draw as draw_button};
+use super::{
+    button::{ButtonEvent, ButtonProps, ButtonVariant, draw as draw_button},
+    sheet::{
+        SheetFooterLayout, SheetSwipe, at_bottom, edge_and_corners, floats, grabber_band,
+        sheet_footer_layout, sliding,
+    },
+};
 use crate::{
     foundation::{
         field,
@@ -117,6 +123,12 @@ tokens! {
     /// and screen readers keep the order written (NSH gaps 9 of the
     /// dialog's spec).
     DIALOG_FOOTER_ORDER: Number = "dialog-footer-order" => |t| t.value(0.0),
+    /// How a centered dialog is presented: 0 a centered panel, 1 a bottom
+    /// sheet, 2 a bottom sheet on a touch screen in a compact width (a
+    /// phone) and a centered panel elsewhere. `DialogContent` (at
+    /// `placement="center"`), `AlertDialogContent`; chosen as the panel is
+    /// made.
+    DIALOG_PRESENTATION: Number = "dialog-presentation" => |t| t.value(0.0),
 }
 
 /// The window width from which a dialog's header is start-aligned and its
@@ -133,7 +145,8 @@ pub(crate) fn wide() -> bool {
 /// values, in their numbers' order (public API: never renumbered).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum DialogHeaderAlign {
-    /// Centered on a window narrower than 640, start-aligned from 640.
+    /// Centered on a window narrower than 640, start-aligned from 640 and
+    /// in a bottom sheet (`dialog-presentation`).
     #[default]
     Auto = 0,
     /// Start-aligned.
@@ -143,7 +156,7 @@ pub enum DialogHeaderAlign {
 }
 
 host_choice!(DialogHeaderAlign => DIALOG_HEADER_ALIGN {
-    Auto = 0: "Centered on a window narrower than 640, start-aligned from 640",
+    Auto = 0: "Centered on a window narrower than 640, start-aligned from 640 and in a bottom sheet",
     Start = 1: "Start-aligned",
     Center = 2: "Centered",
 });
@@ -187,13 +200,57 @@ host_choice!(DialogFooterOrder => DIALOG_FOOTER_ORDER {
     Reversed = 1: "Reversed: the confirming button at a row's start, a column's bottom",
 });
 
+/// How a centered dialog is presented: `dialog-presentation`'s values, in
+/// their numbers' order (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum DialogPresentation {
+    /// A centered panel, on every device.
+    #[default]
+    Center = 0,
+    /// A bottom sheet, on every device.
+    Sheet = 1,
+    /// A bottom sheet on a touch screen in a compact width (a phone), a
+    /// centered panel on the desktops and in a regular width (a tablet).
+    Auto = 2,
+}
+
+host_choice!(DialogPresentation => DIALOG_PRESENTATION {
+    Center = 0: "A centered panel, on every device",
+    Sheet = 1: "A bottom sheet, on every device",
+    Auto = 2: "A bottom sheet on a touch screen in a compact width (a phone), a centered panel on the desktops and in a regular width (a tablet)",
+});
+
+/// Whether `dialog-presentation` presents a centered dialog as a bottom
+/// sheet here (tracked). `Auto`: on a touch screen in a compact width
+/// only, where `menu_as_sheet` also takes an Android tablet: a question
+/// reads better centered on a large screen than stretched across its
+/// bottom.
+pub(crate) fn presented_as_sheet(t: Theme) -> bool {
+    match DialogPresentation::of(t) {
+        DialogPresentation::Center => false,
+        DialogPresentation::Sheet => true,
+        DialogPresentation::Auto => !is_desktop() && horizontal_size_class() == SizeClass::Compact,
+    }
+}
+
+/// Whether the content a part is in is presented as a bottom sheet, as it
+/// chose when it was made.
+#[derive(Clone, Copy)]
+struct SheetForm(bool);
+
+/// Whether the current dialog's panel is presented as a bottom sheet.
+fn in_sheet() -> bool {
+    use_context::<SheetForm>().is_some_and(|SheetForm(sheet)| sheet)
+}
+
 /// Whether a dialog's header is start-aligned (`dialog-header-align`;
-/// tracked).
+/// tracked): by default from 640 wide, and always in a bottom sheet, as a
+/// `SheetHeader` is.
 pub(crate) fn header_start(t: Theme) -> bool {
     match DialogHeaderAlign::of(t) {
         DialogHeaderAlign::Start => true,
         DialogHeaderAlign::Center => false,
-        DialogHeaderAlign::Auto => wide(),
+        DialogHeaderAlign::Auto => in_sheet() || wide(),
     }
 }
 
@@ -210,8 +267,16 @@ pub(crate) enum FooterLayout {
     Pair,
 }
 
-/// The layout `dialog-footer-layout` gives a dialog's buttons (tracked).
+/// The layout `dialog-footer-layout` gives a dialog's buttons (tracked);
+/// in a bottom sheet, the host's bottom-sheet layout, `sheet-footer-layout`.
 pub(crate) fn footer_layout(t: Theme) -> FooterLayout {
+    if in_sheet() {
+        return match sheet_footer_layout(t) {
+            SheetFooterLayout::Row => FooterLayout::Row,
+            SheetFooterLayout::Fill => FooterLayout::Fill,
+            SheetFooterLayout::Column | SheetFooterLayout::Auto => FooterLayout::Column,
+        };
+    }
     match DialogFooterLayout::of(t) {
         DialogFooterLayout::Row => FooterLayout::Row,
         DialogFooterLayout::Fill => FooterLayout::Fill,
@@ -1013,6 +1078,13 @@ pub struct DialogProps {
     /// `onCancel` hears it.
     #[prop(default = true)]
     pub close_on_backdrop_press: Prop<bool>,
+    /// Presented as a bottom sheet (`dialog-presentation`), the panel
+    /// follows a downward swipe and closes on release past 30% of its
+    /// height or 800 points per second (default false), reason `"swipe"`,
+    /// after `onCancel`. A centered panel is never swiped. `nsh/base`'s
+    /// `Sheet`'s prop.
+    #[prop(default)]
+    pub close_on_swipe: Prop<bool>,
     /// Opening it gives the keyboard focus to its first control, on the
     /// desktops and the web (default true). False opens it with no control
     /// focused, until Tab moves the focus in: for a confirmation that
@@ -1050,8 +1122,9 @@ pub struct DialogProps {
 pub enum DialogEvent {
     /// The user asks to open or close it, with why: the trigger
     /// (`"triggerPress"`), Escape, back or the "×" (`"cancel"`), the
-    /// overlay (`"backdropPress"`), a `DialogClose` (`"select"`). Set
-    /// `open` to follow it. Not when the app changes `open`.
+    /// overlay (`"backdropPress"`), a `DialogClose` (`"select"`), a swipe
+    /// down (`"swipe"`, as a bottom sheet with `closeOnSwipe`). Set `open`
+    /// to follow it. Not when the app changes `open`.
     #[args(open, reason)]
     OpenChange(bool, OpenChangeReason),
     /// It is all there: refs inside it name their views, so focusing one
@@ -1060,7 +1133,7 @@ pub enum DialogEvent {
     /// It is all gone, after its exit (whoever closed it).
     Close,
     /// The user tried to close it without choosing (Escape, back, the
-    /// overlay, the "×"), whether or not it closed.
+    /// overlay, the "×", a swipe that closes it), whether or not it closed.
     Cancel,
 }
 
@@ -1082,6 +1155,10 @@ impl From<RootEvent> for DialogEvent {
 /// a slot; it draws nothing else in place.
 #[component]
 pub fn Dialog(props: DialogProps, cx: Scope<DialogEvent>) -> impl IntoElement {
+    provide_context(SheetSwipe {
+        enabled: props.close_on_swipe,
+        cancel: Rc::new(move || cx.emit(DialogEvent::Cancel)),
+    });
     root(
         RootProps {
             open: props.open,
@@ -1132,6 +1209,14 @@ pub struct DialogContentProps {
     /// take it away, never add it.
     #[prop(default = true)]
     pub show_close_button: Prop<bool>,
+    /// A grabber at the panel's top, centered in its top padding (default
+    /// false): a short bar (`sheet-grabber`) saying the panel can be
+    /// swiped down. Drawn only where it can: presented as a bottom sheet
+    /// (`dialog-presentation`), in a `Dialog` whose `closeOnSwipe` lets
+    /// the user swipe it closed. Decorative: screen readers close the
+    /// dialog with Escape, back or the "×". `nsh/base`'s `Sheet`'s prop.
+    #[prop(default)]
+    pub grabber: Prop<bool>,
     /// Tailwind classes of the panel, after its own look
     /// (`max-w-[425px]`).
     pub class: Prop<Option<SharedString>>,
@@ -1165,6 +1250,7 @@ pub fn DialogContent(props: DialogContentProps, _cx: Scope<NoEvent>) -> impl Int
         overlay_style: props.overlay_style,
         close_class: props.close_class,
         close_style: props.close_style,
+        grabber: props.grabber,
         children: props.children,
     };
     // A `DialogHeader` inside leaves the "×" its room.
@@ -1227,6 +1313,9 @@ pub(crate) struct Parts {
     pub(crate) overlay_style: Prop<Style>,
     pub(crate) close_class: Prop<Option<SharedString>>,
     pub(crate) close_style: Prop<Style>,
+    /// A grabber, presented as a bottom sheet that swipes closed
+    /// (`DialogContent`'s `grabber`; never an alert's).
+    pub(crate) grabber: Prop<bool>,
     pub(crate) children: Prop<Children>,
 }
 
@@ -1252,13 +1341,22 @@ fn content_placed(
     placed: Placed,
 ) -> AnyElement {
     let close_button = close_button.into_reactive();
+    // Chosen as the panel is made: changing the form while it is open would
+    // make its content again, losing the focus and what was typed.
+    let sheet = untracked(|| placed.center() && presented_as_sheet(t));
+    // Provided either way, so a centered content inside a bottom sheet's
+    // (a nested dialog) does not take the sheet's header and footer.
+    provide_context(SheetForm(sheet));
+    if sheet {
+        return bottom_sheet(t, parts, close_button);
+    }
     // Outside a dialog (a preview, a page that shows the look): the panel
     // in place, its buttons closing nothing.
     let Some(d) = dialog_context() else {
         return panel(t, parts, max_width)
             .child(when(
                 move || close_button.get(),
-                move || close(t, parts, None),
+                move || close(t, parts, None, || px(0.0)),
             ))
             .into_element();
     };
@@ -1315,10 +1413,121 @@ fn content_placed(
             .pointer_events(takes)
             .child(when(
                 move || close_button.get(),
-                move || close(t, parts, Some(cancel.clone())),
+                move || close(t, parts, Some(cancel.clone()), || px(0.0)),
             )),
         );
     d.in_modal(view().child(overlay_part).child(layer).into_element())
+}
+
+/// The overlay and the panel presented as a bottom sheet
+/// (`dialog-presentation`): the dialog's surface on `Sheet`'s bottom edge,
+/// slide and swipe, over the dialog's motion. Outside a dialog, the panel
+/// in place with that look.
+fn bottom_sheet(t: Theme, parts: Parts, close_button: Reactive<bool>) -> AnyElement {
+    let Some(d) = dialog_context() else {
+        let no_grabber = computed(|| false);
+        return sheet_panel(t, parts, false, no_grabber)
+            .child(when(
+                move || close_button.get(),
+                move || close(t, parts, None, || px(0.0)),
+            ))
+            .into_element();
+    };
+    // It slides from the bottom edge, not out of the point pressed.
+    let _ = d.take_pressed();
+    let swipe = use_context::<SheetSwipe>();
+    let may_swipe = swipe.as_ref().map(|s| s.enabled);
+    let swipes = move || may_swipe.is_some_and(|p| p.get());
+    let asked_grabber = parts.grabber;
+    let grabber = computed(move || asked_grabber.get() && swipes());
+    let dim = overlay_part(&d, parts.overlay_class, parts.overlay_style, move || {
+        t.color(DIALOG_OVERLAY)
+    });
+    let cancel = d.cancel.clone();
+    // The "×" clears the right safe area the docked panel pads by.
+    let inset = move || {
+        if floats(t, Placement::Bottom) {
+            px(0.0)
+        } else {
+            safe_area().right
+        }
+    };
+    let layer = overlay()
+        .inset_0()
+        .pointer_events(PointerEvents::BoxNone)
+        .child(
+            sliding(
+                sheet_panel(t, parts, true, grabber),
+                t,
+                &d,
+                Prop::from(Placement::Bottom),
+                swipe.map(|s| s.cancel),
+                swipes,
+                Motion::DIALOG,
+            )
+            .child(when(
+                move || close_button.get(),
+                move || close(t, parts, Some(cancel.clone()), inset),
+            )),
+        );
+    d.in_modal(view().child(dim).child(layer).into_element())
+}
+
+/// The panel presented as a bottom sheet: the dialog's look (fill, text,
+/// edge color, shadow, gap, `dialog-padding`) at the window's bottom edge
+/// as `Sheet` places a bottom panel (`in_modal`; else in place, as wide as
+/// its parent): its edge on top, its top corners `sheet-radius`, padded
+/// past the safe area and standing on a software keyboard, floating with
+/// `sheet-float-max-width` in a regular width; what it holds past its
+/// height cut at its edge. Then the app's classes and style.
+fn sheet_panel(t: Theme, parts: Parts, in_modal: bool, grabber: Memo<bool>) -> View {
+    let pad = move || t.length(DIALOG_PADDING);
+    reset_inherited(view())
+        .flex_col()
+        .gap(move || t.length(DIALOG_GAP))
+        .border_color(move || t.color(DIALOG_BORDER))
+        .bg(move || t.color(DIALOG))
+        .text_color(move || t.color(DIALOG_FOREGROUND))
+        .text_size(move || t.length(TEXT_SM))
+        .line_height(move || line_height(t.length(TEXT_SM)))
+        .style_with(move |s| {
+            s.shadow(shadow::box_shadows(
+                t,
+                shadow::level(t.number(DIALOG_SHADOW)),
+            ))
+        })
+        .style_with(move |s| {
+            let floating = in_modal && floats(t, Placement::Bottom);
+            let s = if in_modal { s.absolute() } else { s.relative() };
+            let s = edge_and_corners(s.w_full(), t, Placement::Bottom, floating).pt(pad());
+            if !in_modal {
+                return s.pb(pad()).pl(pad()).pr(pad());
+            }
+            let s = at_bottom(s, t, floating);
+            // Its padding past the safe area `at_bottom` pads by (none to
+            // clear when floating).
+            let safe = if floating {
+                Edges::default()
+            } else {
+                safe_area()
+            };
+            s.pb(pad() + safe.bottom)
+                .pl(pad() + safe.left)
+                .pr(pad() + safe.right)
+        })
+        .overflow_hidden()
+        .when(in_modal, |v| v.clears_keyboard(|| true))
+        .app_class(parts.class)
+        .inline_style(move || parts.style.get())
+        .child(when(
+            move || grabber.get(),
+            // In the panel's top padding, taking the gap's place below it:
+            // the header stays where it was.
+            move || {
+                grabber_band(t, pad, move || t.length(DIALOG_GAP)).mt(move || Points::ZERO - pad())
+            },
+        ))
+        .child(parts.children)
 }
 
 /// Whether a modal's parts take presses: not on its way out.
@@ -1475,7 +1684,14 @@ fn full_screen(t: Theme, panel: View, placed: Placed) -> View {
 /// end on the content's trailing edge (`dialog-close-offset`), centered on
 /// the title's first line (`dialog-title-font-size`, the title's line
 /// height), so it sits in the header's row rather than above it.
-fn close(t: Theme, parts: Parts, cancel: Option<Rc<dyn Fn()>>) -> impl IntoElement {
+/// `inset`: the room the panel's edge leaves for the safe area (a bottom
+/// sheet's), added to that offset.
+fn close(
+    t: Theme,
+    parts: Parts,
+    cancel: Option<Rc<dyn Fn()>>,
+    inset: impl Fn() -> Points + 'static,
+) -> impl IntoElement {
     let offset = move || t.length(DIALOG_CLOSE_OFFSET);
     let top = move || offset() + (t.length(DIALOG_TITLE_FONT_SIZE) - t.length(ICON_SIZE_MD)) / 2.0;
     close_button(
@@ -1484,7 +1700,7 @@ fn close(t: Theme, parts: Parts, cancel: Option<Rc<dyn Fn()>>) -> impl IntoEleme
             class: parts.close_class,
             style: parts.close_style,
             top: Rc::new(top),
-            right: Rc::new(offset),
+            right: Rc::new(move || offset() + inset()),
             size: Rc::new(move || t.length(ICON_SIZE_MD)),
             color: Rc::new(move || t.color(DIALOG_FOREGROUND)),
             opacity: Rc::new(move || t.number(DIALOG_CLOSE_OPACITY)),

@@ -15,6 +15,7 @@ use crate::{
         date_picker::DatePickerIconSide,
         dialog::{
             DIALOG_CLOSE_BUTTON_VISIBLE, DialogFooterLayout, DialogFooterOrder, DialogHeaderAlign,
+            DialogPresentation,
         },
         number_input::NumberInputControls,
         select::{SelectCover, SelectTriggerIcon},
@@ -397,9 +398,13 @@ host_conventions! {
         /// `dialog-footer-order`: the order of a dialog's buttons.
         dialog_footer_order: DialogFooterOrder,
             read by ["DialogFooter", "AlertDialogFooter"];
-        /// `sheet-footer-layout`: how a `SheetFooter` lays out its buttons.
+        /// `dialog-presentation`: how a centered dialog is presented.
+        dialog_presentation: DialogPresentation,
+            read by ["DialogContent", "AlertDialogContent"];
+        /// `sheet-footer-layout`: how a `SheetFooter` lays out its buttons,
+        /// and a dialog's footer presented as a bottom sheet.
         sheet_footer_layout: SheetFooterLayout,
-            read by ["SheetFooter"];
+            read by ["SheetFooter", "DialogFooter", "AlertDialogFooter"];
         /// `toast-placement`: where a `Toaster` puts its stack.
         toast_placement: ToastPlacement,
             read by ["Toaster"];

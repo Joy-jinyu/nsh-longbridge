@@ -182,8 +182,9 @@ transitioned properties).
 
 **Touch screens.** A layer keeps its form unless the platform's habit differs and `nsh/base` already does it: menus
 and `Select`'s list become bottom sheets (`nsh/base`); a `Popover` stays anchored (`nsh/base`); a `Dialog` stays a
-centered panel (iOS and Android alerts and dialogs are centered; a bottom-sheet form is a different component, the
-later `Drawer`); toasts span the width of a narrow window.
+centered panel by default (iOS and Android alerts and dialogs are centered; a bottom-sheet form the user drags is a
+different component, the later `Drawer`), and a host whose phone apps confirm in a bottom sheet docks it at the
+window's bottom with `dialog-presentation` ("Presentation", Decisions 17); toasts span the width of a narrow window.
 
 ## API
 
@@ -211,6 +212,7 @@ later `Drawer`); toasts span the width of a narrow window.
 | `trigger` | `trigger` | element (slot) | — | What opens it: pressing it requests `open: true` (`"triggerPress"`) |
 | `closeOnEscape` | `close_on_escape` | `boolean` | `true` | Escape and back close it; either way `onCancel` hears them |
 | `closeOnBackdropPress` | `close_on_backdrop_press` | `boolean` | `true` | A press on the overlay closes it; either way `onCancel` hears it |
+| `closeOnSwipe` | `close_on_swipe` | `boolean` | `false` | Presented as a bottom sheet (`dialog-presentation`, "Presentation"), the panel follows a downward swipe and closes on release past 30% of its height or 800 points per second, reason `"swipe"`, after `onCancel`; on iOS a scroll inside it hands the same drag over at its top. A centered panel is never swiped. `nsh/base`'s `Sheet`'s prop, as `Sheet` takes it (Decisions 17) |
 | `autoFocus` | `auto_focus` | `boolean` | `true` | Opening it gives the keyboard focus to its first control (desktops and the web, NSH's). `false` opens it with no control focused until Tab moves the focus in, for a confirmation that content the user does not control can open (a web page asking to open a link): a Return or Space the user was pressing confirms nothing. Closing still gives the focus back (Decisions 12) |
 | `accessibilityLabel` | `accessibility_label` | `string?` | the title's text | The dialog's name for screen readers, when there is no `DialogTitle` or it should say something else |
 | `pressPosition` | `press_position` | `Point?` / `Prop<Option<Point<Points>>>` | `null` | Where, in the window, a pointer pressed what opens it when that is not its trigger (a menu item, a button outside the slot, a command palette's row): the press's `pagePosition`. A centered panel the app opens with `open` grows out of it and goes back into it, as one its trigger's press opens; `null` (opened from the keyboard, by an assistive technology or by the app on its own) zooms from its center. Read as the panel is made; the trigger's own openings do not use it. See "Motion" and Decisions 15 |
@@ -226,6 +228,7 @@ mode is not offered: a non-modal panel is a `Popover`.
 |---|---|---|---|---|
 | `placement` | `placement` | `"center" \| "top" \| "fullScreen"` / `DialogPlacement` | `"center"` | Where the panel is: in the middle of the window, `dialog-top-offset` (96) below its top whatever the panel's height, or the whole window (no margin, corners, border or shadow; `dialog-max-width` is not used). See "Placement" |
 | `showCloseButton` | `show_close_button` | `boolean` | `true` | `false`: no "×" button at the panel's top right; `true`: as `dialog-close-button-visible` says (shown, by default). It can take the "×" away, never add one the host leaves out (Decisions 16) |
+| `grabber` | `grabber` | `boolean` | `false` | A grabber at the panel's top, centered in its top padding: a short bar (`sheet-grabber`) saying the panel can be swiped down. Drawn only where it can: presented as a bottom sheet, in a `Dialog` whose `closeOnSwipe` lets the user swipe it closed. Decorative: screen readers close the dialog with Escape, back or the "×". `nsh/base`'s `Sheet`'s prop, as `SheetContent` takes it (Decisions 17) |
 | `class` / `style` | `class` / `style` | | | The panel, merged last |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay behind the panel |
 | `closeClass` / `closeStyle` | `close_class` / `close_style` | | | The "×" button |
@@ -251,10 +254,10 @@ own button closed it), then calls the app's `onPress`.
 
 | TSX | Rust (`DialogEvent`) | Payload | When |
 |---|---|---|---|
-| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }`: `"triggerPress"` (the trigger), `"cancel"` (Escape, back, the "×" button), `"backdropPress"` (the overlay), `"select"` (a `DialogClose`) | Every request of the user to open or close, before it applies; not the app's own `open` changes |
+| `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }`: `"triggerPress"` (the trigger), `"cancel"` (Escape, back, the "×" button), `"backdropPress"` (the overlay), `"select"` (a `DialogClose`), `"swipe"` (a swipe down, presented as a bottom sheet with `closeOnSwipe`) | Every request of the user to open or close, before it applies; not the app's own `open` changes |
 | `onOpen` | `Open` | — | It is all there, after its entrance started (the commit after its content was made: refs inside name their views) |
 | `onClose` | `Close` | — | It is all gone, after its exit, whoever closed it |
-| `onCancel` | `Cancel` | — | Each attempt to close it without choosing (Escape, back, the overlay, the "×" button), whether or not `closeOnEscape` / `closeOnBackdropPress` let it close; none on its way out |
+| `onCancel` | `Cancel` | — | Each attempt to close it without choosing (Escape, back, the overlay, the "×" button, a swipe that closes it), whether or not `closeOnEscape` / `closeOnBackdropPress` let it close; none on its way out |
 
 The "×" button is reported as `"cancel"`, as Escape: both close without an answer. These are `nsh/base`'s popups'
 names and reasons; no reason is added.
@@ -309,6 +312,42 @@ The builder setters follow the props; `trigger` takes any element, as `nsh/base`
 
 - `sm:` is the window's width, as NSH's Tailwind breakpoints are (NSH supports `sm:` in classes; the library reads
   the window's width in a binding with the same 640).
+
+### Presentation
+
+`dialog-presentation`, a host's convention (Rust `DialogPresentation`; [tokens.md](../tokens.md), "Host conventions"),
+says how a centered panel (`placement="center"`, and every `AlertDialogContent`) is presented:
+
+| Value | Name | Presented |
+|---|---|---|
+| 0 (default) | `Center` | The centered panel described above, on every device |
+| 1 | `Sheet` | A bottom sheet, on every device |
+| 2 | `Auto` | A bottom sheet on a touch screen in a compact width (a phone: iOS's horizontal size class, elsewhere a window narrower than 600); the centered panel on the desktops and on a touch screen in a regular width (a tablet, an unfolded phone) |
+
+As a bottom sheet, the panel is the same dialog (the same modal, focus trap and return, Escape, back, overlay, parts and
+events) laid out at the window's bottom edge, as [`Sheet`](sheet.md)'s `side="bottom"` panel, whose drawing it reuses:
+
+| | Bottom sheet |
+|---|---|
+| Place | Its bottom on the window's bottom edge, as wide as the window (`dialog-max-width`, an alert's `alert-dialog-max-width-sm` and `dialog-margin` do not apply), standing on a software keyboard; no taller than the window below its top safe area (above the keyboard), what it holds past that cut at its edge, as "Long content" says. With `sheet-float-max-width`, on a touch screen in a regular width (only reached with `Sheet`), it floats as a floating `Sheet` does: centered, that wide at most, `sheet-float-gap` above the bottom safe area, its corners all rounded |
+| Padding | `dialog-padding` on every side, beyond the safe area at the bottom, left and right (none to clear when floating) |
+| Surface | The dialog's own tokens: fill `dialog`, text `dialog-foreground`, edge `dialog-border` (`border-width`, along its top only, all round when floating), shadow tier `dialog-shadow`, gap `dialog-gap`, overlay `dialog-overlay` |
+| Corners | Its top corners `sheet-radius` (0, square, by default), the radius of the host's bottom sheets; its bottom ones square against the edge |
+| Grabber | With `grabber`, in a `Dialog` that `closeOnSwipe` lets the user swipe closed: a `sheet-grabber-width` × `sheet-grabber-height` bar in `sheet-grabber`, centered in the panel's top padding; the header does not move |
+| "×" | As on a centered panel, `dialog-close-offset` inside the content's edge, plus the right safe area |
+| Header | `dialog-header-align` 0 start-aligns it at every width (as a `SheetHeader`); 1 and 2 as they say. An `AlertDialogContent` at size `sm` stays centered |
+| Footer | Laid out as `sheet-footer-layout` says (by default 3: a column, each button as wide as the panel), the layout the host's bottom sheets give their buttons, in the dialog's order: written dismissing first, a column draws the confirming button on top, a row at its end; `dialog-footer-order` 1 reverses it. `dialog-footer-layout` is the centered panel's. An `AlertDialogContent` at size `sm` keeps its two equal columns |
+| Motion | The panel slides up from below by its own height and back down, the overlay fading, over `dialog-duration` (`dialog-animate` 0: at once); no zoom, and no growth from the press (`pressPosition` is not used) |
+| Swipe | With `closeOnSwipe` (`Dialog` only), as a bottom `Sheet`'s: it follows a downward drag, closes on release past 30% of its height or a flick (`onCancel`, then `"swipe"`), and otherwise goes back over `dialog-duration` |
+
+- The form is chosen as the panel is made, on each opening: a window resized across its size class while the dialog is
+  open keeps the form it opened in (changing it would make the panel's content again, losing the focus and what was
+  typed). Within the bottom sheet, its place (docked or floating, the safe area, the keyboard) follows the window.
+- `placement="top"` and `"fullScreen"` keep their layout whatever the token says: a command palette stays at the
+  window's top, an editor fills it.
+- `DialogContent` outside a `Dialog` (a preview) draws the bottom sheet's look in place when the token says so: as wide
+  as its parent, its top corners rounded, its edge on top.
+- Under the default (0) nothing of this applies: the panel, its styles and its motion are as before the token.
 
 ### Long content
 
@@ -407,11 +446,11 @@ The panel has no hover, focus or disabled state. The trigger is `expanded` while
 
 | | Desktops and desktop browsers | Phones and tablets |
 |---|---|---|
-| Form | A centered panel, 512 wide at most | The same panel, as wide as the window less 16 on each side; header centered and footer stacked below 640 wide |
+| Form | A centered panel, 512 wide at most | The same panel, as wide as the window less 16 on each side; header centered and footer stacked below 640 wide. With `dialog-presentation` 1, or 2 on a phone: a bottom sheet ("Presentation") |
 | Close | Escape (from a text field in it too), the overlay, the "×", the app's buttons | Back (Android), the overlay, the "×", the app's buttons |
 | "×" hit area | Its 16 square | `max(0, (touch-target − 16) / 2)` on each side (44 square); the look unchanged |
 | Software keyboard | — | The panel stays centered in the room above it (`keyboard_height()`), no taller than that room less its margins ("Long content") |
-| Swipe | — | None (a centered panel is not swiped away on either platform; `nsh/base`'s `Sheet` is) |
+| Swipe | — | None on a centered panel (it is not swiped away on either platform; `nsh/base`'s `Sheet` is). Presented as a bottom sheet with `closeOnSwipe`: a swipe down closes it |
 
 The buttons in the footer take `control-height-touch-*` on touch screens by themselves.
 
@@ -464,6 +503,7 @@ Values are those of `nsh/base`'s default theme.
 | `dialog-header-align` | number | `0` | 0 |
 | `dialog-footer-layout` | number | `0` | 0 |
 | `dialog-footer-order` | number | `0` | 0 |
+| `dialog-presentation` | number | `0` | 0 |
 <!-- /tokens -->
 - `dialog` is not a semantic token, so the panel's fill is the component's (`background`, `bg-background`)
   and the text on it `dialog-foreground`. A dialog the color of cards sets `"dialog": "var(--card)"`.
@@ -476,6 +516,10 @@ Values are those of `nsh/base`'s default theme.
   slows everything slows dialogs too.
 - `dialog-close-button-visible`, `dialog-header-align`, `dialog-footer-layout` and `dialog-footer-order` are a host's
   conventions (Decisions 16), numbers whose defaults are the look above; `AlertDialog` reads the last three too.
+- `dialog-presentation` is a host's convention too (Decisions 17): 0 `Center` (the default, the look above), 1
+  `Sheet`, 2 `Auto`; `AlertDialogContent` reads it too. Presented as a bottom sheet, the panel also reads `Sheet`'s
+  `sheet-radius`, `sheet-grabber`, `sheet-grabber-width`, `sheet-grabber-height`, `sheet-footer-layout`,
+  `sheet-float-max-width` and `sheet-float-gap` ("Presentation").
 - Other tokens it reads: `border-width`, `radius-xs` (the semantic `max(radius − 8, 0)`, 2, Tailwind's
   `rounded-xs`; added with this component, see Decisions 5), `font-weight-semibold`, `icon-size-md`, `ring-width`,
   `ring`, `ring-opacity`, `touch-target`, `shadow`.
@@ -627,13 +671,17 @@ dialog()
    the footer's buttons are few, so the library keeps it; an app that wants both orders to agree writes its buttons
    in the order its host draws them and leaves the token at 0.
 
+The bottom-sheet presentation (Decisions 17) adds no gap of its own: its slide, swipe and scroll hand-over are
+`Sheet`'s, on the same core APIs.
+
 ## Decisions
 
 Settled in review.
 
-1. **One centered panel on every device**, not a bottom sheet on phones: iOS's and Android's own dialogs and alerts are
-   centered; the bottom-sheet form is a separate component (later `Drawer`, on `nsh/base`'s `Sheet`), and choosing
-   between them per device is the app's (a "responsive dialog").
+1. **One centered panel on every device by default**, not a bottom sheet on phones: iOS's and Android's own dialogs and
+   alerts are centered; a bottom sheet the user drags between heights is a separate component (later `Drawer`, on
+   `nsh/base`'s `Sheet`). A host whose phone apps confirm in a bottom sheet says so once with `dialog-presentation`
+   (Decisions 17), which docks the same dialog at the bottom; the default keeps it centered.
 2. **A `trigger` slot instead of `DialogTrigger`**, and **`DialogClose` as a `Button`**: NSH has no `asChild`
    (see "Why the trigger is a slot").
 3. **No initial focus move of its own** in `Dialog`: NSH focuses the first control (gap 2).
@@ -743,3 +791,40 @@ Settled in review.
     footer (`justify-*`) mean what they meant. A host's other choices put them in a box (reversed: the footer's
     `justify-*` then places the box as it placed the buttons), and each in a box of its own to share the width, so
     sharing it asks nothing of the app's buttons.
+17. **A host's presentation, `dialog-presentation`, and the bottom sheet it docks.** Phone apps often confirm in a
+    bottom sheet (iOS's action sheets and sheets, Material 3's bottom sheets in a compact width) where desktop apps
+    center a dialog; the host, not the screen, follows one habit, so it is a host convention (D6), as
+    `menu-presentation` is for menus:
+    - **A token, no prop.** No screen has a reason of its own to pick the form whatever the host does; a screen that
+      must stay centered sets the token in a `ThemeScope` (as `toast-placement`, api-design.md D6). Its numbers keep
+      0 for today's look, so a theme that sets none sees no change: `Center` 0, `Sheet` 1, `Auto` 2 (unlike
+      `menu-presentation`, whose `Auto` was the look before its token).
+    - **`Auto`** is a bottom sheet on a touch screen in a compact width only: on a desktop, and on a tablet or an
+      unfolded phone in a regular width, a dialog stays centered (Material 3 turns a compact width's bottom sheet into
+      a dialog on a wider one). It reads the platform and the size class as `menu_as_sheet` does, but where a menu
+      also becomes a sheet on an Android tablet, a dialog does not: a question in the middle of a large screen reads
+      better than one stretched across its bottom.
+    - **Chosen as the panel is made**, on each opening, not followed while it is open: changing the form would make
+      the content again and lose the focus and what was typed. Only `placement="center"` is presented so (an
+      `AlertDialogContent` is centered): a panel at the top (a command palette) or one that fills the window keeps its
+      layout.
+    - **The dialog's own surface, `Sheet`'s edge.** It is still a dialog: its fill, text, edge color, shadow, padding,
+      gap, overlay, title and description are the `dialog-*` tokens, so a theme that styles dialogs styles it in both
+      forms. What the bottom edge changes is drawn by `Sheet`'s code and read from its tokens, so every bottom sheet
+      of a host agrees: `sheet-radius` on the corners facing the page, the edge on the top only, the safe area, the
+      keyboard, floating with `sheet-float-max-width`, the grabber's look.
+    - **The dialog's motion.** It slides like a bottom `Sheet` but over `dialog-duration` and `dialog-animate`: the
+      root starts the motion as it opens, before its content (which picks the form) is made, so a component has one
+      timing, and a theme that stills or slows dialogs does so in both forms.
+    - **`closeOnSwipe` on `Dialog`, `grabber` on `DialogContent`**: `nsh/base`'s `Sheet`'s names and places, as
+      `Sheet` takes them (api-design.md A1), `false` by default (D3), and effective only presented as a bottom sheet
+      (a centered panel ignores them). Props, not tokens: as closing on the overlay, the kind of dialog decides
+      whether a swipe may throw it away (a form holding typed text may not). A closing swipe is reported as `Sheet`'s:
+      `onCancel`, then `onOpenChange` with `"swipe"`. `AlertDialog` takes neither: an alert is answered with a button,
+      as its overlay never closes it.
+    - **Header and footer.** `dialog-header-align` 0 start-aligns the header in a bottom sheet (a `SheetHeader` is
+      start-aligned; a phone's bottom sheet is too narrow for the 640 rule to mean anything). The footer takes the
+      host's bottom-sheet layout, `sheet-footer-layout` (by default a column of full-width buttons; 2, a row of
+      buttons sharing the width), rather than `dialog-footer-layout`, which is the centered panel's; the order stays
+      the dialog's (buttons written dismissing first: the confirming one on top of a column, at a row's end;
+      `dialog-footer-order` 1 reverses it), not a `SheetFooter`'s first-on-top column.

@@ -228,6 +228,7 @@
       "dialog-header-align": "0",
       "dialog-footer-layout": "0",
       "dialog-footer-order": "0",
+      "dialog-presentation": "0",
       "alert-dialog-max-width-sm": "calc(var(--spacing) * 80)",
       "alert-dialog-header-gap": "calc(var(--dialog-header-gap))",
       "alert-dialog-media-size": "calc(var(--spacing) * 16)",

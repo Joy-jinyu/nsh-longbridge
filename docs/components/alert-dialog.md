@@ -34,6 +34,7 @@ and back, screen readers; see dialog.md "Built on"). What differs from `Dialog`:
 | Press on the overlay | Closes (`closeOnBackdropPress`) | Never closes; still reported to `onCancel`. Not a prop |
 | Escape and back | Close (`closeOnEscape`), from a text field in it too (dialog.md Decisions 14) | Close (`closeOnEscape`, default true), reported as `"cancel"`; from a text field in it too |
 | Close button "×" | `showCloseButton` (default true) | None |
+| Presented as a bottom sheet (`dialog-presentation`) | Docked at the window's bottom; `closeOnSwipe` and `grabber` let a swipe close it | Docked the same way; never closed by a swipe, and no grabber (Decisions 6) |
 | Focus as it opens | Not moved (dialog.md, NSH gaps 2) | On the `AlertDialogCancel`, else on the first `AlertDialogAction` that can take it; on none while the Cancel is disabled or loading, or with `autoFocus={false}` |
 | Buttons | `DialogClose` | `AlertDialogCancel` (outline) and `AlertDialogAction` (default), both `Button`s that close it |
 
@@ -114,13 +115,14 @@ the same `dialog-*` tokens, plus the few of their own below. `AlertDialogCancel`
 | `pressPosition` | `press_position` | `Point?` / `Prop<Option<Point<Points>>>` | `null` | As `Dialog`: where, in the window, a pointer pressed what opens it when that is not its trigger (the press's `pagePosition`); the panel the app opens with `open` grows out of it and goes back into it (dialog.md "Motion", Decisions 15) |
 | `children` | `.child(..)` | elements | — | Usually one `AlertDialogContent`; made on each opening |
 
-No `closeOnBackdropPress`: an alert dialog is answered with a button, so a press outside does nothing.
+No `closeOnBackdropPress`: an alert dialog is answered with a button, so a press outside does nothing. No
+`closeOnSwipe` either, for the same reason: presented as a bottom sheet, a swipe does not close it (Decisions 6).
 
 ### `AlertDialogContent` props
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `size` | `size` | `Size` | `"md"` | `"sm"` (and `"xs"`): a narrow, centered alert with the buttons side by side; `"md"` (and `"lg"`): as wide as a dialog |
+| `size` | `size` | `Size` | `"md"` | `"sm"` (and `"xs"`): a narrow, centered alert with the buttons side by side; `"md"` (and `"lg"`): as wide as a dialog. Presented as a bottom sheet, both are as wide as the window; `sm` keeps its centered header and two equal columns |
 | `class` / `style` | `class` / `style` | | | The panel |
 | `overlayClass` / `overlayStyle` | `overlay_class` / `overlay_style` | | | The overlay |
 | `children` | `.child(..)` | elements | — | Header and footer |
@@ -185,7 +187,10 @@ no presses, from the pointer or the keys, so a Return pressed again during the e
 
 ## Pointer and touch
 
-As `Dialog`. On a phone (narrower than 640) a `md` alert stacks its buttons full width, the action on top
+As `Dialog`. With `dialog-presentation` 1, or 2 on a phone, it is presented as a bottom sheet (dialog.md
+"Presentation"): docked at the window's bottom, sliding up, its header start-aligned (centered at `sm`) and its buttons
+laid out as `sheet-footer-layout` says; a swipe never closes it and it draws no grabber. Centered, on a phone (narrower
+than 640) a `md` alert stacks its buttons full width, the action on top
 (`flex-col-reverse`), as iOS stacks more than two alert actions and Android's Material dialogs place the confirming
 action nearest the thumb; a `sm` alert keeps them side by side (iOS's two-button alert).
 
@@ -217,8 +222,11 @@ It reads every `dialog-*` token (dialog.md "Tokens"). Its own, generated from th
 - The panel, overlay, radius, shadow, padding, gaps, title and description of an alert dialog follow the `dialog-*`
   tokens: a theme that rounds dialogs rounds alerts too. A scope can still change them for alerts alone.
 - The media's corners are `radius-md` (`rounded-md`), not a token of its own.
-- A host's dialog conventions (`dialog-header-align`, `dialog-footer-layout`, `dialog-footer-order`) are `Dialog`'s
-  tokens and apply here too (dialog.md Decisions 16); `dialog-close-button-visible` does not, as an alert has no "×".
+- A host's dialog conventions (`dialog-header-align`, `dialog-footer-layout`, `dialog-footer-order`,
+  `dialog-presentation`) are `Dialog`'s tokens and apply here too (dialog.md Decisions 16 and 17);
+  `dialog-close-button-visible` does not, as an alert has no "×". Presented as a bottom sheet it reads `Sheet`'s
+  `sheet-radius`, `sheet-footer-layout`, `sheet-float-max-width` and `sheet-float-gap` as a dialog does, not the
+  grabber's tokens.
 
 ## Examples
 
@@ -318,3 +326,8 @@ Settled in review.
    (a web page asking to open a link) may appear while the user is pressing Return or Space for that content, and
    even Cancel taking the focus would let that key dismiss the question the user has not read. With `false` the focus
    stays where it was until the user moves it in with Tab; closing still gives it back.
+6. **Presented as a bottom sheet, but never swiped away.** `dialog-presentation` docks an alert as it docks a dialog
+   (dialog.md Decisions 17): a host's phone apps ask their questions where their other bottom sheets are. The alert's
+   rule stays: only its buttons, Escape and back close it, so it takes neither `closeOnSwipe` nor `grabber` (a
+   grabber would promise a swipe that does nothing), as it takes no `closeOnBackdropPress`. Its `pressPosition` is
+   not used there: the sheet slides up from the bottom edge.
