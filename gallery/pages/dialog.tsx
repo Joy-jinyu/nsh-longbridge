@@ -441,7 +441,7 @@ function BottomSheetDialog(props: { label: string; footerLayout: number; present
               <Text>Discard this draft?</Text>
             </DialogTitle>
             <DialogDescription>
-              <Text>Your changes will be lost. Swipe down or press Keep editing to go back.</Text>
+              <Text>Your changes will be lost. Press Keep editing to go back.</Text>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
