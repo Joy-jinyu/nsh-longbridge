@@ -18,7 +18,7 @@ use crate::{
         shadow,
         size::{Size, hit_slop},
         trigger,
-        typography::{font_size_token, label_or_as_is, line_height, medium},
+        typography::{font_size_token, font_weight, label_or_as_is, line_height},
     },
     theme::{
         Theme, Token, kind,
@@ -27,9 +27,10 @@ use crate::{
             ACCENT, ACCENT_FOREGROUND, BACKGROUND, BORDER, BORDER_WIDTH, CONTROL_HEIGHT_LG,
             CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, DESTRUCTIVE,
-            DESTRUCTIVE_FOREGROUND, FOREGROUND, INPUT, LINK_CURSOR, LINK_HOVER_UNDERLINE,
-            OPACITY_DISABLED, PRIMARY, PRIMARY_FOREGROUND, RADIUS_MD, RING, RING_INVALID,
-            RING_OPACITY, SCALE_ACTIVE, SECONDARY, SECONDARY_FOREGROUND,
+            DESTRUCTIVE_FOREGROUND, FONT_WEIGHT_MEDIUM, FOREGROUND, INPUT, LINK_CURSOR,
+            LINK_HOVER_UNDERLINE, MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, PRIMARY,
+            PRIMARY_FOREGROUND, RADIUS_MD, RING, RING_INVALID, RING_OPACITY, SCALE_ACTIVE,
+            SECONDARY, SECONDARY_FOREGROUND,
         },
         theme,
     },
@@ -118,6 +119,26 @@ tokens! {
     BUTTON_RING: Color = "button-ring" => |t| t.color(RING).opacity(t.number(RING_OPACITY)),
     /// The focus ring while `invalid`.
     BUTTON_RING_INVALID: Color = "button-ring-invalid" => |t| t.color(RING_INVALID),
+    /// The label's weight. Read when the button is made.
+    BUTTON_FONT_WEIGHT: Number = "button-font-weight" => |t| t.number(FONT_WEIGHT_MEDIUM),
+    /// The opacity of the whole button while `disabled` (not while
+    /// `loading`, which dims nothing).
+    BUTTON_OPACITY_DISABLED: Number = "button-opacity-disabled" => |t| t.number(OPACITY_DISABLED),
+    /// Which colors a `disabled` button takes: 0, its variant's own (at
+    /// `button-opacity-disabled`); 1, `button-disabled`,
+    /// `button-border-disabled` and `button-foreground-disabled`, whatever
+    /// the variant (a ghost or link button keeps no fill, an edge is drawn
+    /// only where the variant has one).
+    BUTTON_PRESENTATION_DISABLED: Number = "button-presentation-disabled" => |t| t.value(0.0),
+    /// The fill while `disabled`, with `button-presentation-disabled` 1:
+    /// `muted`.
+    BUTTON_DISABLED: Color = "button-disabled" => |t| t.color(MUTED),
+    /// The edge while `disabled` (the outline variant's), with
+    /// `button-presentation-disabled` 1.
+    BUTTON_BORDER_DISABLED: Color = "button-border-disabled" => |t| t.color(BUTTON_DISABLED),
+    /// The text and icons while `disabled`, with `button-presentation-disabled`
+    /// 1.
+    BUTTON_FOREGROUND_DISABLED: Color = "button-foreground-disabled" => |t| t.color(MUTED_FOREGROUND),
 }
 
 /// A button's look.
@@ -380,18 +401,47 @@ pub(crate) fn draw_with(
             || props.selected.get()
             || expanded.as_ref().is_some_and(|t| t.open())
     });
-    let fill = move || {
-        if lit.get() {
-            hover_fill(t, variant())
+    // Disabled in the disabled colors (`button-disabled`,
+    // `button-border-disabled`, `button-foreground-disabled`): drawn in
+    // them in every state, lit or under the pointer.
+    let flat_when_disabled = move || t.number(BUTTON_PRESENTATION_DISABLED) != 0.0;
+    let flat = move || props.disabled.get() && flat_when_disabled();
+    // The fill and text while no press or pointer lights it.
+    let idle_fill = move || {
+        if flat() {
+            disabled_fill(t, variant())
         } else {
             rest_fill(t, variant())
         }
     };
-    let foreground = move || {
-        if lit.get() {
-            hover_foreground(t, variant())
+    let idle_foreground = move || {
+        if flat() {
+            t.color(BUTTON_FOREGROUND_DISABLED)
         } else {
             rest_foreground(t, variant())
+        }
+    };
+    let fill = move || {
+        if lit.get() && !flat() {
+            hover_fill(t, variant())
+        } else {
+            idle_fill()
+        }
+    };
+    let foreground = move || {
+        if lit.get() && !flat() {
+            hover_foreground(t, variant())
+        } else {
+            idle_foreground()
+        }
+    };
+    let edge = move || {
+        if flat() {
+            t.color(BUTTON_BORDER_DISABLED)
+        } else if props.invalid.get() {
+            t.color(BUTTON_BORDER_INVALID)
+        } else {
+            t.color(BUTTON_OUTLINE_BORDER)
         }
     };
     // A `Kbd` inside takes its colors from the text's (`components::kbd`).
@@ -427,18 +477,12 @@ pub(crate) fn draw_with(
         .h(height)
         .style_when(props.icon_only, move |s| s.w(height))
         .px(padding)
-        .border_color(move || {
-            if props.invalid.get() {
-                t.color(BUTTON_BORDER_INVALID)
-            } else {
-                t.color(BUTTON_OUTLINE_BORDER)
-            }
-        })
+        .border_color(edge)
         .bg(fill)
         .text_color(foreground)
         .text_size(font_size)
         .line_height(move || line_height(font_size()))
-        .font_weight(medium(t))
+        .font_weight(font_weight(t, BUTTON_FONT_WEIGHT))
         .whitespace_nowrap()
         .inline_style(move || {
             let level = if variant() == ButtonVariant::Outline {
@@ -452,14 +496,14 @@ pub(crate) fn draw_with(
             s.style_when(link_underline, |s| s.underline().underline_offset(px(4.0)))
                 .bg(move || {
                     if idle() {
-                        rest_fill(t, variant())
+                        idle_fill()
                     } else {
                         hover_fill(t, variant())
                     }
                 })
                 .text_color(move || {
                     if idle() {
-                        rest_foreground(t, variant())
+                        idle_foreground()
                     } else {
                         hover_foreground(t, variant())
                     }
@@ -469,7 +513,7 @@ pub(crate) fn draw_with(
             press_by(
                 s.bg(move || {
                     if idle() {
-                        rest_fill(t, variant())
+                        idle_fill()
                     } else {
                         hover_fill(t, variant())
                     }
@@ -501,14 +545,14 @@ pub(crate) fn draw_with(
     // `Button` has an `expanded` prop, whose setter comes first.
     let root = Styled::expanded(root, move |s| {
         s.bg(move || {
-            if in_place() && !pointed() {
+            if flat() || (in_place() && !pointed()) {
                 fill()
             } else {
                 hover_fill(t, variant())
             }
         })
         .text_color(move || {
-            if in_place() && !pointed() {
+            if flat() || (in_place() && !pointed()) {
                 foreground()
             } else {
                 hover_foreground(t, variant())
@@ -524,8 +568,31 @@ pub(crate) fn draw_with(
         )
     })
     .disabled_style(move |s| {
-        s.opacity(move || t.number(OPACITY_DISABLED))
+        // Disabled by an `nsh/base` container (a `Toolbar`) as well as by
+        // its own prop: the colors follow the state, not only `disabled`.
+        s.opacity(move || t.number(BUTTON_OPACITY_DISABLED))
             .style_when(link, |s| s.no_underline())
+            .bg(move || {
+                if flat_when_disabled() {
+                    disabled_fill(t, variant())
+                } else {
+                    fill()
+                }
+            })
+            .text_color(move || {
+                if flat_when_disabled() {
+                    t.color(BUTTON_FOREGROUND_DISABLED)
+                } else {
+                    foreground()
+                }
+            })
+            .border_color(move || {
+                if flat_when_disabled() {
+                    t.color(BUTTON_BORDER_DISABLED)
+                } else {
+                    edge()
+                }
+            })
     });
     // Presses are heard on the root, with their data (`foundation::press`).
     let reports = Reports {
@@ -644,6 +711,15 @@ pub(crate) fn rest_fill(t: Theme, variant: ButtonVariant) -> AdaptiveColor {
         ButtonVariant::Outline => t.color(BUTTON_OUTLINE),
         ButtonVariant::Destructive => t.color(BUTTON_DESTRUCTIVE),
         ButtonVariant::Ghost | ButtonVariant::Link => AdaptiveColor::TRANSPARENT,
+    }
+}
+
+/// A disabled button's fill with `button-presentation-disabled` 1: a ghost or
+/// link button, which has none at rest, keeps none.
+fn disabled_fill(t: Theme, variant: ButtonVariant) -> AdaptiveColor {
+    match variant {
+        ButtonVariant::Ghost | ButtonVariant::Link => AdaptiveColor::TRANSPARENT,
+        _ => t.color(BUTTON_DISABLED),
     }
 }
 

@@ -43,10 +43,10 @@ In classes: `animate-pulse rounded-md bg-accent`.
 |---|---|
 | Fill | `skeleton` |
 | Corners | `skeleton-radius`; a round avatar placeholder takes `class="rounded-full"` (`class` is merged last and wins over the token) |
-| Animation | Tailwind's `animate-pulse`: 2 s per cycle, `cubic-bezier(0.4, 0, 0.6, 1)`, opacity 1 → 0.5 → 1, endless, while `skeleton-animate` is not 0 and nothing stops it (see "States"). NSH supports `animate-pulse` |
+| Animation | Tailwind's `animate-pulse`: `skeleton-duration` (2000 ms, Tailwind's 2 s) per cycle, `cubic-bezier(0.4, 0, 0.6, 1)`, opacity 1 → 0.5 → 1, endless, while `skeleton-animate` is not 0 and nothing stops it (see "States"). Drawn as NSH's `Pulse` keyframes with that duration, which with 2000 ms is `animate-pulse` |
 
-The animation's period and curve are no tokens: they are Tailwind's fixed values, and NSH tokens cannot hold a curve.
-`skeleton-animate` only turns the pulse on (1) or off (0).
+The period is `skeleton-duration`; the curve is no token, as NSH tokens cannot hold a curve. `skeleton-animate` only
+turns the pulse on (1) or off (0); `skeleton-duration` 0 or less also stills it.
 
 ## States
 
@@ -57,7 +57,7 @@ The animation's period and curve are no tokens: they are Tailwind's fixed values
 - **Out of sight**: no pulse while the app is not visible (`lifecycle()` is `background`: its windows minimized, covered
   or hidden, a hidden browser tab), nor while the app pauses the library's loops; it pulses again when that ends. See
   "Pausing".
-- **`skeleton-animate` 0**: no pulse, for the app or for a `ThemeScope`.
+- **`skeleton-animate` 0**, or `skeleton-duration` 0 or less: no pulse, for the app or for a `ThemeScope`.
 - No hover / active / focus / disabled.
 
 ## Pausing
@@ -99,6 +99,7 @@ Values are those of `nsh/base`'s default theme.
 |---|---|---|---|
 | `skeleton` | color | `accent` |  |
 | `skeleton-radius` | length | `radius-md` | 8 |
+| `skeleton-duration` | number | `2000` | 2000 |
 | `skeleton-animate` | number | `1` | 1 |
 <!-- /tokens -->
 

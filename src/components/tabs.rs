@@ -39,7 +39,7 @@ use crate::{
         press::{PressEvent, Reports, press_by},
         shadow,
         size::{Size, pointer},
-        typography::{font_size_token, label_or_as_is, line_height, medium, semibold},
+        typography::{font_size_token, font_weight, label_or_as_is, line_height, medium, semibold},
     },
     theme::{
         TRANSPARENT, Token,
@@ -49,9 +49,10 @@ use crate::{
         semantic::{
             ACCENT, BACKGROUND, BORDER, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_TOUCH_MD,
-            CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS, FOREGROUND, INPUT,
-            MUTED, MUTED_FOREGROUND, OPACITY_DISABLED, PRIMARY, RADIUS_LG, RADIUS_SM, RADIUS_XL,
-            RING, RING_OPACITY, RING_WIDTH, SCALE_ACTIVE_SM, TEXT_XL,
+            CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS,
+            FONT_WEIGHT_MEDIUM, FOREGROUND, INPUT, MUTED, MUTED_FOREGROUND, OPACITY_DISABLED,
+            PRIMARY, RADIUS_LG, RADIUS_SM, RADIUS_XL, RING, RING_OPACITY, RING_WIDTH,
+            SCALE_ACTIVE_SM, TEXT_XL,
         },
         theme,
     },
@@ -88,6 +89,11 @@ tokens! {
     /// A trigger's text and icon at rest: `foreground` at 60 %,
     /// `muted-foreground` in the dark.
     TABS_TRIGGER_FOREGROUND: Color = "tabs-trigger-foreground" => |t| t.light_dark(t.color(FOREGROUND).opacity(0.6), t.color(MUTED_FOREGROUND)),
+    /// A trigger's label weight (and the "More" button's). Read when the
+    /// trigger is made.
+    TABS_TRIGGER_FONT_WEIGHT: Number = "tabs-trigger-font-weight" => |t| t.number(FONT_WEIGHT_MEDIUM),
+    /// The selected trigger's label weight. Read when the trigger is made.
+    TABS_TRIGGER_SELECTED_FONT_WEIGHT: Number = "tabs-trigger-selected-font-weight" => |t| t.number(TABS_TRIGGER_FONT_WEIGHT),
     /// A trigger's text and icon under the pointer.
     TABS_TRIGGER_HOVER_FOREGROUND: Color = "tabs-trigger-hover-foreground" => |t| t.color(FOREGROUND),
     /// The selected trigger's fill (the `default` variant): `background`,
@@ -716,7 +722,7 @@ fn more_menu(
                     text(move || labels::text(Label::MoreTabs))
                         .text_size(font_size)
                         .line_height(move || line_height(font_size()))
-                        .font_weight(medium(t))
+                        .font_weight(font_weight(t, TABS_TRIGGER_FONT_WEIGHT))
                         .whitespace_nowrap(),
                 )
                 .child(icon_view(
@@ -1317,7 +1323,10 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 .text_color(foreground)
                 .text_size(font_size)
                 .line_height(move || line_height(font_size()))
-                .font_weight(medium(t))
+                .font_weight(font_weight(t, TABS_TRIGGER_FONT_WEIGHT))
+                .style_when(selected, move |s| {
+                    s.font_weight(font_weight(t, TABS_TRIGGER_SELECTED_FONT_WEIGHT))
+                })
                 .whitespace_nowrap()
                 .hover(move |s| s.text_color(lit))
                 // Held: the hover's text (a touch screen's only feedback

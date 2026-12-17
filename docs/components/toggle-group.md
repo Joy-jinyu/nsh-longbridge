@@ -131,7 +131,9 @@ Sizes: Toggle's (24 / 28 / 32 / 36, touch 32 / 36 / 40 / 48), Button's heights.
 
 The items take Toggle's states (rest, hover, pressed down, on, focus-visible, disabled), with the group's variant. On
 a joined outline group, a focused item turns the edges it draws `toggle-border-focus` (not the start line, which is
-its neighbor's), and its ring, raised above the neighbors, goes around all of it. The group itself has
+its neighbor's), and its ring, raised above the neighbors, goes around all of it. A pressed item turns the edges it
+draws `toggle-pressed-border` the same way: its start line stays its neighbor's color, which shows only when a theme
+sets `toggle-pressed-border` apart from `toggle-outline-border`. The group itself has
 no state but `disabled`, which disables its items (each at `opacity-disabled`), and `invalid`.
 
 While the group is `invalid` (its own, or its [Field](field.md)'s), the edges of `outline` items are

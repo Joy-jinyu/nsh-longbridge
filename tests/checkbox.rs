@@ -405,3 +405,32 @@ fn the_box_sinks_and_rises_over_the_duration() {
     let mid = scale_at(sunk, &up, 75.0);
     assert!(mid > 0.9 && mid < 1.0, "on its way up: {mid}");
 }
+
+/// A checkbox with the default edge and one with a wider edge.
+#[component]
+fn Edges() -> impl IntoElement {
+    view().child(checkbox().child("Thin")).child(
+        theme_scope()
+            .tokens(ScopeTokens::new().set("checkbox-border-width", "2px"))
+            .child(checkbox().child("Thick")),
+    )
+}
+
+/// The box's top edge's width.
+fn edge(app: &Headless, id: NodeId) -> f32 {
+    app.screen()
+        .view_style(&format!("view:{}", id))
+        .unwrap()
+        .unwrap()
+        .border_widths[0]
+        .0
+}
+
+/// The edge is `checkbox-border-width`: `border-width` (1) by default, as
+/// before the token.
+#[test]
+fn the_edge_takes_its_width_token() {
+    let app = start::<Edges>(true);
+    assert_eq!(edge(&app, indicator(&app, "role:checkbox[Thin]")), 1.0);
+    assert_eq!(edge(&app, indicator(&app, "role:checkbox[Thick]")), 2.0);
+}

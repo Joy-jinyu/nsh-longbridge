@@ -54,7 +54,7 @@ G4).
 | `icon` | `icon` | `IconName` | — | An icon before the content (the library's names: `"plus"`, `"arrow-right"`, …) |
 | `iconEnd` | `icon_end` | `IconName` | — | An icon after the content (a menu's `chevron-down`, a next step's `arrow-right`) |
 | `loading` | `loading` | `boolean` | `false` | The action is running: a spinner replaces `icon` (or comes first without one), no presses, no hover or press feedback, **not dimmed**, announced as busy |
-| `disabled` | `disabled` | `boolean` | `false` | No presses, no hover or press feedback, at `opacity-disabled`; the cursor stays an arrow |
+| `disabled` | `disabled` | `boolean` | `false` | No presses, no hover or press feedback, at `button-opacity-disabled` (`opacity-disabled`); the cursor stays an arrow |
 | `invalid` | `invalid` | `boolean` | `false` | The app's checks fail (a form's submit with errors): the outline variant's edge turns `destructive`; the focus ring uses `button-ring-invalid` |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers say when the content is not enough (always for icon-only). Icon-only and loading without one: "Loading" (`labels`) |
 | `accessibilityHint` | `accessibility_hint` | `string` | — | What pressing it does, for screen readers |
@@ -146,7 +146,8 @@ States).
 - Paddings and gaps are multiples of `spacing`. The gap between the icon and the label is 4 at `xs` and `sm`, 8 at
   `md` and `lg` (gpui-kit's Design Guides), shared with Toggle, a tab and Pagination's Previous and Next. With an icon (`icon`, `iconEnd` or loading) both sides shrink
   (`has-[>svg]`), so the icon and the text sit balanced.
-- Type is `font-size-*`, its line height from foundation's `line_height`; weight `font-weight-medium` (500).
+- Type is `font-size-*`, its line height from foundation's `line_height`; weight `button-font-weight`
+  (`font-weight-medium`, 500).
 - Icons are `icon-size-*` (12 / 14 / 16 / 16), paired with the type. The button puts its `size` in context, so an
   `Icon` among its children without a size follows it. `sm` uses 14, not 16, next to 13pt type, so the icon does not
   outweigh the label.
@@ -160,10 +161,32 @@ States).
 | active (pressed) | The hover fill, and a sink to `scale-active` (0.97; foundation's `press_by`; no scaling with reduced motion) | — |
 | focus-visible | A `ring-width` (3) ring of `button-ring` (`ring` at 50%) outside the button, taking no layout; the outline variant's edge turns `button-border-focus`. `destructive` uses `button-destructive-ring`. On touch screens only the edge changes | Keyboard focus only |
 | invalid | The outline variant's edge is `button-border-invalid`; the focus ring `button-ring-invalid` | Not announced (a button holds no form value) |
-| disabled | `opacity-disabled` (0.5), no hover, no sink. The same when a disabled `Toolbar` disables it: NSH matches no `hover:` or `active:` style on a disabled view, whoever disabled it | No presses, no focus; a tooltip still shows under the pointer |
+| disabled | Its variant's colors at `button-opacity-disabled` (`opacity-disabled`, 0.5), no hover, no sink. With `button-presentation-disabled` 1, the `button-disabled` fill, `button-border-disabled` edge and `button-foreground-disabled` text in every variant (see "Disabled look" below). The same when a disabled `Toolbar` disables it: NSH matches no `hover:` or `active:` style on a disabled view, whoever disabled it | No presses, no focus; a tooltip still shows under the pointer |
 | loading | The spinner replaces the leading icon, **not dimmed**, no hover, no sink | No `onPress`, from the keyboard either: Return or Space on the focused button gives no feedback (no sink, no fill), the spinner and the busy state already saying it is at work; announced as busy; still focusable, so the focus is not lost while it works |
 | expanded | The hover fill (and text color) of its variant, held while the popup it opens is open (a `Dialog`, `AlertDialog`, `Popover` or menu trigger); no sink | Set by the popup on its trigger (`accessibilityState.expanded`); drawn with NSH's `expanded` styles (Rust `.expanded_style(..)`, Tailwind `aria-expanded:`); announced as expanded. When the trigger slot's view holds that state instead (a TSX trigger), the overlay's open state reaches the button through `foundation::trigger` (popover.md, NSH gaps 7). The `expanded` prop gives the same look to a button whose popup the app shows itself; with `hasPopup` it is announced too (`nsh/base`'s `expanded` and `hasPopup`). With `expandable` it is announced and not drawn: the button keeps its rest look, and its hover look under the pointer |
 | selected | The same hover fill and text color, held while `selected` | Announced as selected (`nsh/base`'s `selected`); presses still reach `onPress`, and the app changes the value |
+
+### Disabled look
+
+By default a disabled button keeps its variant's colors and the whole button is drawn at `button-opacity-disabled`
+(`opacity-disabled`, 0.5), as shadcn/ui's `disabled:opacity-50`. A design system whose disabled buttons have colors of
+their own, the same in every variant (a flat grey fill with muted text, as on many phones), sets:
+
+| Token | Set to | Draws |
+|---|---|---|
+| `button-presentation-disabled` | `1` | The three colors below instead of the variant's, lit, selected or expanded alike |
+| `button-disabled` | a color (default `muted`) | The fill of `default`, `secondary`, `outline` and `destructive`; `ghost` and `link`, which have no fill at rest, keep none |
+| `button-border-disabled` | a color (default `button-disabled`) | The edge, where the variant draws one (`outline`) |
+| `button-foreground-disabled` | a color (default `muted-foreground`) | The text, icons and spinner |
+| `button-opacity-disabled` | `1` | No dimming on top of those colors |
+
+```json
+{ "button-presentation-disabled": "1", "button-opacity-disabled": "1", "button-disabled": "var(--border)",
+  "button-border-disabled": "var(--border)",
+  "button-foreground-disabled": "color-mix(in oklab, var(--muted-foreground) 60%, transparent)" }
+```
+
+A button a disabled `Toolbar` disables takes the same colors.
 
 Colors, shadow and the sink transition over `duration` (150ms, `cubic-bezier(0.4, 0, 0.2, 1)`, Tailwind's
 `transition-all`); with reduced motion they take no time. The spinner stops while the app is out of sight or
@@ -241,10 +264,16 @@ Values are those of `nsh/base`'s default theme.
 | `button-border-invalid` | color | `destructive` |  |
 | `button-ring` | color | `ring × ring-opacity` |  |
 | `button-ring-invalid` | color | `ring-invalid` |  |
+| `button-font-weight` | number | `font-weight-medium` | 500 |
+| `button-opacity-disabled` | number | `opacity-disabled` | 0.5 |
+| `button-presentation-disabled` | number | `0` | 0 |
+| `button-disabled` | color | `muted` |  |
+| `button-border-disabled` | color | `button-disabled` |  |
+| `button-foreground-disabled` | color | `muted-foreground` |  |
 <!-- /tokens -->
 
 Other tokens it reads: `spacing` (gaps, and the padding taken off beside an icon), `font-size-*`, `icon-size-*`,
-`font-weight-medium`, `border-width`, `ring-width`, `opacity-disabled`, `touch-target`, `shadow`, and for `link`
+`border-width`, `ring-width`, `touch-target`, `shadow`, and for `link`
 `link-cursor` and `link-hover-underline`.
 
 ## Examples
@@ -311,7 +340,7 @@ button()
   it), off the button's middle, and a `labelStyle` shorter than the words cut them on the platforms.
   `Child::is_text` (longbridge/nsh#3769) tells them apart; this repository builds against it through the
   `[patch.crates-io]` in `Cargo.toml`, and the minimum `nsh-core` goes up to the release that has it.
-- **G2: font weight is not bindable.** `font_weight` takes a static value, so `font-weight-medium` is read when the
+- **G2: font weight is not bindable.** `font_weight` takes a static value, so `button-font-weight` is read when the
   button is built; a `setTheme` that changes it applies once the button is built again. Every other token is a
   binding and applies at once. The underline and the cursor take no binding either (`underline()`, `cursor()`): each
   is a layer the `variant` and `link-cursor` / `link-hover-underline` switch (`style_when`), so a `variant` changed to
@@ -352,6 +381,11 @@ button()
   effect, as a held key does not repeat the press. It is every pressable's (`Button`, `Toggle`, `Switch`, `Checkbox`,
   a `RadioGroupItem`, a menu's trigger), not the library's. [Checkbox](checkbox.md)'s NSH gaps 5 is about Return on a
   checkbox or a radio.
+- **G10: a view cannot read whether a container disabled it.** NSH gives a style for the disabled state
+  (`disabled_style`) but no signal of it. The button's own fill, edge and text follow a disabled `Toolbar` through that
+  style; a `Kbd` inside takes its colors from a value the button computes, which sees only the button's own
+  `disabled`. So with `button-presentation-disabled` 1, a `Kbd` in a button a disabled `Toolbar` disables keeps the
+  variant's text color (dimmed by `button-opacity-disabled`, as by default).
 
 ## Decisions
 
@@ -363,6 +397,16 @@ button()
   set (or a design's own glyph) gives the icon as an element child, and the square is the same as with `icon`. Only
   without `icon`: with both, `icon` is the icon and the children stay hidden, as before. String children stay hidden
   either way: an icon-only button's name is its `accessibilityLabel`, not a label drawn beside the icon.
+- **The disabled colors are switched on by a number token, `button-presentation-disabled`.** The default look (each
+  variant's own colors, dimmed) cannot be one color token's default: the fill differs by variant, and a token has no
+  "unset" value. A switch keeps every existing theme's look and lets a design system give all variants one disabled
+  look with three color tokens, instead of three tokens per variant. Its name is the property, then the state
+  ([tokens.md](../tokens.md), "Component tokens"), and the property is `presentation`, as `menu-presentation`'s: it
+  picks between two whole looks rather than naming a color, so it does not read as one.
+- **The disabled look, the label's weight and the dimming are plain tokens, not host conventions**, as a toast's
+  padding and title weight are ([Toast](toast.md), Decisions 23): `button-presentation-disabled`, the disabled
+  colors, `button-opacity-disabled` and `button-font-weight` neither draw nor leave out a part, nor change how a
+  button behaves.
 - **`loading` replaces the leading icon and does not dim.** With an `icon` the width stays the same; dimming would read
   as disabled.
 - **The cursor is an arrow** except for `link`, as desktop apps do.

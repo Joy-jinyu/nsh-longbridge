@@ -31,7 +31,7 @@ icon button, loading button.
 | `icon` | `icon` | `IconName` | — | An icon before the content (the library's names: `"plus"`, `"arrow-right"`, …) |
 | `iconEnd` | `icon_end` | `IconName` | — | An icon after the content (a menu's `chevron-down`, a next step's `arrow-right`) |
 | `loading` | `loading` | `boolean` | `false` | The action is running: a spinner replaces `icon` (or comes first without one), no presses, no hover or press feedback, **not dimmed**, announced as busy |
-| `disabled` | `disabled` | `boolean` | `false` | No presses, no hover or press feedback, at `opacity-disabled`; the cursor stays an arrow |
+| `disabled` | `disabled` | `boolean` | `false` | No presses, no hover or press feedback, at `button-opacity-disabled` (`opacity-disabled`); the cursor stays an arrow |
 | `invalid` | `invalid` | `boolean` | `false` | The app's checks fail (a form's submit with errors): the outline variant's edge turns `destructive`; the focus ring uses `button-ring-invalid` |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers say when the content is not enough (always for icon-only). Icon-only and loading without one: "Loading" (`labels`) |
 | `accessibilityHint` | `accessibility_hint` | `string` | — | What pressing it does, for screen readers |
@@ -147,7 +147,7 @@ button()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `button-radius`, `button-height-xs`, `button-height-sm`, `button-height-md`, `button-height-lg`, `button-padding-x-xs`, `button-padding-x-sm`, `button-padding-x-md`, `button-padding-x-lg`, `button-default`, `button-default-foreground`, `button-default-hover`, `button-secondary`, `button-secondary-foreground`, `button-secondary-hover`, `button-outline`, `button-outline-foreground`, `button-outline-border`, `button-outline-hover`, `button-outline-hover-foreground`, `button-outline-shadow`, `button-ghost-foreground`, `button-ghost-hover`, `button-ghost-hover-foreground`, `button-destructive`, `button-destructive-foreground`, `button-destructive-hover`, `button-destructive-ring`, `button-link-foreground`, `button-border-focus`, `button-border-invalid`, `button-ring`, `button-ring-invalid`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `button-radius`, `button-height-xs`, `button-height-sm`, `button-height-md`, `button-height-lg`, `button-padding-x-xs`, `button-padding-x-sm`, `button-padding-x-md`, `button-padding-x-lg`, `button-default`, `button-default-foreground`, `button-default-hover`, `button-secondary`, `button-secondary-foreground`, `button-secondary-hover`, `button-outline`, `button-outline-foreground`, `button-outline-border`, `button-outline-hover`, `button-outline-hover-foreground`, `button-outline-shadow`, `button-ghost-foreground`, `button-ghost-hover`, `button-ghost-hover-foreground`, `button-destructive`, `button-destructive-foreground`, `button-destructive-hover`, `button-destructive-ring`, `button-link-foreground`, `button-border-focus`, `button-border-invalid`, `button-ring`, `button-ring-invalid`, `button-font-weight`, `button-opacity-disabled`, `button-presentation-disabled`, `button-disabled`, `button-border-disabled`, `button-foreground-disabled`.
 
 ## Full spec
 

@@ -105,6 +105,40 @@ fn it_is_still_with_reduced_motion_and_follows_the_setting() {
     assert!(pulses(&app, &styles, "id:line"));
 }
 
+/// A skeleton at the default pace, one at another and one whose duration
+/// stills it.
+#[component]
+fn Paces() -> impl IntoElement {
+    view()
+        .items_start()
+        .gap(px(8.0))
+        .child(skeleton().test_id("default").h(px(16.0)).w(px(100.0)))
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("skeleton-duration", "1000"))
+                .child(skeleton().test_id("fast").h(px(16.0)).w(px(100.0))),
+        )
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("skeleton-duration", "0"))
+                .child(skeleton().test_id("none").h(px(16.0)).w(px(100.0))),
+        )
+}
+
+#[test]
+fn a_pulse_takes_skeleton_duration() {
+    let (app, styles) = start_styled::<Paces>(true);
+    let pulse = |id: &str| style(&app, &styles, &format!("id:{id}")).animation;
+    // As before the token: Tailwind's `animate-pulse`, 2 s along its curve.
+    let default = pulse("default").expect("pulses");
+    assert_eq!(default.keyframes, Keyframes::Pulse);
+    assert_eq!(default.duration, 2000.0);
+    assert_eq!(default.easing, [0.4, 0.0, 0.6, 1.0]);
+    assert_eq!(default.iterations, None);
+    assert_eq!(pulse("fast").expect("pulses").duration, 1000.0);
+    assert!(pulse("none").is_none(), "skeleton-duration: 0");
+}
+
 /// Nobody sees a hidden app's skeletons: no endless animation keeps its
 /// clock running.
 #[test]

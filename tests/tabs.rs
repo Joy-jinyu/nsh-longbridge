@@ -1991,3 +1991,44 @@ fn a_tab_made_later_keeps_its_place_in_the_row() {
             .unwrap()
     );
 }
+
+/// Tabs at the default weights, and in a scope that sets a trigger's and
+/// the selected trigger's weights apart.
+#[component]
+fn Weights() -> impl IntoElement {
+    let list = |a: &'static str, b: &'static str| {
+        tabs().default_value(Some(SharedString::from("a"))).child(
+            tabs_list()
+                .accessibility_label(a)
+                .child(tabs_trigger().value("a").child(a))
+                .child(tabs_trigger().value("b").child(b)),
+        )
+    };
+    view().items_start().child(list("Alpha", "Beta")).child(
+        theme_scope()
+            .tokens(
+                ScopeTokens::new()
+                    .set("tabs-trigger-font-weight", "400")
+                    .set("tabs-trigger-selected-font-weight", "600"),
+            )
+            .child(list("Gamma", "Delta")),
+    )
+}
+
+fn weight(app: &Headless, words: &str) -> u16 {
+    app.screen()
+        .span_style(&format!("text:{words}"))
+        .unwrap()
+        .font_weight
+}
+
+#[test]
+fn a_trigger_and_the_selected_one_take_their_weight_tokens() {
+    let mut app = start::<Weights>(true);
+    // As before the tokens: `font-weight-medium` selected or not.
+    assert_eq!((weight(&app, "Alpha"), weight(&app, "Beta")), (500, 500));
+    assert_eq!((weight(&app, "Gamma"), weight(&app, "Delta")), (600, 400));
+    // The selected weight follows the selection.
+    app.press("role:tab[Delta]").unwrap();
+    assert_eq!((weight(&app, "Gamma"), weight(&app, "Delta")), (400, 600));
+}

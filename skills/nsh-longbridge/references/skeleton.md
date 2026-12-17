@@ -54,7 +54,7 @@ In Rust `skeleton()` implements `Styled`: size and corners chain on it and win o
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `skeleton`, `skeleton-radius`, `skeleton-animate`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `skeleton`, `skeleton-radius`, `skeleton-duration`, `skeleton-animate`.
 
 ## Full spec
 

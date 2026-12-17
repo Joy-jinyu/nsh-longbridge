@@ -19,6 +19,9 @@ tokens! {
     SKELETON: Color = "skeleton" => |t| t.color(ACCENT),
     /// The block's corner radius (`class="rounded-full"` for a round one).
     SKELETON_RADIUS: Length = "skeleton-radius" => |t| t.length(RADIUS_MD),
+    /// How long one pulse takes, in milliseconds (Tailwind's
+    /// `animate-pulse`: 2 s); 0 or less, no pulse.
+    SKELETON_DURATION: Number = "skeleton-duration" => |t| t.value(2000.0),
     /// Whether the block pulses (1) or stays still (0).
     SKELETON_ANIMATE: Number = "skeleton-animate" => |t| t.value(1.0),
 }
@@ -41,13 +44,31 @@ pub fn Skeleton(_props: SkeletonProps, _cx: Scope<NoEvent>) -> impl IntoElement 
     // An endless animation keeps the display's clock running: it is on
     // only while it is wanted and can be seen.
     let pulses = computed(move || {
-        t.number(SKELETON_ANIMATE) != 0.0 && !reduce_motion() && !motion::loops_paused()
+        t.number(SKELETON_ANIMATE) != 0.0
+            && t.number(SKELETON_DURATION) > 0.0
+            && !reduce_motion()
+            && !motion::loops_paused()
     });
     view()
         .rounded(move || t.length(SKELETON_RADIUS))
         .bg(move || t.color(SKELETON))
-        .style_when(move || pulses.get(), |s| s.animate_pulse())
+        .style_with(move |s| {
+            if pulses.get() {
+                s.animation(pulse(t.number(SKELETON_DURATION)))
+            } else {
+                s
+            }
+        })
         .pointer_events(PointerEvents::None)
         .accessible(false)
         .accessibility_elements_hidden(true)
+}
+
+/// Tailwind's `animate-pulse` (opacity 1 → 0.5 → 1, endless, its curve)
+/// over `ms` per pulse: `animate_pulse()` with its 2 s taken from
+/// `skeleton-duration`.
+fn pulse(ms: f32) -> KeyframeAnimation {
+    KeyframeAnimation::new(Keyframes::Pulse)
+        .duration(ms)
+        .easing([0.4, 0.0, 0.6, 1.0])
 }

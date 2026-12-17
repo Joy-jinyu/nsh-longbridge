@@ -15,6 +15,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  ThemeScope,
 } from "nsh-longbridge";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
@@ -67,6 +68,12 @@ export function CheckboxPage() {
 
       <Section title="A box alone" description="In a table row it names itself to screen readers; on touch screens it takes presses up to 44 points around it.">
         <TableDemo />
+      </Section>
+
+      <Section title="Round" description="A set checkbox-radius of half the side or more makes the box a circle, for a design system whose checkboxes are round.">
+        <Demo>
+          <RoundDemo />
+        </Demo>
       </Section>
 
       <TokensSection prefix="checkbox" component="Checkbox" />
@@ -238,5 +245,17 @@ function TableDemo() {
       </View>
       <Text class="self-center text-xs text-muted-foreground">{`${picked().length} of ${rows.length} selected`}</Text>
     </Demo>
+  );
+}
+
+function RoundDemo() {
+  const on = signal(true);
+  return (
+    <ThemeScope class="flex-row gap-4" tokens={{ "checkbox-radius": "9999px" }}>
+      <Checkbox checked={on()} onChange={({ checked }) => on.set(checked)}>
+        Round
+      </Checkbox>
+      <Checkbox indeterminate>Some</Checkbox>
+    </ThemeScope>
   );
 }

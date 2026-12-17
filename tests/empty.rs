@@ -435,3 +435,29 @@ fn the_tiles_icon_is_media_foreground() {
         common::dark(EMPTY_MEDIA_FOREGROUND)
     );
 }
+
+/// A title at the default weight and one in a scope that sets its weight.
+#[component]
+fn TitleWeights() -> impl IntoElement {
+    view()
+        .child(empty().child(empty_header().child(empty_title().child("Plain title"))))
+        .child(
+            theme_scope()
+                .tokens(ScopeTokens::new().set("empty-title-font-weight", "600"))
+                .child(empty().child(empty_header().child(empty_title().child("Bold title")))),
+        )
+}
+
+#[test]
+fn the_title_takes_its_weight_token() {
+    let app = start::<TitleWeights>(true);
+    let weight = |words: &str| {
+        app.screen()
+            .span_style(&format!("text:{words}"))
+            .unwrap()
+            .font_weight
+    };
+    // As before the token: `font-weight-medium`.
+    assert_eq!(weight("Plain title"), 500);
+    assert_eq!(weight("Bold title"), 600);
+}
