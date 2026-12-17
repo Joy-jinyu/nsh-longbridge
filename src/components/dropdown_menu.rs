@@ -699,8 +699,8 @@ fn check_box(
 ) -> View {
     let side = move || t.length(check_size_token(size.get()));
     // An indicator the app colors (`indicatorClass` / `indicatorStyle`)
-    // keeps a check that takes the box's color, as before: `check_icon`'s
-    // colors are typed styles, which no class of the app's can beat.
+    // keeps a check that takes the box's color, as before: `check_icon`
+    // sets its own color, which a color the box inherits cannot reach.
     let app_colored = move || class.with(Option::is_some) || style.with(|s| *s != Style::default());
     let mark = move || {
         checked().then(|| {

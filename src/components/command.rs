@@ -545,7 +545,7 @@ fn row(
                 }
             };
             let end = move || t.length(MENU_ITEM_PADDING_X);
-            let below = move || row_pad_y(t, size.get());
+            let below = move || menu::item_pad_y(t, size.get());
             vec![menu::item_separator(t, start, end, below).into_element()]
         };
         view()
@@ -565,14 +565,6 @@ fn row(
                 separator,
             ))
     }
-}
-
-/// The space a row of `size` keeps above and below its label's line: a
-/// one-line row's (`menu.rs`'s `item_pad_y`, private there), where the
-/// line between rows sits under the content.
-fn row_pad_y(t: Theme, size: Size) -> Points {
-    let line = line_height(t.length(item_font_size_token(size)));
-    ((t.length(item_height_token(size)) - line) / 2.0).max(px(0.0))
 }
 
 /// The props of [`CommandDialog`].

@@ -42,9 +42,8 @@ use crate::{
         input::{self, input, vertical_hit_slop},
         select::SELECT_TRIGGER_HOVER,
         sheet::{
-            SHEET_CLOSE_FOREGROUND, SHEET_CLOSE_ICON_SIZE, SHEET_CLOSE_OFFSET, SHEET_CLOSE_OPACITY,
-            SHEET_FOREGROUND, SHEET_GRABBER, SHEET_GRABBER_HEIGHT, SHEET_GRABBER_WIDTH,
-            SHEET_PADDING, SHEET_TITLE_FONT_SIZE,
+            self, SHEET_CLOSE_FOREGROUND, SHEET_CLOSE_ICON_SIZE, SHEET_CLOSE_OFFSET,
+            SHEET_CLOSE_OPACITY, SHEET_FOREGROUND, SHEET_PADDING, SHEET_TITLE_FONT_SIZE,
         },
         time_field::{self, TIME_FIELD_SEGMENT_FOCUS, TIME_FIELD_SEGMENT_FOCUS_FOREGROUND},
     },
@@ -1789,32 +1788,14 @@ pub(crate) fn sheet_header(
     };
     view()
         .flex_col()
-        .child(when(move || grabber_drawn(t), move || grabber_band(t)))
+        .child(when(
+            move || grabber_drawn(t),
+            move || sheet::grabber_band(t, move || t.length(SHEET_PADDING), || Points::ZERO),
+        ))
         .child(when(
             move || header() && (title().is_some() || closable()),
             row,
         ))
-}
-
-/// The grabber in a band as tall as `sheet-padding`: a `SheetContent`'s
-/// (`sheet.rs`'s `grabber_bar`, private there). Decorative: hidden from
-/// screen readers.
-fn grabber_band(t: Theme) -> View {
-    let height = move || t.length(SHEET_GRABBER_HEIGHT);
-    view()
-        .flex_shrink_0()
-        .h(move || t.length(SHEET_PADDING))
-        .items_center()
-        .justify_center()
-        .accessible(false)
-        .accessibility_elements_hidden(true)
-        .child(
-            view()
-                .w(move || t.length(SHEET_GRABBER_WIDTH))
-                .h(height)
-                .rounded(move || height() / 2.0)
-                .bg(move || t.color(SHEET_GRABBER)),
-        )
 }
 
 /// The props of [`ConfirmPanel`].

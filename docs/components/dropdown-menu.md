@@ -887,5 +887,7 @@ Settled in implementation (a phone app's rows):
     group's separator divides the groups; with `menu-group-separator-visible` 0 nothing does); a submenu trigger,
     which `nsh/base` wraps in a view of its own, does not clip (it would always be that view's last child), so a menu
     ending with one ends with a line. A check whose indicator the app colors (`indicatorClass` / `indicatorStyle`)
-    keeps taking the box's color, as before: `check_icon`'s colors are typed styles no class can beat (a request
-    to `foundation::menu` to draw them as classes would end the exception). No API changes.
+    keeps taking the box's color, as before: `check_icon` sets the check's own color, which the box's color
+    cannot reach. `check_icon` draws its colors as classes keyed to the row's group (`group-focus/…`,
+    `group-active/…`): `nsh/base` marks a `Select`'s, `Combobox`'s or `Command`'s highlighted row by projecting focus
+    on it, which a group's `focus:` sees and a typed `focus-within` does not. No API changes.

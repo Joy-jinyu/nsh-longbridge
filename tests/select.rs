@@ -1794,22 +1794,49 @@ fn PrimaryCheck() -> impl IntoElement {
     opened(ScopeTokens::new().set("menu-item-check-foreground", "#ff0000"))
 }
 
-/// The check strokes in `menu-item-check-foreground`: `popover-foreground`,
-/// the row's text, by default; a theme's color in its place.
+/// The check of a chosen row at rest strokes in
+/// `menu-item-check-foreground`: `popover-foreground`, the row's text, by
+/// default; a theme's color in its place. The highlight is moved off the
+/// chosen row first (it opens highlighted).
 #[test]
 fn the_check_takes_its_color_from_menu_item_check_foreground() {
     use nsh_longbridge::theme::semantic::POPOVER_FOREGROUND;
-    let (app, strokes) = common::start_dark::<RowsAsTheyAre>();
-    let check = format!("view:{}", check_of(&app, "Apple"));
+    let at_rest = |(mut app, strokes): (Headless, common::Strokes)| {
+        app.press_key("ArrowDown").unwrap();
+        app.run_for(Duration::from_millis(100)).unwrap();
+        let check = format!("view:{}", check_of(&app, "Apple"));
+        common::stroke(&app, &strokes, &check)
+    };
     assert_eq!(
-        common::stroke(&app, &strokes, &check),
+        at_rest(common::start_dark::<RowsAsTheyAre>()),
         common::dark(POPOVER_FOREGROUND)
     );
-    let (app, strokes) = common::start_dark::<PrimaryCheck>();
+    assert_eq!(
+        Some(at_rest(common::start_dark::<PrimaryCheck>()).0),
+        css("#ff0000")
+    );
+}
+
+#[component]
+fn LitCheck() -> impl IntoElement {
+    opened(
+        ScopeTokens::new()
+            .set("menu-item-check-foreground", "#ff0000")
+            .set("menu-item-check-focus-foreground", "#00ff00"),
+    )
+}
+
+/// On the highlighted row (`nsh/base` projects focus on it, as the chosen
+/// row is when the list opens), the check strokes in
+/// `menu-item-check-focus-foreground`, as the row's title takes the
+/// highlight's color.
+#[test]
+fn the_highlighted_rows_check_takes_menu_item_check_focus_foreground() {
+    let (app, strokes) = common::start_dark::<LitCheck>();
     let check = format!("view:{}", check_of(&app, "Apple"));
     assert_eq!(
         Some(common::stroke(&app, &strokes, &check).0),
-        css("#ff0000")
+        css("#00ff00")
     );
 }
 

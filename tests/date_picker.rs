@@ -1784,8 +1784,8 @@ fn the_sheets_close_button_closes_it() {
     assert!(!app.screen().matches(&day("2026-10-14")).unwrap());
 }
 
-/// With `confirm` the composed sheet has the header too, and its "×" drops
-/// the pending value as Cancel does.
+/// With `confirm` the composed sheet has the header too, and its "×"
+/// closes it as Cancel does.
 #[test]
 fn a_confirmed_sheet_has_the_header_too() {
     let mut app = opened_on(false, start::<HeadedConfirmed>);

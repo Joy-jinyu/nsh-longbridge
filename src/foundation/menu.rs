@@ -367,15 +367,26 @@ pub fn check_size_token(size: Size) -> Token<kind::Length> {
 /// its row ([`ROW_GROUP`]) is focused or pressed. The caller hides it or
 /// places it.
 pub fn check_icon(t: Theme, size: impl Fn() -> Size + Copy + 'static) -> Svg {
-    let lit = move || t.color(MENU_ITEM_CHECK_FOCUS_FOREGROUND);
+    // Classes, not typed group styles: `nsh/base` marks a list's or a
+    // command's highlighted row by projecting focus on it, which a group's
+    // `focus:` sees and its typed `focus-within` does not.
     icon_view(
         t,
         || IconName::Check,
         move || t.length(check_size_token(size())),
     )
-    .text_color(move || t.color(MENU_ITEM_CHECK_FOREGROUND))
-    .group_focus_within_named(ROW_GROUP, move |s| s.text_color(lit))
-    .group_active_named(ROW_GROUP, move |s| s.text_color(lit))
+    .app_class(move || {
+        let lit = t.color(MENU_ITEM_CHECK_FOCUS_FOREGROUND);
+        Some(
+            ["focus", "focus-within", "active"]
+                .into_iter()
+                .fold(
+                    Classes::new().color("", "text", t.color(MENU_ITEM_CHECK_FOREGROUND)),
+                    |c, state| c.color(&format!("group-{state}/{ROW_GROUP}"), "text", lit),
+                )
+                .build(),
+        )
+    })
 }
 
 /// A pressed row's look (`active:`): the highlight ([`highlight`]) at
@@ -385,7 +396,15 @@ pub fn pressed(
     t: Theme,
     destructive: impl Fn() -> bool + Copy + 'static,
 ) -> StyleRefinement {
-    highlight(s, t, destructive).opacity(move || t.number(MENU_ITEM_ACTIVE_OPACITY))
+    let s = highlight(s, t, destructive);
+    // Only an opacity other than 1 is set, read as the row is made: a typed
+    // opacity would win over the app's `active:opacity-*` class.
+    let opacity = untracked(|| t.number(MENU_ITEM_ACTIVE_OPACITY));
+    if opacity == 1.0 {
+        s
+    } else {
+        s.opacity(opacity)
+    }
 }
 
 /// Whether rows draw the line between them (`menu-item-separator` shows in
@@ -464,7 +483,7 @@ pub(crate) fn item_grows<E: Styled>(
 
 /// The space a row of `size` keeps above and below its label's line
 /// ([`item_grows`]).
-fn item_pad_y(t: Theme, size: Size) -> Points {
+pub(crate) fn item_pad_y(t: Theme, size: Size) -> Points {
     let line = line_height(t.length(item_font_size_token(size)));
     ((t.length(item_height_token(size)) - line) / 2.0).max(px(0.0))
 }
@@ -924,8 +943,11 @@ pub(crate) fn list_row_with(
                 .style_when(move || check_at_start(t) != at_start, |s| s.hidden())
         };
         // Under every row but the last, from the title's start: past the
-        // check while it leads the row.
-        let last = entry.index as usize + 1 >= untracked(|| items.with(Vec::len));
+        // check while it leads the row. Tracked: `nsh/base` makes a row
+        // again only when its own item changes, not when items are added or
+        // removed after it.
+        let index = entry.index as usize;
+        let last = computed(move || index + 1 >= items.with(Vec::len));
         let separator = move || {
             let start = move || {
                 if check_at_start(t) && room() {
@@ -956,7 +978,7 @@ pub(crate) fn list_row_with(
             .child(label)
             .child(check(false))
             .child(when(
-                move || !last && !is_terminal() && item_separator_drawn(t),
+                move || !last.get() && !is_terminal() && item_separator_drawn(t),
                 separator,
             ))
     }
