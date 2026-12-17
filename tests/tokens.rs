@@ -21,7 +21,7 @@ use nsh_longbridge::{
     theme::{
         default_theme_json, registry, resolve_color_in, resolve_number_in,
         semantic::{BORDER, INPUT, PRIMARY, RADIUS_MD, RADIUS_XS},
-        token_table,
+        sets_number_in, token_table,
     },
 };
 
@@ -900,6 +900,43 @@ fn status_text_meets_body_contrast_on_its_composited_tint() {
             assert!(ratio >= 4.5, "{ink:?} on {fill:?}, dark={dark}: {ratio}");
         }
     }
+}
+
+/// What tells a component a theme chose a value from the token's own
+/// default: a copy of `themes/default.json`, whose `calc()`s were resolved
+/// when it was read, sets nothing, whatever its seeds are.
+#[test]
+fn a_copied_theme_sets_no_derived_number() {
+    use nsh_longbridge::components::checkbox::CHECKBOX_RADIUS;
+    let sets = |app: &nsh_core::element::Tokens, scopes: &[_]| {
+        sets_number_in(app, scopes, true, CHECKBOX_RADIUS)
+    };
+    assert!(!sets(&default_tokens(), &[]));
+
+    let mut json: serde_json::Value = serde_json::from_str(&default_theme_json()).unwrap();
+    let copied = nsh_base::Theme::from_json(&json.to_string())
+        .unwrap()
+        .into_tokens();
+    assert!(!sets(&copied, &[]));
+
+    // The copy with a larger seed: `checkbox-radius` followed it (18), and
+    // is still the default.
+    json["cssVars"]["theme"]["radius"] = "24px".into();
+    let larger = nsh_base::Theme::from_json(&json.to_string())
+        .unwrap()
+        .into_tokens();
+    assert_eq!(resolve_number_in(&larger, &[], true, CHECKBOX_RADIUS), 18.0);
+    assert!(!sets(&larger, &[]));
+
+    // A value of the theme's own, in the file or in a scope, is set.
+    json["cssVars"]["theme"]["checkbox-radius"] = "9999px".into();
+    let chosen = nsh_base::Theme::from_json(&json.to_string())
+        .unwrap()
+        .into_tokens();
+    assert!(sets(&chosen, &[]));
+    let scope = [(ScopeTokens::new().set("checkbox-radius", "6px"), None)];
+    assert!(sets(&default_tokens(), &scope));
+    assert!(sets(&copied, &scope));
 }
 
 #[test]

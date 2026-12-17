@@ -406,6 +406,8 @@ BUTTON_HEIGHT_SM: Length = "button-height-sm" => |t| t.pointer_touch(t.length(CO
 An app value equal to a token's derived default without a scope is taken as copied from `themes/default.json`, not as
 an override: inside a scope it follows the scope (a scope that changes `primary` still changes `button-default` in an
 app that copied the whole file). An app that sets a token to exactly its default on purpose sees it follow scopes too.
+Where a component holds a derived default back but not a value that is set (`checkbox-radius`: a quarter of the box's
+side, or half of it), a number equal to its default counts as the default in the same way.
 
 A value an app's theme file sets has its light and dark values from the file's `light` and `dark` sections. To set a
 different value for touch screens, the app also sets `<name>-touch`, which a touch screen uses when it has one.

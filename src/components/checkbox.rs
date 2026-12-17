@@ -53,7 +53,9 @@ tokens! {
     CHECKBOX_SIZE_MD: Length = "checkbox-size-md" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_MD) * 0.5, t.length(CONTROL_HEIGHT_TOUCH_MD) * 0.5),
     /// A large box's side.
     CHECKBOX_SIZE_LG: Length = "checkbox-size-lg" => |t| t.pointer_touch(t.length(CONTROL_HEIGHT_LG) * 0.5, t.length(CONTROL_HEIGHT_TOUCH_LG) * 0.5),
-    /// The box's corner radius; drawn between 0 and a quarter of its side.
+    /// The box's corner radius. The derived default is drawn up to a
+    /// quarter of the box's side; a value a theme or a scope sets, up to
+    /// half of it (a circle).
     CHECKBOX_RADIUS: Length = "checkbox-radius" => |t| t.length(RADIUS_SM) - 2.0,
     /// The space between the box and its label.
     CHECKBOX_GAP: Length = "checkbox-gap" => |t| t.length(SPACING) * 2.0,
@@ -223,7 +225,18 @@ pub fn Checkbox(props: CheckboxProps, cx: Scope<CheckboxEvent>) -> impl IntoElem
         .flex_shrink_0()
         .items_center()
         .justify_center()
-        .rounded(move || t.length(CHECKBOX_RADIUS).max(px(0.0)).min(side() / 4.0))
+        .rounded(move || {
+            // Large radii of a theme must not turn the box into a circle
+            // that reads as a radio, so the derived radius stops at a
+            // quarter of the side. A theme that sets this token chose the
+            // shape: it may be a circle.
+            let most = if t.sets_length(CHECKBOX_RADIUS) {
+                side() / 2.0
+            } else {
+                side() / 4.0
+            };
+            t.length(CHECKBOX_RADIUS).max(px(0.0)).min(most)
+        })
         .border(move || t.length(BORDER_WIDTH))
         .border_color(move || border(t, on(), invalid()))
         .bg(move || {

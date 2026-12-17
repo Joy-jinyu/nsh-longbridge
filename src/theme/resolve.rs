@@ -82,6 +82,17 @@ impl Theme {
         self.num(token.name(), token.default_fn())
     }
 
+    /// Whether a scope or the app sets the length `token`, instead of
+    /// leaving it to its derived default. A component asks where it holds
+    /// the default back and a chosen value not (a checkbox's corners). An
+    /// app value equal to the default is the default: a theme file that
+    /// copied `themes/default.json`.
+    pub(crate) fn sets_length(&self, token: Token<kind::Length>) -> bool {
+        let scoped = self.scoped();
+        let app = tokens();
+        Cx::new(scoped.as_deref(), &app, is_desktop()).sets_number(token.name(), token.default_fn())
+    }
+
     /// The appearance the scope forces, if any.
     pub fn forced_appearance(&self) -> Option<ThemeAppearance> {
         self.scoped().and_then(|s| s.appearance)
@@ -210,16 +221,53 @@ impl<'a> Cx<'a> {
         if let Some(n) = self.app.number(name) {
             return n;
         }
-        if !self.enter(name) {
-            return 0.0;
-        }
-        let out = match default {
-            Some(d) => self.eval_num(&d(&super::token::Derive(()))),
+        match default {
+            Some(d) => self.derive(name, d),
             None => nsh_base::Theme::default().number(name).unwrap_or_else(|| {
                 log::warn!("nsh-longbridge: no number token `{name}`");
                 0.0
             }),
+        }
+    }
+
+    /// Whether the scope or the app sets the number `name` to something
+    /// other than its derived default (what [`Self::number`] returns before
+    /// it derives). The app's value is compared with the default without
+    /// the scope, as a color's is.
+    pub(crate) fn sets_number(
+        &self,
+        name: &'static str,
+        default: Option<DefaultFn<NumExpr>>,
+    ) -> bool {
+        if !self.pointer {
+            let touch = format!("{name}-touch");
+            if self
+                .scoped
+                .and_then(|s| s.number(&touch))
+                .or_else(|| self.app.number(&touch))
+                .is_some()
+            {
+                return true;
+            }
+        }
+        if self.scoped.and_then(|s| s.number(name)).is_some() {
+            return true;
+        }
+        let Some(app) = self.app.number(name) else {
+            return false;
         };
+        default.is_none_or(|d| {
+            let derived = self.unscoped().derive(name, d);
+            (derived - app).abs() > SAME_NUMBER
+        })
+    }
+
+    /// The default `default` of the number `name`, whatever sets `name`.
+    fn derive(&self, name: &'static str, default: DefaultFn<NumExpr>) -> f32 {
+        if !self.enter(name) {
+            return 0.0;
+        }
+        let out = self.eval_num(&default(&super::token::Derive(())));
         self.leave();
         out
     }
@@ -286,6 +334,10 @@ impl<'a> Cx<'a> {
     }
 }
 
+/// How far two numbers may be apart and still be one value: what a theme
+/// file's `calc()` and this crate's arithmetic may differ by.
+const SAME_NUMBER: f32 = 0.01;
+
 /// The base color `name` in `nsh/base`'s default theme.
 fn base_color(name: &str) -> Option<AdaptiveColor> {
     nsh_base::Theme::default().color(name)
@@ -331,6 +383,19 @@ pub fn resolve_number_in<K: super::Kind<Expr = NumExpr>>(
 ) -> f32 {
     let scoped = scoped_chain(scopes);
     Cx::new(scoped.as_deref(), app, pointer).number(token.name(), token.default_fn())
+}
+
+/// Whether `scopes` or `app` set the length or number `token` (see
+/// `Theme::sets_length`), without an engine.
+#[doc(hidden)]
+pub fn sets_number_in<K: super::Kind<Expr = NumExpr>>(
+    app: &Tokens,
+    scopes: &[(super::ScopeTokens, Option<ThemeAppearance>)],
+    pointer: bool,
+    token: Token<K>,
+) -> bool {
+    let scoped = scoped_chain(scopes);
+    Cx::new(scoped.as_deref(), app, pointer).sets_number(token.name(), token.default_fn())
 }
 
 fn scoped_chain(scopes: &[(super::ScopeTokens, Option<ThemeAppearance>)]) -> Option<Arc<Scoped>> {
