@@ -1,0 +1,4 @@
+module NshLongbridgeC {
+    header "nsh_lb.h"
+    export *
+}

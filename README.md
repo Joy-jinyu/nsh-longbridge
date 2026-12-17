@@ -98,6 +98,10 @@ one file.
 The web and the desktops first: reviewed on macOS, built and spot-checked on Windows and Linux. Sizes have pointer and
 touch values throughout; phones are reviewed later.
 
+An iOS or Android app that embeds NSH needs the library compiled into its runtime, which the SDK NSH builds does not
+have: [embed/](embed/README.md) builds that runtime (`NativeShell.xcframework`, `nsh.aar`) with the library in it. It
+loads and draws the components in the simulators; that is a build, not the review of how they look and feel on a phone.
+
 ## Customize
 
 Every look is a token. Seed tokens (`radius`, `spacing`, `control-height`, `text-control`, `duration`) reshape

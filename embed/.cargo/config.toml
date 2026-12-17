@@ -1,0 +1,4 @@
+# As nsh's own `.cargo/config.toml`: Rust and C (QuickJS) compile for the same
+# minimum iOS.
+[env]
+IPHONEOS_DEPLOYMENT_TARGET = "15.0"

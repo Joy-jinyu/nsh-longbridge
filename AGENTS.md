@@ -14,6 +14,8 @@ and leave the detail to the documents it points to.
 - `gallery/`: an NSH app showing every component (`pages/<name>.tsx`), with its browser tests in `gallery/tests/`.
 - `website/`: the Astro home page around the gallery's web build ([website/README.md](website/README.md)).
 - `skills/nsh-longbridge/`: the agent skill for apps that use the library.
+- `embed/`: NSH's embedding runtime for iOS and Android apps with the library linked in, a Cargo workspace of its own
+  with the scripts that build `NativeShell.xcframework` and `nsh.aar` ([embed/README.md](embed/README.md)).
 
 ## Find the relevant guidance
 
@@ -57,6 +59,8 @@ screenshots, index row.
 - A pull request that moves to a new NSH release adds a row for the previous release to the README's "NSH versions"
   table, with the commit the pull request's merge has as its parent on `main` (checked just before merging), moves the
   newest row to the new release, and updates the commit the skill's Install rule gives.
+- A change of the commit `[patch.crates-io]` names moves `embed/Cargo.toml` to the same commit (`cargo test --test
+  embed` fails until it does), by the steps of [embed/README.md](embed/README.md) "Moving to another NSH".
 - What `nsh/base` lacks is written down in the component spec's "NSH gaps" and fixed in nsh, not worked around here;
   the patch then moves to the commit with the fix.
 
@@ -86,12 +90,16 @@ unrelated cleanup.
   them on pull requests; on macOS, with `AR_wasm32_unknown_unknown=llvm-ar` and LLVM's `bin` on `PATH`).
 - Screenshots: `gallery/tools/serve.mjs` serves the gallery's web build and `gallery/tools/shot.mjs` takes them; their
   first lines list the options.
+- `embed/` is not built by the commands above or by CI, which formats it (`cargo fmt --check --manifest-path
+  embed/Cargo.toml`). A change to it is built with its scripts on a Mac and run in a simulator
+  ([embed/README.md](embed/README.md)); Clippy needs a mobile target (`cargo clippy --locked --target
+  aarch64-apple-ios-sim -- -D warnings` in `embed/`).
 
 ## Pull requests
 
 - Commit and pull request titles are `<area>: <Sentence>`, with code names in backticks. The area is the component's
   module name (`button`, `dropdown_menu`), or `components` for a new one, or one of `theme`, `themes`, `gallery`, `mcp`,
-  `website`, `skills`, `docs`, `deps`, `ci`; several are joined with commas (`gallery, website: …`).
+  `website`, `skills`, `embed`, `docs`, `deps`, `ci`; several are joined with commas (`gallery, website: …`).
 - A pull request that changes how a component looks (a token default or a drawn look) shows it before and after, on
   the web and macOS, light and dark, even when no API changes (`docs/api-design.md` V4).
 
