@@ -672,12 +672,19 @@ impl DialogContext {
     /// whichever side made it; the dialog opens (`onOpen`, an alert's
     /// focus, its name read from its title) once a content is there.
     pub(crate) fn in_modal(&self, layers: AnyElement) -> AnyElement {
+        // The dialog hears of the content once the content's body has run,
+        // in the same update: a write from the body to the dialog's signal
+        // would run the graph again from inside the run. The count goes
+        // down with the effect, so a content taken down before its effect
+        // ran takes nothing off another's.
         let contents = self.contents;
-        contents.update(|n| *n += 1);
-        cleanup(move || {
-            if let Some(n) = untracked(|| contents.try_get()) {
-                contents.try_set(n.saturating_sub(1));
-            }
+        effect(move || {
+            untracked(|| contents.update(|n| *n += 1));
+            cleanup(move || {
+                if let Some(n) = untracked(|| contents.try_get()) {
+                    contents.try_set(n.saturating_sub(1));
+                }
+            });
         });
         (self.modal)(layers)
     }
