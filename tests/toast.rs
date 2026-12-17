@@ -22,7 +22,7 @@ use std::{
 };
 
 use common::{bounds, start};
-use nsh_core::{MountItem, NodeId, prelude::*};
+use nsh_core::{MountItem, NodeId, Size as Viewport, prelude::*};
 use nsh_longbridge::{
     DialogPlacement, ScopeTokens, ToastKind, ToastPlacement, button, dialog, dialog_content,
     dialog_title, dismiss_toast, theme_scope, toast, toaster, toaster_outlet,
@@ -1856,4 +1856,200 @@ fn every_toast_placement_puts_the_stack_where_it_says() {
             ),
         }
     }
+}
+
+/// The box of the toast `label` (the alert's child) and its title's
+/// bounds.
+fn box_and_title(app: &Headless, label: &str, title: &str) -> (Bounds, Bounds) {
+    let screen = app.screen();
+    let alert = screen.id(&format!("role:alert[{label}]")).unwrap();
+    let nodes = screen.layout_nodes();
+    let boxed = nodes.iter().find(|n| n.parent == alert).unwrap().id;
+    (
+        bounds(app, &format!("view:{boxed}")),
+        bounds(app, &format!("text:{title}")),
+    )
+}
+
+type Bounds = nsh_core::geometry::Bounds<Points>;
+
+const SAVED: &str = "Event created. Sunday at 9:00";
+
+/// The padding, the title's weight, the width and the alignment of a toast
+/// left to the defaults of their new tokens: `toast-padding` (16) inside
+/// the border both ways, `font-weight-medium`, the stack's 356, centered.
+#[test]
+fn the_toasts_look_tokens_keep_its_default_look() {
+    let mut app = start::<Basic>(true);
+    show(&mut app);
+    let (boxed, title) = box_and_title(&app, SAVED, "Event created");
+    assert_eq!(boxed.size.width.0, 356.0);
+    assert_eq!(title.origin.x.0 - boxed.origin.x.0, 1.0 + 16.0);
+    assert_eq!(title.origin.y.0 - boxed.origin.y.0, 1.0 + 16.0);
+    let weight = app
+        .screen()
+        .span_style("text:Event created")
+        .unwrap()
+        .font_weight;
+    assert_eq!(weight, 500);
+    // The button, shorter than the two lines of text, centered on them.
+    let undo = bounds(&app, "role:button[Undo]");
+    let middle = |b: Bounds| b.origin.y.0 + b.size.height.0 / 2.0;
+    assert!(
+        (middle(undo) - middle(boxed)).abs() < 0.5,
+        "{undo:?} {boxed:?}"
+    );
+}
+
+/// A host's toasts: their own padding each way and title weight, as wide
+/// as their content between 120 and 300, their parts at the top, at the
+/// top center.
+#[component]
+fn Fitted() -> impl IntoElement {
+    app(
+        saved,
+        hosted(
+            ScopeTokens::new()
+                .set("toast-placement", ToastPlacement::TopCenter as u8)
+                .set("toast-padding-x", 20)
+                .set("toast-padding-y", 10)
+                .set("toast-title-font-weight", 600)
+                .set("toast-fit", 1)
+                .set("toast-min-width", 120)
+                .set("toast-max-width", 300)
+                .set("toast-align", 1),
+            toaster(),
+        ),
+    )
+}
+
+#[test]
+fn a_hosts_tokens_set_a_toasts_padding_weight_width_and_alignment() {
+    let mut app = start::<Fitted>(true);
+    show(&mut app);
+    let (boxed, title) = box_and_title(&app, SAVED, "Event created");
+    assert_eq!(title.origin.x.0 - boxed.origin.x.0, 1.0 + 20.0);
+    assert_eq!(title.origin.y.0 - boxed.origin.y.0, 1.0 + 10.0);
+    let weight = app
+        .screen()
+        .span_style("text:Event created")
+        .unwrap()
+        .font_weight;
+    assert_eq!(weight, 600);
+    let width = boxed.size.width.0;
+    assert!((120.0..300.0).contains(&width), "{boxed:?}");
+    let center = boxed.origin.x.0 + width / 2.0;
+    assert!((center - 400.0).abs() < 0.5, "{boxed:?}");
+    // At the top: the button starts where the text does.
+    let undo = bounds(&app, "role:button[Undo]");
+    assert_eq!(undo.origin.y.0, title.origin.y.0);
+}
+
+/// A host's toasts that drop in.
+#[component]
+fn Dropping() -> impl IntoElement {
+    app(
+        saved,
+        hosted(ScopeTokens::new().set("toast-motion", 1), toaster()),
+    )
+}
+
+/// The resting style of the toast `label`'s motion: its spring, if it has
+/// one.
+fn springs(app: &Headless, styles: &Arc<Mutex<Vec<(NodeId, nsh_core::ViewStyle)>>>) -> bool {
+    let alert = app.screen().id(&format!("role:alert[{SAVED}]")).unwrap();
+    styles
+        .lock()
+        .unwrap()
+        .iter()
+        .rev()
+        .find(|(id, _)| *id == alert)
+        .and_then(|(_, s)| s.transition.as_ref().map(|t| t.spring.is_some()))
+        .unwrap_or(false)
+}
+
+/// `toast-motion` 1: the toast starts above its place at 80 %, faded, and
+/// comes in on a spring; 0 (the default) slides in without one.
+#[test]
+fn toast_motion_drops_a_toast_in_on_a_spring() {
+    let mut app = start::<Dropping>(true);
+    let styles = watch(&mut app);
+    show(&mut app);
+    let alert = app.screen().id(&format!("role:alert[{SAVED}]")).unwrap();
+    let first = styles
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|(id, _)| *id == alert)
+        .map(|(_, s)| s.clone())
+        .unwrap();
+    assert!(first.opacity < 1.0, "{first:?}");
+    let ops = first.transform.ops();
+    let of = |kind| ops.iter().find(|o| o.kind == kind).map(|o| o.value);
+    assert_eq!(of(nsh_core::TransformKind::Scale), Some(0.8), "{ops:?}");
+    assert!(
+        of(nsh_core::TransformKind::TranslateY).is_some_and(|y| y < 0.0),
+        "{ops:?}"
+    );
+    assert!(springs(&app, &styles));
+
+    let mut app = start::<Basic>(true);
+    let styles = watch(&mut app);
+    show(&mut app);
+    assert!(!springs(&app, &styles));
+}
+
+/// A host that sets `toast-fit` alone.
+#[component]
+fn FitOnly() -> impl IntoElement {
+    app(
+        saved,
+        hosted(ScopeTokens::new().set("toast-fit", 1), toaster()),
+    )
+}
+
+/// On a phone narrower than `toast-min-width` (356) plus the offsets, a
+/// fitted toast is no wider than the window less the offsets, centered.
+#[test]
+fn a_fitted_toast_on_a_narrow_phone_stays_inside_the_window() {
+    let mut app = start::<FitOnly>(false);
+    app.set_viewport(Viewport::new(px(375.0), px(700.0)))
+        .unwrap();
+    show(&mut app);
+    let (boxed, _) = box_and_title(&app, SAVED, "Event created");
+    assert_eq!(boxed.origin.x.0, 16.0, "{boxed:?}");
+    assert_eq!(boxed.size.width.0, 375.0 - 32.0, "{boxed:?}");
+}
+
+/// Fitted toasts at the bottom left, two of them: the pointer on the front
+/// box still spreads the stack out.
+#[component]
+fn FittedLayered() -> impl IntoElement {
+    app(
+        make_layered,
+        hosted(
+            ScopeTokens::new()
+                .set("toast-placement", ToastPlacement::BottomLeft as u8)
+                .set("toast-fit", 1)
+                .set("toast-min-width", 120)
+                .set("toast-max-width", 300),
+            toaster(),
+        ),
+    )
+}
+
+#[test]
+fn a_fitted_toast_sits_at_the_placements_side_and_takes_the_pointer() {
+    let mut app = start::<FittedLayered>(true);
+    show(&mut app);
+    show(&mut app);
+    let front = bounds(&app, "role:alert[Newer]");
+    let (boxed, _) = box_and_title(&app, "Newer", "Newer");
+    assert_eq!(boxed.origin.x.0, front.origin.x.0, "at the left: {boxed:?}");
+    assert!(boxed.size.width.0 < 300.0, "{boxed:?}");
+    let opacity = |app: &Headless| app.screen().view_style("id:undo").unwrap().unwrap().opacity;
+    assert_eq!(opacity(&app), 0.0, "behind the newest");
+    app.hover("text:Newer").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert_eq!(opacity(&app), 1.0, "spread out");
 }

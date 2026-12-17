@@ -196,6 +196,7 @@ export const hostTokens: HostToken[] = [
   { name: "sheet-footer-layout", values: ["Auto", "Row", "Fill", "Column"] },
   { name: "toast-placement", values: ["TL", "TC", "TR", "BL", "BC", "BR"] },
   { name: "toast-close-button-visible", values: ["Off", "On", "Hover"] },
+  { name: "toast-motion", values: ["Slide", "Drop"] },
   { name: "menu-item-icon-side", values: ["Start", "End"] },
   { name: "menu-item-check-side", values: ["End", "Start"] },
   { name: "menu-presentation", values: ["Auto", "Popover", "Sheet"] },

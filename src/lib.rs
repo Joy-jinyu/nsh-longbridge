@@ -286,10 +286,10 @@ pub use crate::{
         time_field::{TimeField, TimeFieldElement, TimeFieldEvent, TimeFieldProps, time_field},
         toast::{
             ToastAnswer, ToastAnswerFuture, ToastAutoClose, ToastBuilder, ToastButton,
-            ToastCloseButton, ToastDismiss, ToastIcon, ToastKind, ToastOffset, ToastOptions,
-            ToastPlacement, ToastResult, Toaster, ToasterElement, ToasterEvent, ToasterOutlet,
-            ToasterOutletElement, ToasterOutletProps, ToasterProps, dismiss_toast, toast, toaster,
-            toaster_outlet,
+            ToastCloseButton, ToastDismiss, ToastEntrance, ToastIcon, ToastKind, ToastOffset,
+            ToastOptions, ToastPlacement, ToastResult, Toaster, ToasterElement, ToasterEvent,
+            ToasterOutlet, ToasterOutletElement, ToasterOutletProps, ToasterProps, dismiss_toast,
+            toast, toaster, toaster_outlet,
         },
         toggle::{Toggle, ToggleElement, ToggleEvent, ToggleProps, ToggleVariant, toggle},
         toggle_group::{

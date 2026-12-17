@@ -194,6 +194,18 @@
       "read_by": ["Toaster"]
     },
     {
+      "name": "toast-motion",
+      "kind": "choice",
+      "enum": "ToastEntrance",
+      "doc": "How toasts come and go, in `ToastEntrance`'s order: 0 a slide from the stack's edge with a fade (the default), 1 a drop from above growing from 80 % on a spring.",
+      "values": [
+        { "value": 0, "name": "Slide", "doc": "In from the stack's edge with a fade" },
+        { "value": 1, "name": "Drop", "doc": "Down from above, growing from 80 % on a spring" }
+      ],
+      "default": 0,
+      "read_by": ["Toaster"]
+    },
+    {
       "name": "menu-item-icon-side",
       "kind": "choice",
       "enum": "MenuItemIconSide",

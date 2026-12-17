@@ -260,7 +260,7 @@ spawn(async move {
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `toast`, `toast-foreground`, `toast-border`, `toast-description-foreground`, `toast-radius`, `toast-shadow`, `toast-width`, `toast-padding`, `toast-gap`, `toast-font-size`, `toast-icon-size`, `toast-close-size`, `toast-stack-gap`, `toast-stack-peek`, `toast-offset`, `toast-duration`, `toast-animate`, `toast-placement`, `toast-close-button-visible`, `toast-timer`, `toast-timer-height`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `toast`, `toast-foreground`, `toast-border`, `toast-description-foreground`, `toast-radius`, `toast-shadow`, `toast-width`, `toast-padding`, `toast-gap`, `toast-font-size`, `toast-icon-size`, `toast-close-size`, `toast-stack-gap`, `toast-stack-peek`, `toast-offset`, `toast-duration`, `toast-animate`, `toast-placement`, `toast-close-button-visible`, `toast-timer`, `toast-timer-height`, `toast-padding-x`, `toast-padding-y`, `toast-title-font-weight`, `toast-fit`, `toast-min-width`, `toast-max-width`, `toast-motion`, `toast-align`.
 
 ## Full spec
 

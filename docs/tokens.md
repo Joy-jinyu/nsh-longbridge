@@ -248,6 +248,15 @@ Rust `ToastCloseButton`; read by `Toaster`.
 | 1 | `Shown` | A "×" |  |
 | 2 | `OnHover` | A "×" shown while the pointer is on the toast or the keyboard focus on it (shown on touch screens) |  |
 
+#### `toast-motion`
+
+Rust `ToastEntrance`; read by `Toaster`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Slide` | In from the stack's edge with a fade | ✓ |
+| 1 | `Drop` | Down from above, growing from 80 % on a spring |  |
+
 #### `menu-item-icon-side`
 
 Rust `MenuItemIconSide`; read by `DropdownMenu`, `ContextMenu`.
