@@ -273,6 +273,58 @@ fn a_scope_token_reaches_the_checked_fill() {
     assert_ne!(fill(&app, indicator(&app, "role:checkbox[Outside]")), blue);
 }
 
+fn radius(app: &Headless, id: NodeId) -> f32 {
+    app.screen()
+        .view_style(&format!("view:{}", id))
+        .unwrap()
+        .unwrap()
+        .corner_radii[0]
+        .0
+}
+
+/// A medium checkbox as it is, under a theme with large radii, and under
+/// scopes that set `checkbox-radius` itself.
+#[component]
+fn Radii() -> impl IntoElement {
+    let scoped = |tokens: ScopeTokens, label: &'static str| {
+        theme_scope().tokens(tokens).child(checkbox().child(label))
+    };
+    view()
+        .child(checkbox().child("Default"))
+        .child(scoped(ScopeTokens::new().set("radius", "40px"), "Large"))
+        .child(scoped(
+            ScopeTokens::new().set("checkbox-radius", "6px"),
+            "Six",
+        ))
+        .child(scoped(
+            ScopeTokens::new().set("checkbox-radius", "9999px"),
+            "Round",
+        ))
+        .child(scoped(
+            ScopeTokens::new().set("checkbox-radius", "-2px"),
+            "Negative",
+        ))
+}
+
+#[test]
+fn a_derived_radius_stops_at_a_quarter_of_the_side() {
+    let app = start::<Radii>(true);
+    assert_eq!(radius(&app, indicator(&app, "role:checkbox[Default]")), 4.0);
+    // `radius` 40 derives 34: the box stays a box.
+    assert_eq!(radius(&app, indicator(&app, "role:checkbox[Large]")), 4.0);
+}
+
+#[test]
+fn a_set_radius_rounds_the_box_up_to_a_circle() {
+    let app = start::<Radii>(true);
+    assert_eq!(radius(&app, indicator(&app, "role:checkbox[Six]")), 6.0);
+    assert_eq!(radius(&app, indicator(&app, "role:checkbox[Round]")), 8.0);
+    assert_eq!(
+        radius(&app, indicator(&app, "role:checkbox[Negative]")),
+        0.0
+    );
+}
+
 /// One checkbox.
 #[component]
 fn One() -> impl IntoElement {

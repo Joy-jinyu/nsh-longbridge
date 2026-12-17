@@ -126,8 +126,10 @@ Fixed geometry, in the component, not tokens:
 - The check and the dash are foundation icons sized explicitly to box − 2 (not `Size`'s default icon sizes
   12 / 14 / 16 / 20, which are a button's), at the icon's default stroke, centered. Icons take the text color: the box's
   text color is `checkbox-checked-foreground`, and the mark follows it.
-- Corners `checkbox-radius`, drawn between 0 and a quarter of the box's side, so a theme with large radii does not turn
-  the box into a circle that reads as a radio, and `radius: 0` does not give a negative radius.
+- Corners `checkbox-radius`, never below 0 (`radius: 0` does not give a negative radius). The derived default is drawn
+  up to a quarter of the box's side, so a theme with large radii does not turn the box into a circle that reads as a
+  radio. A value a theme file, a host or a scope sets is drawn up to half of the side: a design whose checkboxes are
+  round sets `checkbox-radius: 9999px`.
 - The root is `flex-row items-start`, with `checkbox-gap` between the box and the label.
 - The `label` part: `min-height` = the box's side and `justify-center`, so a one-line label is centered on the box and
   a longer one starts at its top. Font size `font-size-<size>`, weight `label-font-weight`, color `label-foreground`
@@ -231,8 +233,10 @@ Values are those of `nsh/base`'s default theme.
 
 - `checkbox` is transparent in light and `input` at 30% in dark (`dark:bg-input/30`); `checkbox-ring-invalid` is
   `destructive` at 20%, 40% in dark; `checkbox-shadow` 0 draws none.
-- `checkbox-radius` is drawn between 0 and a quarter of the box's side (4 at `md`, `rounded-[4px]`); the clamp
-  is the component's, as a token default has no `max()`.
+- `checkbox-radius` left to its default is drawn between 0 and a quarter of the box's side (4 at `md`,
+  `rounded-[4px]`); a value that is set, between 0 and half of it. The clamp is the component's, as it follows the
+  box's size. A theme file that copied `themes/default.json` has set nothing: its value is the default's
+  ([tokens.md](../tokens.md) "Resolution").
 - An app that changes the touch size alone writes `checkbox-size-<size>-touch` (tokens.md's general rule).
 - `checked` takes the variant's place (`checkbox-checked-border`): state suffixes are only `-hover`, `-active`, `-focus`,
   `-invalid` and `-disabled`, and checked is a value, not an interaction state.
