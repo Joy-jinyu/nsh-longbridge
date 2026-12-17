@@ -28,7 +28,7 @@ use nsh_core::{
 use super::{
     class::Classes,
     field::INPUT_BORDER_WIDTH,
-    icon::{IconName, icon_size_token, icon_view},
+    icon::{IconName, icon_view},
     labels::{self, Label},
     size::Size,
     text_match::{self, Occurrences},
@@ -39,12 +39,13 @@ use crate::{
     foundation::popup::POPOVER_RADIUS,
     theme::host::host_choice,
     theme::{
-        Theme, Token, kind,
+        TRANSPARENT, Theme, Token, kind,
         seeds::SPACING,
         semantic::{
             ACCENT, ACCENT_FOREGROUND, BORDER, BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD,
             CONTROL_HEIGHT_SM, CONTROL_HEIGHT_TOUCH_LG, CONTROL_HEIGHT_XS, DESTRUCTIVE,
-            FONT_WEIGHT_SEMIBOLD, MUTED_FOREGROUND, OPACITY_DISABLED, RADIUS_LG, TEXT_CONTROL_LG,
+            FONT_WEIGHT_SEMIBOLD, ICON_SIZE_LG, ICON_SIZE_MD, ICON_SIZE_SM, ICON_SIZE_XS,
+            MUTED_FOREGROUND, OPACITY_DISABLED, POPOVER_FOREGROUND, RADIUS_LG, TEXT_CONTROL_LG,
             TEXT_CONTROL_MD, TEXT_CONTROL_SM, TEXT_CONTROL_XS, TEXT_SM, TOUCH_TARGET,
         },
     },
@@ -155,6 +156,33 @@ tokens! {
     /// bottom of a phone, a popup elsewhere), 1 always a popup, 2 always a
     /// sheet. `DropdownMenu`, `ContextMenu`.
     MENU_PRESENTATION: Number = "menu-presentation" => |t| t.value(0.0),
+    /// How a list of values presents itself (`Select`'s, `Combobox`'s,
+    /// `DatePicker`'s): 0 as the device has it (a sheet on every touch
+    /// screen, a popup on a desktop), 1 always a popup, 2 always a sheet;
+    /// `menu-presentation`'s numbers.
+    MENU_LIST_PRESENTATION: Number = "menu-list-presentation" => |t| t.value(0.0),
+    /// The weight of a row's text: regular (400).
+    MENU_ITEM_FONT_WEIGHT: Number = "menu-item-font-weight" => |t| t.value(400.0),
+    /// The check on a chosen row of a list (`Select`'s, `Combobox`'s) at
+    /// rest: the surface's text color, as the row's title.
+    MENU_ITEM_CHECK_FOREGROUND: Color = "menu-item-check-foreground" => |t| t.color(POPOVER_FOREGROUND),
+    /// The check on a highlighted row: the highlight's text color, as the
+    /// row's title.
+    MENU_ITEM_CHECK_FOCUS_FOREGROUND: Color = "menu-item-check-focus-foreground" => |t| t.color(MENU_ITEM_FOCUS_FOREGROUND),
+    /// The side of an extra small row's check: the row's icon size.
+    MENU_ITEM_CHECK_SIZE_XS: Length = "menu-item-check-size-xs" => |t| t.length(ICON_SIZE_XS),
+    /// The side of a small row's check.
+    MENU_ITEM_CHECK_SIZE_SM: Length = "menu-item-check-size-sm" => |t| t.length(ICON_SIZE_SM),
+    /// The side of a medium row's check.
+    MENU_ITEM_CHECK_SIZE_MD: Length = "menu-item-check-size-md" => |t| t.length(ICON_SIZE_MD),
+    /// The side of a large row's check.
+    MENU_ITEM_CHECK_SIZE_LG: Length = "menu-item-check-size-lg" => |t| t.length(ICON_SIZE_LG),
+    /// A line between a list's rows, from the start of a row's title to the
+    /// row's end: transparent, so none shows (a phone app's lists draw
+    /// one).
+    MENU_ITEM_SEPARATOR: Color = "menu-item-separator" => |_| TRANSPARENT,
+    /// A pressed row's opacity: 1, the highlight alone shows the press.
+    MENU_ITEM_ACTIVE_OPACITY: Number = "menu-item-active-opacity" => |t| t.value(1.0),
 }
 
 /// Whether rows draw what leads their labels here (`menu-item-icon-visible`); read
@@ -216,6 +244,38 @@ host_choice!(MenuPresentation as menu_presentation => MENU_PRESENTATION {
     Sheet = 2: "Always a sheet",
 });
 
+/// How a list of values presents itself: `menu-list-presentation`'s values, in
+/// their numbers' order, which are `menu-presentation`'s (public API: never
+/// renumbered). Its own enum, as `nsh/base`'s `MenuPresentation` is the
+/// menus' convention.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ListPresentation {
+    /// A sheet on every touch screen, a popup on a desktop.
+    #[default]
+    Auto = 0,
+    /// Always a popup.
+    Popover = 1,
+    /// Always a sheet.
+    Sheet = 2,
+}
+
+host_choice!(ListPresentation => MENU_LIST_PRESENTATION {
+    Auto = 0: "A sheet on every touch screen, a popup on a desktop",
+    Popover = 1: "Always a popup",
+    Sheet = 2: "Always a sheet",
+});
+
+/// How a list of values presents itself here (`menu-list-presentation`;
+/// tracked), as the `presentation` `nsh/base`'s lists take, so the list
+/// `nsh/base` shows and the look this library draws on it agree.
+pub fn list_presentation(t: Theme) -> MenuPresentation {
+    match ListPresentation::of(t) {
+        ListPresentation::Auto => MenuPresentation::Auto,
+        ListPresentation::Popover => MenuPresentation::Popover,
+        ListPresentation::Sheet => MenuPresentation::Sheet,
+    }
+}
+
 /// The group a menu row's parts (its icon, its chevron) take the row's
 /// highlight from.
 pub const ROW_GROUP: &str = "nlb-menu-item";
@@ -261,10 +321,15 @@ pub fn menu_as_sheet() -> bool {
     !(ipad && horizontal_size_class() == SizeClass::Regular)
 }
 
-/// Whether a list (`Select`'s) shows as a sheet here: on every touch
-/// screen.
+/// Whether a list (`Select`'s) shows as a sheet here: as
+/// `menu-list-presentation` says, else on every touch screen (`nsh/base`'s
+/// lists' own condition). Read it in a binding: a theme change follows.
 pub fn list_as_sheet() -> bool {
-    !is_desktop()
+    match list_presentation(crate::theme::theme()) {
+        MenuPresentation::Popover => false,
+        MenuPresentation::Sheet => true,
+        MenuPresentation::Auto => !is_desktop(),
+    }
 }
 
 /// The row height token of `size`.
@@ -287,12 +352,96 @@ pub fn item_font_size_token(size: Size) -> Token<kind::Length> {
     )
 }
 
+/// The side of a row's check of `size` (`menu-item-check-size-<size>`).
+pub fn check_size_token(size: Size) -> Token<kind::Length> {
+    size.pick(
+        MENU_ITEM_CHECK_SIZE_XS,
+        MENU_ITEM_CHECK_SIZE_SM,
+        MENU_ITEM_CHECK_SIZE_MD,
+        MENU_ITEM_CHECK_SIZE_LG,
+    )
+}
+
+/// A row's check of `size`: `menu-item-check-size-<size>` square, in
+/// `menu-item-check-foreground`, `menu-item-check-focus-foreground` while
+/// its row ([`ROW_GROUP`]) is focused or pressed. The caller hides it or
+/// places it.
+pub fn check_icon(t: Theme, size: impl Fn() -> Size + Copy + 'static) -> Svg {
+    // Classes, not typed group styles: `nsh/base` marks a list's or a
+    // command's highlighted row by projecting focus on it, which a group's
+    // `focus:` sees and its typed `focus-within` does not.
+    icon_view(
+        t,
+        || IconName::Check,
+        move || t.length(check_size_token(size())),
+    )
+    .app_class(move || {
+        let lit = t.color(MENU_ITEM_CHECK_FOCUS_FOREGROUND);
+        Some(
+            ["focus", "focus-within", "active"]
+                .into_iter()
+                .fold(
+                    Classes::new().color("", "text", t.color(MENU_ITEM_CHECK_FOREGROUND)),
+                    |c, state| c.color(&format!("group-{state}/{ROW_GROUP}"), "text", lit),
+                )
+                .build(),
+        )
+    })
+}
+
+/// A pressed row's look (`active:`): the highlight ([`highlight`]) at
+/// `menu-item-active-opacity`.
+pub fn pressed(
+    s: StyleRefinement,
+    t: Theme,
+    destructive: impl Fn() -> bool + Copy + 'static,
+) -> StyleRefinement {
+    let s = highlight(s, t, destructive);
+    // Only an opacity other than 1 is set, read as the row is made: a typed
+    // opacity would win over the app's `active:opacity-*` class.
+    let opacity = untracked(|| t.number(MENU_ITEM_ACTIVE_OPACITY));
+    if opacity == 1.0 {
+        s
+    } else {
+        s.opacity(opacity)
+    }
+}
+
+/// Whether rows draw the line between them (`menu-item-separator` shows in
+/// either appearance; tracked).
+pub fn item_separator_drawn(t: Theme) -> bool {
+    let c = t.color(MENU_ITEM_SEPARATOR);
+    c.light.a > 0.0 || c.dark.a > 0.0
+}
+
+/// The line between rows, in a row's content box whose start is the row's
+/// title: `border-width` high in `menu-item-separator`, from `start` (the
+/// title's start within the box) to the row's end (`end`: the row's end
+/// padding past the box), on the row's bottom edge (`below`: the row's
+/// bottom padding past the box). Placed absolutely: it takes no room.
+pub fn item_separator(
+    t: Theme,
+    start: impl Fn() -> Points + 'static,
+    end: impl Fn() -> Points + 'static,
+    below: impl Fn() -> Points + 'static,
+) -> View {
+    view()
+        .absolute()
+        .h(move || t.length(BORDER_WIDTH))
+        .left(start)
+        .right(move || -end())
+        .bottom(move || -below())
+        .bg(move || t.color(MENU_ITEM_SEPARATOR))
+        .pointer_events(PointerEvents::None)
+        .accessibility_elements_hidden(true)
+}
+
 /// A row's geometry and text on `el`: a row, its content centered
 /// vertically and `menu-item-gap` apart (what sits at its end adds
 /// [`end_lane`]), `menu-item-height-<size>` tall,
 /// `menu-item-padding-x` at the sides, `menu-item-radius` corners,
-/// `menu-item-font-size-<size>` text in one line, regular weight, the arrow
-/// cursor. The caller adds its colors and states.
+/// `menu-item-font-size-<size>` text in one line, `menu-item-font-weight`,
+/// the arrow cursor. The caller adds its colors and states.
 pub fn item_row<E: Styled>(el: E, t: Theme, size: impl Fn() -> Size + Copy + 'static) -> E {
     let height = move || t.length(item_height_token(size()));
     let font_size = move || t.length(item_font_size_token(size()));
@@ -305,7 +454,9 @@ pub fn item_row<E: Styled>(el: E, t: Theme, size: impl Fn() -> Size + Copy + 'st
         .rounded(move || item_radius(t, height()))
         .text_size(font_size)
         .line_height(move || line_height(font_size()))
-        .font_weight(FontWeight::NORMAL)
+        // Read as the row is made, as the other weights are: a bound weight
+        // here would win over the one a label sets after it.
+        .font_weight(font_weight(t, MENU_ITEM_FONT_WEIGHT))
         .whitespace_nowrap()
         .cursor(Cursor::Default)
 }
@@ -327,11 +478,14 @@ pub(crate) fn item_grows<E: Styled>(
         return el;
     }
     let height = move || t.length(item_height_token(size()));
-    let pad = move || {
-        let line = line_height(t.length(item_font_size_token(size())));
-        ((height() - line) / 2.0).max(px(0.0))
-    };
-    el.style_with(move |s| s.h(auto()).min_h(height).py(pad))
+    el.style_with(move |s| s.h(auto()).min_h(height).py(move || item_pad_y(t, size())))
+}
+
+/// The space a row of `size` keeps above and below its label's line
+/// ([`item_grows`]).
+pub(crate) fn item_pad_y(t: Theme, size: Size) -> Points {
+    let line = line_height(t.length(item_font_size_token(size)));
+    ((t.length(item_height_token(size)) - line) / 2.0).max(px(0.0))
 }
 
 /// `menu-item-radius`, between 0 and half a row `height` tall.
@@ -544,16 +698,18 @@ pub(crate) fn fit_width(t: Theme, look: ListLook) -> impl Fn() -> Points + 'stat
             return Points::ZERO;
         }
         let size = look.size.get();
+        let row_weight = t.number(MENU_ITEM_FONT_WEIGHT);
         let weight = look
             .title_weight
-            .map_or(400.0, |w| t.number(w).clamp(100.0, 900.0));
+            .map_or(row_weight, |w| t.number(w).max(row_weight))
+            .clamp(100.0, 900.0);
         let title_font = format!(
             "{} {}px system-ui",
             weight as u16,
             t.length(item_font_size_token(size)).0
         );
         let heading_font = format!("400 {}px system-ui", t.length(MENU_LABEL_FONT_SIZE).0);
-        let check = t.length(MENU_ITEM_END_GAP) + t.length(icon_size_token(size));
+        let check = t.length(MENU_ITEM_END_GAP) + t.length(check_size_token(size));
         let (title, heading) = look.items.with(|items| {
             let mut groups = Vec::<&SharedString>::new();
             let title = items
@@ -714,11 +870,16 @@ pub(crate) fn heading_look(t: Theme, size: Size) -> Style {
 pub(crate) fn list_item_class(t: Theme, app: Option<SharedString>) -> SharedString {
     let fill = t.color(MENU_ITEM_FOCUS);
     let text = t.color(MENU_ITEM_FOCUS_FOREGROUND);
+    let pressed = t.number(MENU_ITEM_ACTIVE_OPACITY);
     ["focus", "active"]
         .into_iter()
         .fold(Classes::new(), |c, state| {
             c.color(state, "bg", fill).color(state, "text", text)
         })
+        // Only a pressed opacity other than 1 draws anything.
+        .push_if(pressed != 1.0, &format!("active:opacity-[{pressed}]"))
+        // The group the check takes the highlight from ([`check_icon`]).
+        .push(&format!("group/{ROW_GROUP}"))
         .then(app)
 }
 
@@ -751,6 +912,7 @@ pub(crate) fn list_row_with(
 ) -> impl Fn(&SelectEntry) -> View + 'static {
     let size = look.size;
     let keep = look.keep_check_room;
+    let items = look.items;
     move |entry: &SelectEntry| {
         let value = entry.value.clone();
         let chosen = look.chosen.clone();
@@ -758,7 +920,7 @@ pub(crate) fn list_row_with(
         let room = move || keep_check_room(t, keep) || chosen.get();
         let side = move || {
             if room() {
-                t.length(icon_size_token(size.get()))
+                t.length(check_size_token(size.get()))
             } else {
                 Points::ZERO
             }
@@ -774,11 +936,32 @@ pub(crate) fn list_row_with(
         // At the end, or at the start (`menu-item-check-side`): one of the
         // two is laid out.
         let check = move |at_start: bool| {
-            icon_view(t, || IconName::Check, side)
+            check_icon(t, move || size.get())
+                .w(side)
+                .h(side)
                 .opacity(move || if chosen.get() { 1.0_f32 } else { 0.0 })
                 .style_when(move || check_at_start(t) != at_start, |s| s.hidden())
         };
+        // Under every row but the last, from the title's start: past the
+        // check while it leads the row. Tracked: `nsh/base` makes a row
+        // again only when its own item changes, not when items are added or
+        // removed after it.
+        let index = entry.index as usize;
+        let last = computed(move || index + 1 >= items.with(Vec::len));
+        let separator = move || {
+            let start = move || {
+                if check_at_start(t) && room() {
+                    side() + t.length(MENU_ITEM_END_GAP)
+                } else {
+                    Points::ZERO
+                }
+            };
+            let end = move || field_list_padding_x(t, size.get());
+            let below = move || item_pad_y(t, size.get());
+            vec![item_separator(t, start, end, below).into_element()]
+        };
         view()
+            .relative()
             .flex_row()
             .items_center()
             .gap(move || {
@@ -794,6 +977,10 @@ pub(crate) fn list_row_with(
             .child(check(true))
             .child(label)
             .child(check(false))
+            .child(when(
+                move || !last.get() && !is_terminal() && item_separator_drawn(t),
+                separator,
+            ))
     }
 }
 

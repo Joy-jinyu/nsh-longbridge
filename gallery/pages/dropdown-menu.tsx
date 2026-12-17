@@ -19,6 +19,7 @@ import {
   DropdownMenuSubTrigger,
   type Placement,
   type Size,
+  ThemeScope,
 } from "nsh-longbridge";
 import { Bookmark, FileText, Glyph, Star } from "../ui/icons";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
@@ -134,6 +135,40 @@ export function DropdownMenuPage() {
               </DropdownMenuItem>
             </DropdownMenu>
           ))}
+        </Demo>
+      </Section>
+
+      <Section
+        title="A phone app's rows"
+        description="A host's theme gives the rows a line between them (menu-item-separator), a larger check (menu-item-check-size-*), medium text (menu-item-font-weight) and a dimmed press (menu-item-active-opacity); the defaults draw none of it."
+      >
+        <Demo>
+          <ThemeScope
+            tokens={{
+              "menu-item-separator": "var(--border)",
+              "menu-item-check-size-md": "20px",
+              "menu-item-font-weight": 500,
+              "menu-item-active-opacity": 0.7,
+            }}
+          >
+            <DropdownMenu
+              trigger={
+                <Button variant="outline">
+                  <Text>Sort by</Text>
+                </Button>
+              }
+            >
+              <DropdownMenuCheckboxItem checked>
+                <Text>Name</Text>
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked={false}>
+                <Text>Date modified</Text>
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuItem icon="user">
+                <Text>Mine first</Text>
+              </DropdownMenuItem>
+            </DropdownMenu>
+          </ThemeScope>
         </Demo>
       </Section>
 

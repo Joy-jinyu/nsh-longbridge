@@ -1644,3 +1644,199 @@ fn the_calendar_icon_is_made_again_only_when_its_side_flips() {
     assert!(*made.lock().unwrap() > 0, "the end's made");
     assert_eq!(row_parts(&app, &field)[1].1, 16.0, "the icon last");
 }
+
+/// A picker open from the start under `tokens`, named "Due", with
+/// `title` as its `sheetTitle`, writing down its cancels and open
+/// changes; `confirm` for the composed path.
+fn picker_with(
+    tokens: ScopeTokens,
+    title: Option<&'static str>,
+    confirm: bool,
+) -> impl IntoElement {
+    let log = signal(Vec::<String>::new());
+    view()
+        .child(
+            theme_scope().tokens(tokens).child(
+                date_picker()
+                    .confirm(confirm)
+                    .default_value(DateTime::from(d(2026, 10, 5)))
+                    .default_open(true)
+                    .accessibility_label("Due")
+                    .sheet_title(title.map(SharedString::from))
+                    .on_cancel(move || log.update(|l| l.push("cancel".into())))
+                    .on_open_change(move |e: &DatePickerEvent| {
+                        if let DatePickerEvent::OpenChange(open, reason) = e {
+                            log.update(|l| l.push(format!("open:{open}:{reason:?}")));
+                        }
+                    }),
+            ),
+        )
+        .child(text(move || log.get().join(",")))
+}
+
+/// A phone app's header: a 24 semibold title and the "×".
+fn phone_header() -> ScopeTokens {
+    ScopeTokens::new()
+        .set("menu-sheet-header-visible", 1)
+        .set("menu-sheet-close-button-visible", 1)
+        .set("menu-sheet-grabber-visible", 1)
+        .set("menu-sheet-title-font-size", 24)
+        .set("menu-sheet-title-font-weight", 600)
+}
+
+#[component]
+fn Unheaded() -> impl IntoElement {
+    picker_with(ScopeTokens::new(), Some("Due date"), false)
+}
+
+#[component]
+fn Headed() -> impl IntoElement {
+    picker_with(phone_header(), Some("Due date"), false)
+}
+
+#[component]
+fn HeadedByItsLabel() -> impl IntoElement {
+    picker_with(phone_header(), None, false)
+}
+
+#[component]
+fn HeadedConfirmed() -> impl IntoElement {
+    picker_with(phone_header(), Some("Due date"), true)
+}
+
+#[component]
+fn HeadedAsASheet() -> impl IntoElement {
+    picker_with(
+        phone_header().set("menu-list-presentation", 2),
+        Some("Due date"),
+        false,
+    )
+}
+
+#[component]
+fn TouchPopup() -> impl IntoElement {
+    picker_with(
+        phone_header().set("menu-list-presentation", 1),
+        Some("Due date"),
+        false,
+    )
+}
+
+fn opened_on(desktop: bool, app: fn(bool) -> Headless) -> Headless {
+    let mut app = app(desktop);
+    app.run_for(Duration::from_millis(600)).unwrap();
+    app
+}
+
+/// By default a sheet has no header, grabber or "×", as before; a desktop's
+/// popup never has them, whatever the tokens say.
+#[test]
+fn the_sheets_header_is_off_by_default_and_never_in_a_popup() {
+    let app = opened_on(false, start::<Unheaded>);
+    assert!(app.screen().matches(&day("2026-10-14")).unwrap());
+    assert!(!app.screen().matches("role:header[Due date]").unwrap());
+    assert!(!app.screen().matches("role:button[Close]").unwrap());
+    let app = opened_on(true, start::<Headed>);
+    assert!(app.screen().matches(&day("2026-10-14")).unwrap());
+    assert!(!app.screen().matches("role:header[Due date]").unwrap());
+    assert!(!app.screen().matches("role:button[Close]").unwrap());
+}
+
+/// With the host's tokens a sheet starts with its title (`sheetTitle`),
+/// start-aligned above the calendar in the title tokens, and the "×".
+#[test]
+fn the_sheets_header_shows_the_title_and_the_close_button() {
+    let app = opened_on(false, start::<Headed>);
+    let title = app.screen().span_style("text:Due date").unwrap();
+    assert_eq!(title.font_weight, 600);
+    assert_eq!(title.font_size, px(24.0));
+    let heading = bounds(&app, "role:header[Due date]");
+    let close = bounds(&app, "role:button[Close]");
+    let first_day = bounds(&app, &day("2026-10-01"));
+    let sheet = popup_of(&app, &day("2026-10-14"));
+    let panel = bounds(&app, &format!("view:{sheet}"));
+    assert_eq!(heading.origin.x - panel.origin.x, px(16.0), "sheet-padding");
+    assert!(heading.origin.y + heading.size.height <= first_day.origin.y);
+    // The "×" at the end, on the title's line.
+    assert_eq!(
+        panel.origin.x + panel.size.width - (close.origin.x + close.size.width),
+        px(16.0)
+    );
+    let middle = |b: Bounds<Points>| b.origin.y + b.size.height / 2.0;
+    assert!((middle(close) - middle(heading)).0.abs() < 1.0);
+}
+
+/// Without `sheetTitle` the header is titled by `accessibilityLabel`.
+#[test]
+fn the_sheets_title_falls_back_to_the_accessibility_label() {
+    let app = opened_on(false, start::<HeadedByItsLabel>);
+    assert!(app.screen().matches("role:header[Due]").unwrap());
+}
+
+/// The "×" closes the sheet without a choice: `onCancel`, then
+/// `onOpenChange` with `"cancel"`.
+#[test]
+fn the_sheets_close_button_closes_it() {
+    let mut app = opened_on(false, start::<Headed>);
+    app.press("role:button[Close]").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(app.shows("cancel,open:false:Cancel"));
+    assert!(!app.screen().matches(&day("2026-10-14")).unwrap());
+}
+
+/// With `confirm` the composed sheet has the header too, and its "×"
+/// closes it as Cancel does.
+#[test]
+fn a_confirmed_sheet_has_the_header_too() {
+    let mut app = opened_on(false, start::<HeadedConfirmed>);
+    assert!(app.screen().matches("role:header[Due date]").unwrap());
+    assert!(app.screen().matches("role:button[Apply]").unwrap());
+    app.press("role:button[Close]").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert!(app.shows("cancel,open:false:Cancel"));
+}
+
+/// `menu-list-presentation` reaches `nsh/base`'s presentation: 2 is a
+/// sheet on a desktop (as wide as the window, with the header), 1 a popup
+/// on a touch screen (no header).
+#[test]
+fn list_presentation_picks_the_popup_or_the_sheet() {
+    let app = opened_on(true, start::<HeadedAsASheet>);
+    let sheet = popup_of(&app, &day("2026-10-14"));
+    assert_eq!(size(&app, &format!("view:{sheet}")).0, 800.0);
+    assert!(app.screen().matches("role:header[Due date]").unwrap());
+    let app = opened_on(false, start::<TouchPopup>);
+    let popup = popup_of(&app, &day("2026-10-14"));
+    assert!(size(&app, &format!("view:{popup}")).0 < 800.0);
+    assert!(!app.screen().matches("role:header[Due date]").unwrap());
+}
+
+#[test]
+fn tsx_gets_sheet_title() {
+    let registry = nsh_longbridge::registry();
+    let ts = nsh_core::element::declarations(&registry, &[]);
+    assert!(ts.contains("sheetTitle?: string | null"), "sheetTitle");
+}
+
+/// No `sheetTitle` nor `accessibilityLabel`: the app's placeholder titles
+/// the sheet.
+#[component]
+fn HeadedByItsPlaceholder() -> impl IntoElement {
+    view().child(
+        theme_scope().tokens(phone_header()).child(
+            date_picker()
+                .default_open(true)
+                .placeholder(Some("Pick a delivery day".into())),
+        ),
+    )
+}
+
+#[test]
+fn the_sheets_title_falls_back_to_the_placeholder() {
+    let app = opened_on(false, start::<HeadedByItsPlaceholder>);
+    assert!(
+        app.screen()
+            .matches("role:header[Pick a delivery day]")
+            .unwrap()
+    );
+}

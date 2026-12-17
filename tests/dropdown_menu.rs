@@ -2616,3 +2616,255 @@ fn menu_presentation_overrides_the_devices_way() {
         "a popup"
     );
 }
+
+/// An open menu with a label and a row, under `tokens`.
+fn weighed(tokens: ScopeTokens) -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        theme_scope().tokens(tokens).child(
+            dropdown_menu()
+                .default_open(true)
+                .trigger(button().child("Open"))
+                .child(dropdown_menu_label().child("Heading"))
+                .child(dropdown_menu_item().child("Profile")),
+        ),
+    )
+}
+
+#[component]
+fn WeighedAsTheyAre() -> impl IntoElement {
+    weighed(ScopeTokens::new())
+}
+
+#[component]
+fn WeighedHeavier() -> impl IntoElement {
+    weighed(ScopeTokens::new().set("menu-item-font-weight", 600))
+}
+
+/// The weight of the text `words`.
+fn weight_of(app: &Headless, words: &str) -> u16 {
+    app.screen()
+        .span_style(&format!("text:{words}"))
+        .unwrap()
+        .font_weight
+}
+
+/// Rows take `menu-item-font-weight` (400 by default); a label keeps its
+/// `font-weight-medium` over it.
+#[test]
+fn rows_take_menu_item_font_weight_and_a_label_keeps_its_own() {
+    let mut app = start::<WeighedAsTheyAre>(true);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(weight_of(&app, "Profile"), 400);
+    assert_eq!(weight_of(&app, "Heading"), 500);
+    let mut app = start::<WeighedHeavier>(true);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(weight_of(&app, "Profile"), 600);
+    assert_eq!(weight_of(&app, "Heading"), 500);
+}
+
+/// A menu of three rows (the second checked) under `tokens`.
+fn lined(tokens: ScopeTokens) -> impl IntoElement {
+    view().pt(px(40.0)).pl(px(40.0)).items_start().child(
+        theme_scope().tokens(tokens).child(
+            dropdown_menu()
+                .trigger(button().child("Open"))
+                .child(
+                    dropdown_menu_item()
+                        .icon(Some(IconName::User))
+                        .child("Profile"),
+                )
+                .child(
+                    dropdown_menu_checkbox_item()
+                        .checked(true)
+                        .child("Status bar"),
+                )
+                .child(dropdown_menu_item().child("Sign out")),
+        ),
+    )
+}
+
+#[component]
+fn LinedAsTheyAre() -> impl IntoElement {
+    lined(ScopeTokens::new())
+}
+
+/// A phone app's rows: a 20 check, a red line between rows, a dimmed press.
+#[component]
+fn LinedOfAPhone() -> impl IntoElement {
+    lined(
+        ScopeTokens::new()
+            .set("menu-item-check-size-md", 20)
+            .set("menu-item-separator", "#ff0000")
+            .set("menu-item-active-opacity", 0.7),
+    )
+}
+
+/// The ids of `selector` and the nodes inside it.
+fn inside(app: &Headless, selector: &str) -> Vec<NodeId> {
+    let nodes = app.screen().layout_nodes();
+    let mut inside = vec![app.screen().id(selector).unwrap()];
+    let mut i = 0;
+    while i < inside.len() {
+        let at = inside[i];
+        inside.extend(nodes.iter().filter(|n| n.parent == at).map(|n| n.id));
+        i += 1;
+    }
+    inside
+}
+
+/// The bounds of the views inside row `selector` filled with `color`.
+fn lines_in(app: &Headless, selector: &str, color: u32) -> Vec<Bounds<Points>> {
+    let nodes = app.screen().layout_nodes();
+    inside(app, selector)
+        .into_iter()
+        .filter(|id| {
+            app.screen()
+                .view_style(&format!("view:{id}"))
+                .unwrap()
+                .is_some_and(|s| s.background_color == Some(color))
+        })
+        .map(|id| nodes.iter().find(|n| n.id == id).unwrap().bounds)
+        .collect()
+}
+
+/// The side of the check drawn in row `selector`: its one laid-out node
+/// that is neither a view nor a text.
+fn check_side(app: &Headless, selector: &str) -> (f32, f32) {
+    let nodes = app.screen().layout_nodes();
+    let ids = inside(app, selector);
+    nodes
+        .iter()
+        .filter(|n| {
+            ids.contains(&n.id)
+                && !matches!(n.kind, nsh_core::ViewKind::View | nsh_core::ViewKind::Text)
+        })
+        .find(|n| n.bounds.size.width > px(0.0))
+        .map_or((0.0, 0.0), |n| {
+            (n.bounds.size.width.0, n.bounds.size.height.0)
+        })
+}
+
+/// `C` with its menu opened, the views' latest styles watched from before.
+fn opened<C: Component<Props = ()>>() -> (Headless, Arc<Mutex<HashMap<NodeId, nsh_core::ViewStyle>>>)
+{
+    let mut app = start::<C>(true);
+    let styles = Arc::new(Mutex::new(HashMap::new()));
+    let seen = styles.clone();
+    app.observe(move |_, batch| {
+        for item in &batch.items {
+            if let MountItem::ViewStyle { id, style } = item {
+                seen.lock().unwrap().insert(*id, (**style).clone());
+            }
+        }
+    });
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    (app, styles)
+}
+
+/// Whether row `selector` clips what overflows it.
+fn clips(
+    app: &Headless,
+    styles: &Arc<Mutex<HashMap<NodeId, nsh_core::ViewStyle>>>,
+    selector: &str,
+) -> bool {
+    let id = app.screen().id(selector).unwrap();
+    styles
+        .lock()
+        .unwrap()
+        .get(&id)
+        .is_some_and(|s| s.overflow_hidden)
+}
+
+/// The row tokens' defaults keep the rows as they were: a 16 check, no line,
+/// no row clipping.
+#[test]
+fn the_row_tokens_keep_the_menus_rows_as_they_were() {
+    let (app, styles) = opened::<LinedAsTheyAre>();
+    let red = 0xff0000ff;
+    assert_eq!(
+        check_side(&app, "role:menuitemcheckbox[Status bar]"),
+        (16.0, 16.0)
+    );
+    for row in [
+        "role:menuitem[Profile]",
+        "role:menuitemcheckbox[Status bar]",
+        "role:menuitem[Sign out]",
+    ] {
+        assert!(lines_in(&app, row, red).is_empty(), "{row}");
+        assert!(!clips(&app, &styles, row), "{row}");
+    }
+}
+
+/// A theme's row tokens: the check's side, and a line under each row from
+/// its label's start to its end, just below its edge, the last row
+/// clipping its own.
+#[test]
+fn the_row_tokens_set_the_menus_check_and_lines() {
+    let (app, styles) = opened::<LinedOfAPhone>();
+    let red = 0xff0000ff;
+    assert_eq!(
+        check_side(&app, "role:menuitemcheckbox[Status bar]"),
+        (20.0, 20.0)
+    );
+    let row = common::bounds(&app, "role:menuitem[Profile]");
+    let label = common::bounds(&app, "role:menuitem[Profile] >> text:Profile");
+    let lines = lines_in(&app, "role:menuitem[Profile]", red);
+    assert_eq!(lines.len(), 1);
+    let line = lines[0];
+    assert_eq!(line.origin.x, label.origin.x, "{line:?} {label:?}");
+    assert_eq!(
+        line.origin.x + line.size.width,
+        row.origin.x + row.size.width
+    );
+    assert_eq!(line.origin.y, row.origin.y + row.size.height);
+    assert_eq!(line.size.height.0, 1.0);
+    assert!(!clips(&app, &styles, "role:menuitem[Profile]"));
+    assert!(!clips(&app, &styles, "role:menuitemcheckbox[Status bar]"));
+    assert!(
+        clips(&app, &styles, "role:menuitem[Sign out]"),
+        "the last row"
+    );
+}
+
+#[component]
+fn LitCheck() -> impl IntoElement {
+    lined(
+        ScopeTokens::new()
+            .set("menu-item-check-foreground", "#ff0000")
+            .set("menu-item-check-focus-foreground", "#00ff00"),
+    )
+}
+
+/// A checkable row's check strokes in `menu-item-check-foreground` at rest
+/// and in `menu-item-check-focus-foreground` while its row has the focus.
+#[test]
+fn a_checkable_rows_check_takes_the_check_colors() {
+    let (mut app, strokes) = common::start_dark::<LitCheck>();
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let row = "role:menuitemcheckbox[Status bar]";
+    let check = |app: &Headless| {
+        let nodes = app.screen().layout_nodes();
+        let ids = inside(app, row);
+        let id = nodes
+            .iter()
+            .find(|n| {
+                ids.contains(&n.id)
+                    && !matches!(n.kind, nsh_core::ViewKind::View | nsh_core::ViewKind::Text)
+                    && n.bounds.size.width > px(0.0)
+            })
+            .unwrap()
+            .id;
+        common::stroke(app, &strokes, &format!("view:{id}")).0
+    };
+    assert_eq!(Some(check(&app)), common::css("#ff0000"));
+    // The keys move the focus down the rows: past "Profile" to the
+    // checkable row.
+    let lit = (0..3).any(|_| {
+        app.press_key("ArrowDown").unwrap();
+        app.run_for(Duration::from_millis(100)).unwrap();
+        Some(check(&app)) == common::css("#00ff00")
+    });
+    assert!(lit, "the focused row's check takes the focus color");
+}

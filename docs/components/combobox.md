@@ -573,6 +573,11 @@ combobox()
     clears the value and brings up the list's sheet and the keyboard. Not checked on a device: the headless engine
     does not tell. `nsh/base` focusing the input after a clear on the desktops only would rule it out.
 
+16. **No header in the list's sheet** ([Select](select.md)'s NSH gaps 15, the same `nsh/base` list): `nsh/base`'s
+    `Combobox` has a `footer` slot below the rows but none above them, so the sheet's title row of a phone app's
+    pickers (`menu-sheet-header-visible`, drawn for `DatePicker`) cannot be added. Needs a `header` slot on
+    `nsh/base`'s `ComboboxProps`. Its presentation is the token's, as Select's (Select's NSH gaps 14).
+
 ## Decisions
 
 Settled in the P3 review:

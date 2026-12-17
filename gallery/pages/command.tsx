@@ -3,7 +3,7 @@
 // sizes, the empty list.
 
 import { keymap, signal, Text, View } from "nsh";
-import { Button, Command, CommandDialog, type CommandItem, Kbd, type Size } from "nsh-longbridge";
+import { Button, Command, CommandDialog, type CommandItem, Kbd, type Size, ThemeScope } from "nsh-longbridge";
 import { Calendar, FileText, Glyph, Search, Star } from "../ui/icons";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
@@ -121,6 +121,23 @@ export function CommandPage() {
             </View>
           </Demo>
         </Demos>
+      </Section>
+
+      <Section
+        title="A phone app's rows"
+        description="A host's theme draws a line between the rows (menu-item-separator) and a larger check (menu-item-check-size-*); the defaults draw neither."
+      >
+        <Demo>
+          <View class="w-full max-w-[360px]">
+            <ThemeScope tokens={{ "menu-item-separator": "var(--border)", "menu-item-check-size-md": "20px" }}>
+              <Command
+                items={[...commands.slice(3), { id: "dark", label: "Dark theme", checked: true }]}
+                placeholder="Search settings"
+                accessibilityLabel="Settings, a phone's rows"
+              />
+            </ThemeScope>
+          </View>
+        </Demo>
       </Section>
 
       <TokensSection prefix="command" component="Command" note="The rows read the menu's tokens and the surface the popover's; these are the command's own." />

@@ -8,9 +8,9 @@ use std::{
 
 use nsh_longbridge::{
     AccordionTriggerIconSide, DatePickerIconSide, DialogFooterLayout, DialogFooterOrder,
-    DialogHeaderAlign, HostConvention, HostConventions, MenuItemCheckSide, MenuItemIconSide,
-    MenuPresentation, NumberInputControls, SelectCover, SelectTriggerIcon, TabsListOverflow,
-    ToastCloseButton, ToastPlacement,
+    DialogHeaderAlign, HostConvention, HostConventions, ListPresentation, MenuItemCheckSide,
+    MenuItemIconSide, MenuPresentation, NumberInputControls, SelectCover, SelectTriggerIcon,
+    TabsListOverflow, ToastCloseButton, ToastPlacement,
     theme::{
         HostConventionDecl, HostKind, default_theme_json, registry, switch_from_token_value,
         switch_to_token_value,
@@ -276,6 +276,7 @@ fn every_choice_goes_to_its_number_and_back() {
     round_trip::<MenuItemIconSide>();
     round_trip::<MenuItemCheckSide>();
     round_trip::<MenuPresentation>();
+    round_trip::<ListPresentation>();
     round_trip::<SelectCover>();
     round_trip::<SelectTriggerIcon>();
     round_trip::<DatePickerIconSide>();

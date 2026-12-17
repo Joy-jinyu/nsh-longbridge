@@ -26,11 +26,12 @@ use crate::{
         menu::{
             MENU_ITEM_DESCRIPTION_FOCUS_FOREGROUND, MENU_ITEM_DESCRIPTION_FONT_SIZE,
             MENU_ITEM_DESCRIPTION_FOREGROUND, MENU_ITEM_DESTRUCTIVE_FOREGROUND, MENU_ITEM_FOCUS,
-            MENU_ITEM_FOCUS_FOREGROUND, MENU_ITEM_GAP, MENU_ITEM_ICON_FOREGROUND, MENU_MIN_WIDTH,
-            MENU_PADDING, MENU_SHEET_PADDING, MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP,
-            check_at_start, end_lane, highlight, icon_at_end, item_grows, item_row, leading_drawn,
-            menu_as_sheet, menu_presentation, menu_size, provide_menu_look, row_icon_color,
-            separator, shortcut,
+            MENU_ITEM_FOCUS_FOREGROUND, MENU_ITEM_GAP, MENU_ITEM_ICON_FOREGROUND,
+            MENU_ITEM_PADDING_X, MENU_MIN_WIDTH, MENU_PADDING, MENU_SHEET_PADDING,
+            MENU_SHEET_RADIUS, MENU_SUB_OFFSET, ROW_GROUP, check_at_start, check_icon,
+            check_size_token, end_lane, highlight, icon_at_end, item_grows, item_row,
+            item_separator, item_separator_drawn, leading_drawn, menu_as_sheet, menu_presentation,
+            menu_size, pressed, provide_menu_look, row_icon_color, separator, shortcut,
         },
         popup::{
             self, CloseFocus, POPOVER_BORDER, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style,
@@ -314,7 +315,7 @@ macro_rules! row_look {
                 })
                 .group_named(ROW_GROUP)
                 .focus(move |s| highlight(s, t, destructive))
-                .active(move |s| highlight(s, t, destructive))
+                .active(move |s| pressed(s, t, destructive))
                 .expanded(move |s| highlight(s, t, destructive))
                 .disabled_style(move |s| s.opacity(move || t.number(OPACITY_DISABLED)))
         }
@@ -660,7 +661,13 @@ pub fn DropdownMenuItem(
             at_end,
         )
     };
-    let el = item_grows(row(el, t, size, destructive), t, move || size.get()).child(icon(false));
+    let lead = move || icon_lead(t, size, props.icon, props.inset);
+    let el = separated(
+        item_grows(row(el, t, size, destructive), t, move || size.get()),
+        t,
+        lead,
+    )
+    .child(icon(false));
     labels_of(
         el,
         RowContent {
@@ -677,8 +684,9 @@ pub fn DropdownMenuItem(
     .child(icon(true))
 }
 
-/// The box holding a checkable row's check, at the row's end or, while
-/// `menu-item-check-side` is 1, at its start (`icon-size-<size>` square,
+/// The box holding a checkable row's check ([`check_icon`]), at the row's
+/// end or, while `menu-item-check-side` is 1, at its start
+/// (`menu-item-check-size-<size>` square,
 /// kept while unchecked so the labels and what sits at the end line up),
 /// with the app's `indicatorClass` / `indicatorStyle`. Checkbox and radio
 /// items draw the same check.
@@ -689,8 +697,20 @@ fn check_box(
     style: Prop<Style>,
     checked: impl Fn() -> bool + 'static,
 ) -> View {
-    let side = move || t.length(icon_size_token(size.get()));
-    let mark = move || checked().then(|| icon_view(t, || IconName::Check, side).into_element());
+    let side = move || t.length(check_size_token(size.get()));
+    // An indicator the app colors (`indicatorClass` / `indicatorStyle`)
+    // keeps a check that takes the box's color, as before: `check_icon`
+    // sets its own color, which a color the box inherits cannot reach.
+    let app_colored = move || class.with(Option::is_some) || style.with(|s| *s != Style::default());
+    let mark = move || {
+        checked().then(|| {
+            if app_colored() {
+                icon_view(t, || IconName::Check, side).into_element()
+            } else {
+                check_icon(t, move || size.get()).into_element()
+            }
+        })
+    };
     view()
         .w(side)
         .h(side)
@@ -701,6 +721,60 @@ fn check_box(
         .app_class(class)
         .inline_style(move || style.get())
         .child(dynamic(mark))
+}
+
+/// How far a row's label starts past its padding for the `icon` (or an
+/// `inset` row's blank) at its start, with the gap after it; 0 where none
+/// leads it. An element the app places before the label is not counted.
+fn icon_lead(
+    t: Theme,
+    size: Memo<Size>,
+    icon: Prop<Option<IconName>>,
+    inset: Prop<bool>,
+) -> Points {
+    let drawn = icon.with(Option::is_some) && leading_drawn(t) && !icon_at_end(t);
+    if drawn || (inset.get() && inset_blank(t)) {
+        t.length(icon_size_token(size.get())) + t.length(MENU_ITEM_GAP)
+    } else {
+        Points::ZERO
+    }
+}
+
+/// The line under a row while `menu-item-separator` shows
+/// ([`item_separator`]): from its label's start (`lead` past the row's
+/// padding) to its end, just below its bottom edge, so a highlighted row
+/// below covers it, as a phone's lists do. The last row clips its own
+/// ([`separator_clip`]): the line falls between rows only, whatever rows
+/// the app adds or removes.
+fn row_separator(t: Theme, lead: impl Fn() -> Points + Copy + 'static) -> AnyElement {
+    when(
+        move || !is_terminal() && item_separator_drawn(t),
+        move || {
+            item_separator(
+                t,
+                move || t.length(MENU_ITEM_PADDING_X) + lead(),
+                || Points::ZERO,
+                move || t.length(BORDER_WIDTH),
+            )
+        },
+    )
+    .into_element()
+}
+
+/// The class that hides the last row's line ([`row_separator`]): its row
+/// clips what overflows it (`last:`), the line below its edge included.
+fn separator_clip(t: Theme) -> Option<SharedString> {
+    (!is_terminal() && item_separator_drawn(t)).then(|| SharedString::from("last:overflow-hidden"))
+}
+
+/// [`row_separator`] and [`separator_clip`] on an item kind's root.
+fn separated(
+    el: nsh_base::MenuItemElement,
+    t: Theme,
+    lead: impl Fn() -> Points + Copy + 'static,
+) -> nsh_base::MenuItemElement {
+    el.app_class(move || separator_clip(t))
+        .child(row_separator(t, lead))
 }
 
 /// The props of [`DropdownMenuCheckboxItem`].
@@ -830,6 +904,7 @@ fn checkable(
     ),
     content: RowContent,
 ) -> nsh_base::MenuItemElement {
+    let icon_prop = icon;
     let icon = move |at_end| {
         leading(
             t,
@@ -843,7 +918,19 @@ fn checkable(
             at_end,
         )
     };
-    let el = item_grows(row(el, t, size, || false), t, move || size.get());
+    let lead = move || {
+        let check = if check_at_start(t) {
+            t.length(check_size_token(size.get())) + t.length(MENU_ITEM_GAP)
+        } else {
+            Points::ZERO
+        };
+        check + icon_lead(t, size, icon_prop, Prop::from(false))
+    };
+    let el = separated(
+        item_grows(row(el, t, size, || false), t, move || size.get()),
+        t,
+        lead,
+    );
     // The mark at the start, before the icon (`menu-item-check-side` 1), or
     // last at the end: one of the two is laid out.
     let el = if is_terminal() {
@@ -1141,7 +1228,7 @@ pub fn DropdownMenuSub(
     let side = move || t.length(icon_size_token(size.get()));
     let back = item_row(view(), t, move || size.get())
         .text_color(move || t.color(POPOVER_FOREGROUND))
-        .active(move |s| highlight(s, t, || false))
+        .active(move |s| pressed(s, t, || false))
         .child(row_icon_color(
             icon_view(t, || IconName::ChevronLeft, side),
             t,
@@ -1356,7 +1443,12 @@ pub fn DropdownMenuSubTrigger(
             at_end,
         )
     };
-    let el = item_grows(el, t, move || size.get()).child(icon(false));
+    let lead = move || icon_lead(t, size, props.icon, props.inset);
+    // No clip: `nsh/base` wraps a submenu's trigger in a view of its own,
+    // where it is the last child while its submenu is closed.
+    let el = item_grows(el, t, move || size.get())
+        .child(row_separator(t, lead))
+        .child(icon(false));
     let el = labels_of(
         el,
         RowContent {

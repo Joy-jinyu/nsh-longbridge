@@ -571,12 +571,21 @@ same interfaces as `nsh/base`'s), so a TSX app imports them from `nsh-longbridge
     menu on macOS), and WAI-ARIA's listbox allows it; Page Up and Page Down stop at the ends. So a held Down runs from
     the last row back to the first. The library passes the keys on as they are. `Combobox` shares the list.
 
-14. **A list's presentation cannot be chosen.** `nsh/base`'s dropdown (`popup.rs`) shows a list as a sheet on every
-    touch screen (`!is_desktop()`) and takes no presentation, as its menus do (`MenuPresentation`). So
-    `menu-presentation` reaches `DropdownMenu` and `ContextMenu` but not `Select`'s, `Combobox`'s or `DatePicker`'s
-    lists: a web page on a phone, whose lists drop below their trigger (shadcn/ui's), still gets a sheet. A
-    `presentation` on `nsh/base`'s `Select` (and the dropdown under it) would let a `list-presentation` token do the
-    same for lists.
+14. **A list's presentation (resolved by NSH).** `nsh/base`'s `Select` (and `Combobox`, `DatePicker`) now takes a
+    `presentation`, as its menus do (`MenuPresentation`). The library passes it `menu-list-presentation`
+    (`foundation::menu::list_presentation`), so a web page on a phone whose lists drop below their trigger (1) gets
+    the popup its look is drawn for, and a host can ask for sheets on a desktop (2). Read at each opening
+    (`nsh/base` applies a change at the next one).
+15. **No header in the list's sheet.** A phone app's pickers start their sheet with a title row (and often a "×"),
+    which this library draws for `DatePicker` from the `menu-sheet-*` tokens in `nsh/base`'s `header` slot
+    ([DatePicker](date-picker.md), "The sheet's header"). `nsh/base`'s `Select` has no such slot: its list
+    (`listbox.rs`, private) builds the sheet's content itself (the search field, the rows, the empty state), with no
+    place before them, so the library cannot add a header without rebuilding the list. Rebuilding it on this
+    library's `Sheet` was weighed and refused: it would lose `nsh/base`'s listbox (the highlight and its keys,
+    typeahead, the search's filtering, the virtualized rows, the `option` roles and states, the trigger's combobox
+    semantics and its focus back), which conventions.md forbids rewriting. Needs `header` and `footer` slots on
+    `nsh/base`'s `SelectProps` (shown above and below the rows, in the popup and the sheet, as `DatePicker`'s); the
+    library then takes `sheetTitle` and the `menu-sheet-*` tokens as `DatePicker` does, without other API changes.
 
 ## Decisions
 

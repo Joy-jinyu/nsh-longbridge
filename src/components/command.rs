@@ -502,7 +502,7 @@ fn row(
                 .into_element(),
             None => matched_text(t, query, entry.label.clone()),
         };
-        let side = move || t.length(icon_size_token(size.get()));
+        let side = move || t.length(menu::check_size_token(size.get()));
         let shortcut = entry.shortcut_label.clone().map(|keys| {
             menu::end_lane(menu::shortcut(text(keys), t), t)
                 .app_class(props.shortcut_class)
@@ -510,26 +510,46 @@ fn row(
         });
         // At the end, or before the label (`menu-item-check-side` 1).
         let checked = entry.checked;
+        let leads = move || menu::check_at_start(t) && (checked || any_checked.get());
         let check = move |at_start: bool| {
+            let mark = menu::check_icon(t, move || size.get())
+                .w(side)
+                .h(side)
+                .flex_shrink_0();
             if at_start {
-                let mark = icon_view(t, || IconName::Check, side)
-                    .flex_shrink_0()
-                    .opacity(if checked { 1.0_f32 } else { 0.0 })
-                    .style_when(
-                        move || !menu::check_at_start(t) || !(checked || any_checked.get()),
-                        |s| s.hidden(),
-                    );
-                Some(mark)
+                Some(
+                    mark.opacity(if checked { 1.0_f32 } else { 0.0 })
+                        .style_when(move || !leads(), |s| s.hidden()),
+                )
             } else {
                 checked.then(|| {
-                    let mark = icon_view(t, || IconName::Check, side)
-                        .flex_shrink_0()
-                        .style_when(move || menu::check_at_start(t), |s| s.hidden());
-                    menu::end_lane(mark, t)
+                    menu::end_lane(
+                        mark.style_when(move || menu::check_at_start(t), |s| s.hidden()),
+                        t,
+                    )
                 })
             }
         };
+        // Under every row but the last item's, from the label's start: past
+        // the check while it leads the row.
+        // Tracked: `nsh/base` makes a row again only when its own item
+        // changes, not when items are added or removed after it.
+        let id = entry.id.clone();
+        let last = computed(move || items.with(|i| i.last().is_some_and(|i| i.id == id)));
+        let separator = move || {
+            let start = move || {
+                if leads() {
+                    side() + t.length(MENU_ITEM_GAP)
+                } else {
+                    Points::ZERO
+                }
+            };
+            let end = move || t.length(MENU_ITEM_PADDING_X);
+            let below = move || menu::item_pad_y(t, size.get());
+            vec![menu::item_separator(t, start, end, below).into_element()]
+        };
         view()
+            .relative()
             .flex_row()
             .items_center()
             .gap(move || t.length(MENU_ITEM_GAP))
@@ -540,6 +560,10 @@ fn row(
             .child(label)
             .child(shortcut)
             .child(check(false))
+            .child(when(
+                move || !last.get() && !is_terminal() && menu::item_separator_drawn(t),
+                separator,
+            ))
     }
 }
 

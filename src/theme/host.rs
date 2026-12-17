@@ -12,7 +12,10 @@ use super::ScopeTokens;
 use crate::{
     components::{
         accordion::{ACCORDION_TRIGGER_HOVER_UNDERLINE, AccordionTriggerIconSide},
-        date_picker::DatePickerIconSide,
+        date_picker::{
+            DatePickerIconSide, MENU_SHEET_CLOSE_BUTTON_VISIBLE, MENU_SHEET_GRABBER_VISIBLE,
+            MENU_SHEET_HEADER_VISIBLE,
+        },
         dialog::{
             DIALOG_CLOSE_BUTTON_VISIBLE, DialogFooterLayout, DialogFooterOrder, DialogHeaderAlign,
             DialogPresentation,
@@ -27,8 +30,8 @@ use crate::{
     foundation::{
         field::INPUT_CLEAR_BUTTON_VISIBLE,
         menu::{
-            MENU_GROUP_SEPARATOR_VISIBLE, MENU_ITEM_ICON_VISIBLE, MENU_SHORTCUT_VISIBLE,
-            MenuItemCheckSide, MenuItemIconSide, MenuPresentation,
+            ListPresentation, MENU_GROUP_SEPARATOR_VISIBLE, MENU_ITEM_ICON_VISIBLE,
+            MENU_SHORTCUT_VISIBLE, MenuItemCheckSide, MenuItemIconSide, MenuPresentation,
         },
     },
     theme::semantic::{LINK_CURSOR, LINK_HOVER_UNDERLINE},
@@ -386,6 +389,25 @@ host_conventions! {
             read by ["Input"],
             off "No clear button (when `cleanable` is left out)",
             on "A button at the field's end that clears its text, while it holds some";
+        /// `menu-sheet-header-visible`: whether a list's sheet starts with
+        /// a header row, its title and (as `menu-sheet-close-button-visible`
+        /// says) a "×" (default `false`).
+        menu_sheet_header_visible = false => MENU_SHEET_HEADER_VISIBLE,
+            read by ["DatePicker"],
+            off "No header row in a list's sheet",
+            on "A header row at the top of a list's sheet: its title, and the \"×\" if shown";
+        /// `menu-sheet-close-button-visible`: whether a list's sheet's header
+        /// shows a "×" (default `false`); needs `menu-sheet-header-visible`.
+        menu_sheet_close_button_visible = false => MENU_SHEET_CLOSE_BUTTON_VISIBLE,
+            read by ["DatePicker"],
+            off "No \"×\" in a list's sheet's header",
+            on "A \"×\" at the end of a list's sheet's header, closing it without a choice";
+        /// `menu-sheet-grabber-visible`: whether a list's sheet shows a
+        /// grabber at its top (default `false`).
+        menu_sheet_grabber_visible = false => MENU_SHEET_GRABBER_VISIBLE,
+            read by ["DatePicker"],
+            off "No grabber on a list's sheet",
+            on "A grabber at the top of a list's sheet";
     }
     choices {
         /// `dialog-header-align`: how a dialog's title and description
@@ -424,6 +446,10 @@ host_conventions! {
         /// `menu-presentation`: how a menu presents itself.
         menu_presentation: MenuPresentation,
             read by ["DropdownMenu", "ContextMenu"];
+        /// `menu-list-presentation`: how a list of values (a `Select`'s,
+        /// a `Combobox`'s, a `DatePicker`'s calendar) presents itself.
+        list_presentation: ListPresentation,
+            read by ["Select", "Combobox", "DatePicker"];
         /// `select-cover`: where a `Select`'s list opens when `cover` is
         /// left out.
         select_cover: SelectCover,

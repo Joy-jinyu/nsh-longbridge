@@ -37,9 +37,14 @@ use crate::{
         },
         button_group::Join,
         calendar::{self, CALENDAR_PADDING, CalendarEntry, LookConfig, Matcher, Parts, YearRange},
+        dialog::{CloseLook, close_button},
         dropdown_menu::sheet_panel,
         input::{self, input, vertical_hit_slop},
         select::SELECT_TRIGGER_HOVER,
+        sheet::{
+            self, SHEET_CLOSE_FOREGROUND, SHEET_CLOSE_ICON_SIZE, SHEET_CLOSE_OFFSET,
+            SHEET_CLOSE_OPACITY, SHEET_FOREGROUND, SHEET_PADDING, SHEET_TITLE_FONT_SIZE,
+        },
         time_field::{self, TIME_FIELD_SEGMENT_FOCUS, TIME_FIELD_SEGMENT_FOCUS_FOREGROUND},
     },
     foundation::{
@@ -53,20 +58,20 @@ use crate::{
         labels::{self, Label},
         menu::{
             MENU_ITEM_FOCUS, MENU_ITEM_FOCUS_FOREGROUND, MENU_ITEM_PADDING_X, MENU_ITEM_RADIUS,
-            MENU_MIN_WIDTH, MENU_PADDING, list_as_sheet,
+            MENU_MIN_WIDTH, MENU_PADDING, list_as_sheet, list_presentation,
         },
         popup::{self, POPOVER_MARGIN, POPOVER_OFFSET, set_popup_style},
         size::{Size, pointer},
         trigger,
-        typography::{font_size_token, line_height, medium},
+        typography::{font_size_token, font_weight, line_height, medium},
     },
     theme::host::host_choice,
     theme::{
         Theme,
         seeds::SPACING,
         semantic::{
-            BORDER, BORDER_WIDTH, MUTED_FOREGROUND, OVERLAY, POPOVER_FOREGROUND, RING, RING_WIDTH,
-            TEXT_CONTROL_XS, TEXT_SM,
+            BORDER, BORDER_WIDTH, FONT_WEIGHT_SEMIBOLD, MUTED_FOREGROUND, OVERLAY,
+            POPOVER_FOREGROUND, RING, RING_WIDTH, TEXT_CONTROL_XS, TEXT_SM,
         },
         theme,
     },
@@ -89,6 +94,30 @@ tokens! {
     /// default, shadcn/ui's), 1 the end (Windows' `CalendarDatePicker`,
     /// Material 3's date field).
     DATE_PICKER_ICON_SIDE: Number = "date-picker-icon-side" => |t| t.value(0.0),
+    /// Whether a list's sheet starts with a header row (1): its title
+    /// (`sheetTitle`, else `accessibilityLabel`, else `placeholder`) at the
+    /// start, and the "×"
+    /// at the end while `menu-sheet-close-button-visible` is 1, as a phone
+    /// app's pickers do. 0 (the default) draws none, as before. Only in a
+    /// sheet (`menu-list-presentation`, a touch screen), never in a popup.
+    /// A host's convention. `DatePicker`'s today; `Select`'s and
+    /// `Combobox`'s once `nsh/base`'s lists take a header (their NSH gaps).
+    MENU_SHEET_HEADER_VISIBLE: Number = "menu-sheet-header-visible" => |t| t.value(0.0),
+    /// The size of a list's sheet's title: a `SheetTitle`'s.
+    MENU_SHEET_TITLE_FONT_SIZE: Length = "menu-sheet-title-font-size" => |t| t.length(SHEET_TITLE_FONT_SIZE),
+    /// The weight of a list's sheet's title: semibold, a `SheetTitle`'s.
+    MENU_SHEET_TITLE_FONT_WEIGHT: Number = "menu-sheet-title-font-weight" => |t| t.number(FONT_WEIGHT_SEMIBOLD),
+    /// The color of a list's sheet's title: a `SheetTitle`'s.
+    MENU_SHEET_TITLE_FOREGROUND: Color = "menu-sheet-title-foreground" => |t| t.color(SHEET_FOREGROUND),
+    /// Whether a list's sheet's header shows the "×" at its end (1), which
+    /// closes the sheet without a choice, drawn as a `SheetContent`'s (the
+    /// `sheet-close-*` tokens). 0 (the default) shows none. Needs
+    /// `menu-sheet-header-visible`. A host's convention.
+    MENU_SHEET_CLOSE_BUTTON_VISIBLE: Number = "menu-sheet-close-button-visible" => |t| t.value(0.0),
+    /// Whether a list's sheet shows a grabber at its top (1), drawn as a
+    /// `SheetContent`'s (the `sheet-grabber*` tokens). 0 (the default) shows
+    /// none. A host's convention.
+    MENU_SHEET_GRABBER_VISIBLE: Number = "menu-sheet-grabber-visible" => |t| t.value(0.0),
 }
 
 /// Which side of a `DatePicker`'s field its calendar icon is on:
@@ -216,6 +245,10 @@ pub struct DatePickerProps {
     pub trigger: Prop<Option<Slot>>,
     /// What screen readers call it (what the date is about).
     pub accessibility_label: Prop<Option<SharedString>>,
+    /// The title of the sheet's header row (touch screens, while the host
+    /// shows one: `menu-sheet-header-visible`); left out,
+    /// `accessibilityLabel`, then `placeholder`. Drawn nowhere else.
+    pub sheet_title: Prop<Option<SharedString>>,
     /// What screen readers call the time field: "Time" (the library's
     /// words) when left out.
     pub time_accessibility_label: Prop<Option<SharedString>>,
@@ -472,6 +505,9 @@ pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl In
         .year_range(props.year_range)
         .placement(props.placement)
         .align(props.align)
+        // The token's presentation, so the list `nsh/base` shows and the
+        // look drawn on it (`list_as_sheet`) agree.
+        .presentation(move || list_presentation(t))
         .offset(move || t.length(POPOVER_OFFSET))
         .margin(move || t.length(POPOVER_MARGIN))
         .previous_accessibility_label(move || Some(labels::text(Label::PreviousMonth)))
@@ -572,6 +608,18 @@ pub fn DatePicker(props: DatePickerProps, cx: Scope<DatePickerEvent>) -> impl In
                 // popup's.
                 .text_color(move || t.color(POPOVER_FOREGROUND)),
         )
+        // The sheet's header (a host's convention), in `nsh/base`'s
+        // `header`; nothing in a popup.
+        .header({
+            let close: Rc<dyn Fn()> = Rc::new(move || {
+                if !untracked(is_open) {
+                    return;
+                }
+                cx.emit(DatePickerEvent::Cancel);
+                request(false, OpenChangeReason::Cancel);
+            });
+            confirm_panel().child(sheet_header(t, sheet_title(&props), close))
+        })
         // With a time on desktops a pick keeps the popup open for the time
         // (`nsh/base`): Done under it closes it, the value already made.
         .footer(dynamic(move || {
@@ -1556,11 +1604,13 @@ fn confirmed(
     if sheet {
         // The sheet: the presets' row (labels), one month, the time row;
         // the footer the sheet's own, at its bottom.
+        let title = sheet_title(&props);
         let panel = move || {
             untracked(|| {
                 confirm_panel().child(
                     view()
                         .flex_col()
+                        .child(sheet_header(t, title, Rc::new(cancel)))
                         .child(presets())
                         .child(calendar())
                         .child(time_row()),
@@ -1572,6 +1622,9 @@ fn confirmed(
             .accessibility_label(props.accessibility_label)
             .popup_class(props.content_class)
             .backdrop_style(move |s| s.bg(move || t.color(OVERLAY)))
+            // A grabber says the sheet follows a swipe: it does while one
+            // shows.
+            .close_on_swipe(move || grabber_drawn(t))
             .footer(dynamic(move || {
                 untracked(|| confirm_panel().child(footer()))
             }))
@@ -1640,6 +1693,109 @@ fn confirmed(
         Style::from(look).then(&props.content_style.get())
     });
     view().app_class(root_class).child(layer).into_element()
+}
+
+/// The title a list's sheet shows: `sheetTitle`, else `accessibilityLabel`,
+/// else `placeholder` (tracked).
+fn sheet_title(props: &DatePickerProps) -> impl Fn() -> Option<SharedString> + Copy + 'static {
+    let (title, label, placeholder) = (
+        props.sheet_title,
+        props.accessibility_label,
+        props.placeholder,
+    );
+    move || {
+        title
+            .get()
+            .or_else(|| label.get())
+            .or_else(|| placeholder.get())
+    }
+}
+
+/// Whether a list's sheet shows its grabber here (tracked).
+fn grabber_drawn(t: Theme) -> bool {
+    list_as_sheet() && t.number(MENU_SHEET_GRABBER_VISIBLE) != 0.0
+}
+
+/// What a list's sheet shows above its content, as a host's convention
+/// asks (nothing by default, nothing in a popup): the grabber
+/// (`menu-sheet-grabber-visible`), drawn as a `SheetContent`'s, in a band
+/// `sheet-padding` tall; then the header row (`menu-sheet-header-visible`):
+/// `title` start-aligned, a heading for screen readers, in the
+/// `menu-sheet-title-*` tokens, `sheet-padding` around it but below (the
+/// content keeps its own padding), and while
+/// `menu-sheet-close-button-visible` is 1 the "×" at its end, a
+/// `SheetContent`'s (`sheet-close-*`), centered on the title's first line;
+/// a press runs `close`. A header with neither a title nor the "×" is not
+/// drawn.
+pub(crate) fn sheet_header(
+    t: Theme,
+    title: impl Fn() -> Option<SharedString> + Copy + 'static,
+    close: Rc<dyn Fn()>,
+) -> View {
+    let header = move || list_as_sheet() && t.number(MENU_SHEET_HEADER_VISIBLE) != 0.0;
+    let closable = move || header() && t.number(MENU_SHEET_CLOSE_BUTTON_VISIBLE) != 0.0;
+    let pad = move || t.length(SHEET_PADDING);
+    let font_size = move || t.length(MENU_SHEET_TITLE_FONT_SIZE);
+    let line = move || line_height(font_size());
+    let icon = move || t.length(SHEET_CLOSE_ICON_SIZE);
+    let row = move || {
+        // At its end: its padding, or as far in as the "×" reaches from the
+        // panel's edge and a gap, as a `SheetHeader`'s.
+        let end = move || {
+            if closable() {
+                pad().max(t.length(SHEET_CLOSE_OFFSET) + icon() + t.length(SPACING) * 2.0)
+            } else {
+                pad()
+            }
+        };
+        let close = close.clone();
+        view()
+            .relative()
+            .flex_row()
+            .items_center()
+            .min_h(line)
+            .pt(pad)
+            .pl(pad)
+            .pr(end)
+            .child(dynamic(move || match title() {
+                Some(words) => text(words)
+                    .role(AccessibilityRole::Header)
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .text_start()
+                    .text_size(font_size)
+                    .line_height(line)
+                    .font_weight(font_weight(t, MENU_SHEET_TITLE_FONT_WEIGHT))
+                    .text_color(move || t.color(MENU_SHEET_TITLE_FOREGROUND))
+                    .into_element(),
+                None => view().flex_1().h(line).into_element(),
+            }))
+            .child(when(closable, move || {
+                close_button(
+                    t,
+                    CloseLook {
+                        class: Prop::from(None::<SharedString>),
+                        style: Prop::from(Style::default()),
+                        top: Rc::new(move || pad() + (line() - icon()) / 2.0),
+                        right: Rc::new(move || t.length(SHEET_CLOSE_OFFSET)),
+                        size: Rc::new(icon),
+                        color: Rc::new(move || t.color(SHEET_CLOSE_FOREGROUND)),
+                        opacity: Rc::new(move || t.number(SHEET_CLOSE_OPACITY)),
+                    },
+                    Some(close.clone()),
+                )
+            }))
+    };
+    view()
+        .flex_col()
+        .child(when(
+            move || grabber_drawn(t),
+            move || sheet::grabber_band(t, move || t.length(SHEET_PADDING), || Points::ZERO),
+        ))
+        .child(when(
+            move || header() && (title().is_some() || closable()),
+            row,
+        ))
 }
 
 /// The props of [`ConfirmPanel`].

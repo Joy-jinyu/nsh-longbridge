@@ -346,6 +346,9 @@ pub fn Combobox(props: ComboboxProps, cx: Scope<ComboboxEvent>) -> impl IntoElem
         .cleanable(props.cleanable)
         .disabled(disabled)
         .accessibility_label(props.accessibility_label)
+        // The token's presentation, so the list `nsh/base` shows and the
+        // look drawn on it (`menu::list_as_sheet`) agree.
+        .presentation(move || crate::foundation::menu::list_presentation(t))
         // A `Field`'s error while it shows, else its description: read
         // after the input's name.
         .accessibility_described_by(move || joined.described_by())
