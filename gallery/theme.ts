@@ -199,6 +199,7 @@ export const hostTokens: HostToken[] = [
   { name: "menu-item-icon-side", values: ["Start", "End"] },
   { name: "menu-item-check-side", values: ["End", "Start"] },
   { name: "menu-presentation", values: ["Auto", "Popover", "Sheet"] },
+  { name: "menu-list-presentation", values: ["Auto", "Popover", "Sheet"] },
   { name: "select-cover", values: ["Auto", "Over", "Below"] },
   { name: "select-trigger-icon", values: ["Down", "Up-down"] },
   { name: "date-picker-icon-side", values: ["Start", "End"] },
@@ -206,6 +207,9 @@ export const hostTokens: HostToken[] = [
   { name: "accordion-trigger-icon-side", values: ["End", "Start"] },
   { name: "table-row-stripe-visible", values: ["Off", "On"] },
   { name: "input-clear-button-visible", values: ["Off", "On"] },
+  { name: "menu-sheet-header-visible", values: ["Off", "On"] },
+  { name: "menu-sheet-close-button-visible", values: ["Off", "On"] },
+  { name: "menu-sheet-grabber-visible", values: ["Off", "On"] },
   { name: "tabs-list-overflow", values: ["Visible", "Menu"] },
 ];
 

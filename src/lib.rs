@@ -303,7 +303,7 @@ pub use crate::{
     foundation::{
         FieldRef, Icon, IconElement, IconName, IconProps, PointerType, PressEvent, Size, icon,
         labels::{self, set_translator},
-        menu::{MenuItemCheckSide, MenuItemIconSide, MenuPresentation},
+        menu::{ListPresentation, MenuItemCheckSide, MenuItemIconSide, MenuPresentation},
     },
     theme::{
         HostConvention, HostConventions, ScopeTokens, Theme, ThemeAppearance, ThemeScope,

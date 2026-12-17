@@ -57,6 +57,7 @@
 | `align` | `align` | `Align` | `"start"` | Desktops: the alignment along it: the popup starts where the field does |
 | `trigger` | `trigger` | element (slot) | the library's field | The app's own trigger in place of the field (an icon `Button` in a toolbar); it is placed against and announced as the combobox |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call it; set it even beside a `Label` (Input's G1) |
+| `sheetTitle` | `sheet_title` | `string` / `Option<SharedString>` | `accessibilityLabel`, then `placeholder` | The title of the sheet's header row, shown only in a sheet whose host draws a header (`menu-sheet-header-visible`, The sheet's header); left out, `accessibilityLabel`, then `placeholder` (the app's, not the library's "Pick a date"); with none, the header shows only its "×" (if any) |
 | `timeAccessibilityLabel` | `time_accessibility_label` | `string` | "Time" (`labels`) | What screen readers call the time field |
 | `renderItem` | `render_item` | as Calendar's | — | As Calendar's: a day's label inside the library's cell (days only) |
 | `class` / `style` | `class` / `style` | | | The root, the box the field fills: width and layout (`w-[240px]`, `w-full`) |
@@ -94,10 +95,11 @@ again by the library's declarations; in Rust `DateTime`, `DatePickerValue`, `Pic
 | `onChange` | `Change(PickedDate)` | `{ value: DatePickerValue }` | The user changed the value: a day, a range's end, a preset, the time; with `confirm`, only Apply |
 | `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` | The user asks to open or close it (`"triggerPress"`, `"select"`, `"pressOutside"`, `"cancel"`) |
 | `onOpen` / `onClose` | `Open` / `Close` | — | The popup is all there / all gone |
-| `onCancel` | `Cancel` | — | Closed without a choice: Escape, back, a press outside or on the backdrop; with `confirm`, Cancel too |
+| `onCancel` | `Cancel` | — | Closed without a choice: Escape, back, a press outside or on the backdrop, the sheet header's "×"; with `confirm`, Cancel too (and a swipe while the grabber shows) |
 
 `nsh/base`'s, forwarded (with `confirm`, `Popover`'s and `Sheet`'s, as the same events). Apply reports
-`onOpenChange({ open: false, reason: "select" })`, Cancel `"cancel"`. In Rust `PickedDate` holds the `value` (a `DateTime`) and the picker's `time_precision`.
+`onOpenChange({ open: false, reason: "select" })`, Cancel `"cancel"`, the sheet header's "×" `onCancel` then
+`onOpenChange({ open: false, reason: "cancel" })`, as a `SheetContent`'s "×". In Rust `PickedDate` holds the `value` (a `DateTime`) and the picker's `time_precision`.
 
 ### Ref
 
@@ -123,6 +125,7 @@ TSX: `ref={due}` gives a `DatePickerRef`, into a variable or a signal (`const du
 | time, time field, segment | The time row, its field, each segment | `timeClass` / `timeStyle`, `timeFieldClass` / `timeFieldStyle`, `segmentClass` / `segmentStyle` |
 | preset description | `confirm`, desktops: the dates under a preset's label | `presetDescriptionClass` / `presetDescriptionStyle` |
 | fields | `confirm`, desktops: the typed fields' row, each a label over an [Input](input.md) | `fieldsClass` / `fieldsStyle` |
+| sheet header | In a sheet, while the host draws one (`menu-sheet-*` tokens): the grabber, the title (`sheetTitle`) and the "×" | tokens only (The sheet's header) |
 | footer | `confirm`: Cancel and Apply ([Button](button.md)s), in the sheet the pending value above them; without `confirm`, with `timePrecision` on desktops: Done (a [Button](button.md)) | `footerClass` / `footerStyle` |
 
 ## Examples
@@ -249,7 +252,7 @@ date_picker()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `date-picker-trigger-hover`, `date-picker-segment-focus`, `date-picker-segment-focus-foreground`, `date-picker-preset-description`, `date-picker-icon-side`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `date-picker-trigger-hover`, `date-picker-segment-focus`, `date-picker-segment-focus-foreground`, `date-picker-preset-description`, `date-picker-icon-side`, `menu-sheet-header-visible`, `menu-sheet-title-font-size`, `menu-sheet-title-font-weight`, `menu-sheet-title-foreground`, `menu-sheet-close-button-visible`, `menu-sheet-grabber-visible`.
 
 ## Full spec
 

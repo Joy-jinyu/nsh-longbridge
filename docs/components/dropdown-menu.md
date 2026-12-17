@@ -280,7 +280,7 @@ In classes:
 | Part | This library |
 |---|---|
 | Surface | `foundation::popup::surface(t)`: fill `popover`, text `popover-foreground`, edge `border-width` × `popover-border`, corners `popover-radius` (8), shadow tier `popover-shadow` (3, `md`; submenus too, NSH gaps 3); plus padding `menu-padding` (4), at least `menu-min-width` (128) wide, as wide as its widest item |
-| Item | A row, items centered: the icon `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron, a checkable item's check) `menu-item-end-gap` (8) from it, another lane; at least `menu-item-height-<size>` high, with (`menu-item-height-<size>` − the label's line) / 2 above and below its content (4 at `md`), so content taller than a line (an avatar, a block) makes it taller, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>`, regular weight, one line (`truncate`); full width of the surface's inner box |
+| Item | A row, items centered: the icon `menu-item-gap` (4) from the label, parts of one control (the Design Guides' menu icon / label); what sits at the end (a shortcut, a submenu's chevron, a checkable item's check) `menu-item-end-gap` (8) from it, another lane; at least `menu-item-height-<size>` high, with (`menu-item-height-<size>` − the label's line) / 2 above and below its content (4 at `md`), so content taller than a line (an avatar, a block) makes it taller, its content centered; padding `menu-item-padding-x` (8) at the sides; corners `menu-item-radius` (3); text `menu-item-font-size-<size>` in `menu-item-font-weight` (400), one line (`truncate`); full width of the surface's inner box; while pressed (`active:`), the highlight at `menu-item-active-opacity` (1) |
 | Icon | `icon-size-<size>` (16 at `md`), `menu-item-icon-foreground`; none while `menu-item-icon-visible` is 0 |
 | Indicator column | At the row's end: checkbox and radio items end their label (and what sits at its end, a shortcut) at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-end-gap` from the row's end (32 at `md`, shadcn/ui's `pr-8`); the indicator is a box `icon-size-<size>` square, `menu-item-padding-x` from the row's end, kept while unchecked so the rows line up, centered on the row; the check `icon-size-<size>` (radio items too: Decisions 11), in the item's text color. Their start is a plain row's: the icon or leading element, else the label at `menu-item-padding-x` |
 | Inset | `inset` rows (items, sub triggers, labels) start their label at `menu-item-padding-x` + `icon-size-<size>` + `menu-item-gap` (28 at `md`), where a row with an icon does, checkable ones too: a blank the icon's size leads them. With the icons at the end (`menu-item-icon-side` 1) the blank stays only while the checks are at the start. While `menu-item-icon-visible` is 0 no row has an icon, so there is no blank and their label starts at `menu-item-padding-x`, as every row's, unless the checks are at the start (Decisions 19) |
@@ -462,6 +462,16 @@ a test keeps it current.
 | `menu-item-icon-side` | number | `0` | 0 |
 | `menu-item-check-side` | number | `0` | 0 |
 | `menu-presentation` | number | `0` | 0 |
+| `menu-list-presentation` | number | `0` | 0 |
+| `menu-item-font-weight` | number | `400` | 400 |
+| `menu-item-check-foreground` | color | `popover-foreground` |  |
+| `menu-item-check-focus-foreground` | color | `menu-item-focus-foreground` |  |
+| `menu-item-check-size-xs` | length | `icon-size-xs` | 12 |
+| `menu-item-check-size-sm` | length | `icon-size-sm` | 14 |
+| `menu-item-check-size-md` | length | `icon-size-md` | 16 |
+| `menu-item-check-size-lg` | length | `icon-size-lg` | 16 |
+| `menu-item-separator` | color | `transparent` |  |
+| `menu-item-active-opacity` | number | `1` | 1 |
 <!-- /tokens -->
 
 - The fill and text are the semantic `popover` / `popover-foreground`, which the menu uses directly and declares no
@@ -490,6 +500,22 @@ a test keeps it current.
   included. `menu-shortcut-visible` 0 lays out no `DropdownMenuShortcut` (and no command's shortcut); its lane takes no room,
   so the label reaches the row's end. All three are read in bindings: a theme or scope that changes them changes an
   open menu.
+- `menu-list-presentation` is a host's convention (`ListPresentation` in Rust) for the lists of values (`Select`'s,
+  `Combobox`'s, `DatePicker`'s), with `menu-presentation`'s numbers: 0 as the device has it (the default: a sheet on
+  every touch screen, a popup on a desktop), 1 always a popup, 2 always a sheet. `foundation::menu::list_presentation`
+  gives it as the `MenuPresentation` `nsh/base`'s lists take, so the list they show and the look drawn on it agree.
+- `menu-item-font-weight` is the rows' weight, 400 by default (regular, as before); a `DropdownMenuLabel` keeps its
+  `font-weight-medium`. A phone app's rows take 500. The lists' widths are measured at it.
+- `menu-item-check-foreground` is the check of a list's chosen row at rest (`popover-foreground`, the row's text, as
+  before) and `menu-item-check-focus-foreground` while its row is highlighted (`menu-item-focus-foreground`, as
+  before); `menu-item-check-size-<size>` is its side (`icon-size-<size>`, as before), which the check's room and the
+  list's width follow. A phone app's check is `primary` at 20 in both states.
+- `menu-item-separator` is a line between a list's rows: `border-width` high, from the start of the row's title (past
+  a check at the start) to the row's end, on its bottom edge, under every row but the last (the last of the items,
+  not of the rows a search leaves). By default it is transparent and is not laid out, as before; a
+  phone app sets it to `border`.
+- `menu-item-active-opacity` is a pressed row's opacity: 1 by default, the highlight alone showing the press; a phone
+  app's 0.7 dims the row under the finger.
 
 Other tokens it reads: `popover`, `popover-foreground`, `popover-border`, `popover-radius`, `popover-shadow`,
 `popover-offset`, `popover-animate`, `overlay`, `icon-size-*`, `font-weight-medium`, `font-weight-semibold`,
@@ -845,3 +871,21 @@ dropdown_menu()
 
     The parts drawn on the side not taken are made but not laid out (`hidden`), so a theme change moves them with
     no new rows.
+
+Settled in implementation (a phone app's rows):
+
+20. **Rows take the list rows' tokens.** A row's press is `foundation::menu::pressed` (the highlight at
+    `menu-item-active-opacity`, 1 by default: unchanged), a checkbox's and a radio item's check is `check_icon`
+    (`menu-item-check-size-<size>`, `menu-item-check-foreground` and `-focus-foreground`: the box, the check and its
+    colors as before by default), and while `menu-item-separator` shows, a line runs under each row (items, checkable
+    items, submenu triggers) from its label's start (past a check at the start and the `icon` or an `inset` blank; an
+    element the app places before the label is not counted) to its end, as `Select`'s rows have it. The menu does not
+    know its rows' order (they are the app's children, added and removed as it likes), so the line sits just below the
+    row's edge and the last row clips its own (`last:overflow-hidden`, made only while the line shows): the lines fall
+    between rows, and a highlighted row covers the line above it, as a phone's lists do. `last:` is the last child of
+    the row's parent, so the last row of a `DropdownMenuGroup` or `DropdownMenuRadioGroup` clips its line too (the
+    group's separator divides the groups; with `menu-group-separator-visible` 0 nothing does); a submenu trigger,
+    which `nsh/base` wraps in a view of its own, does not clip (it would always be that view's last child), so a menu
+    ending with one ends with a line. A check whose indicator the app colors (`indicatorClass` / `indicatorStyle`)
+    keeps taking the box's color, as before: `check_icon`'s colors are typed styles no class can beat (a request
+    to `foundation::menu` to draw them as classes would end the exception). No API changes.

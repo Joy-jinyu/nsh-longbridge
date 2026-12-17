@@ -159,6 +159,7 @@ parsing, the presets' column (buttons with their dates) and the footer. It does 
 | `align` | `align` | `Align` | `"start"` | Desktops: the alignment along it: the popup starts where the field does |
 | `trigger` | `trigger` | element (slot) | the library's field | The app's own trigger in place of the field (an icon `Button` in a toolbar); it is placed against and announced as the combobox |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call it; set it even beside a `Label` (Input's G1) |
+| `sheetTitle` | `sheet_title` | `string` / `Option<SharedString>` | `accessibilityLabel`, then `placeholder` | The title of the sheet's header row, shown only in a sheet whose host draws a header (`menu-sheet-header-visible`, The sheet's header); left out, `accessibilityLabel`, then `placeholder` (the app's, not the library's "Pick a date"); with none, the header shows only its "×" (if any) |
 | `timeAccessibilityLabel` | `time_accessibility_label` | `string` | "Time" (`labels`) | What screen readers call the time field |
 | `renderItem` | `render_item` | as Calendar's | — | As Calendar's: a day's label inside the library's cell (days only) |
 | `class` / `style` | `class` / `style` | | | The root, the box the field fills: width and layout (`w-[240px]`, `w-full`) |
@@ -196,10 +197,11 @@ again by the library's declarations; in Rust `DateTime`, `DatePickerValue`, `Pic
 | `onChange` | `Change(PickedDate)` | `{ value: DatePickerValue }` | The user changed the value: a day, a range's end, a preset, the time; with `confirm`, only Apply |
 | `onOpenChange` | `OpenChange(open, reason)` | `{ open, reason }` | The user asks to open or close it (`"triggerPress"`, `"select"`, `"pressOutside"`, `"cancel"`) |
 | `onOpen` / `onClose` | `Open` / `Close` | — | The popup is all there / all gone |
-| `onCancel` | `Cancel` | — | Closed without a choice: Escape, back, a press outside or on the backdrop; with `confirm`, Cancel too |
+| `onCancel` | `Cancel` | — | Closed without a choice: Escape, back, a press outside or on the backdrop, the sheet header's "×"; with `confirm`, Cancel too (and a swipe while the grabber shows) |
 
 `nsh/base`'s, forwarded (with `confirm`, `Popover`'s and `Sheet`'s, as the same events). Apply reports
-`onOpenChange({ open: false, reason: "select" })`, Cancel `"cancel"`. In Rust `PickedDate` holds the `value` (a `DateTime`) and the picker's `time_precision`.
+`onOpenChange({ open: false, reason: "select" })`, Cancel `"cancel"`, the sheet header's "×" `onCancel` then
+`onOpenChange({ open: false, reason: "cancel" })`, as a `SheetContent`'s "×". In Rust `PickedDate` holds the `value` (a `DateTime`) and the picker's `time_precision`.
 
 ### Ref
 
@@ -225,6 +227,7 @@ TSX: `ref={due}` gives a `DatePickerRef`, into a variable or a signal (`const du
 | time, time field, segment | The time row, its field, each segment | `timeClass` / `timeStyle`, `timeFieldClass` / `timeFieldStyle`, `segmentClass` / `segmentStyle` |
 | preset description | `confirm`, desktops: the dates under a preset's label | `presetDescriptionClass` / `presetDescriptionStyle` |
 | fields | `confirm`, desktops: the typed fields' row, each a label over an [Input](input.md) | `fieldsClass` / `fieldsStyle` |
+| sheet header | In a sheet, while the host draws one (`menu-sheet-*` tokens): the grabber, the title (`sheetTitle`) and the "×" | tokens only (The sheet's header) |
 | footer | `confirm`: Cancel and Apply ([Button](button.md)s), in the sheet the pending value above them; without `confirm`, with `timePrecision` on desktops: Done (a [Button](button.md)) | `footerClass` / `footerStyle` |
 
 ## Variants and sizes
@@ -274,6 +277,25 @@ With `confirm`, the popup's parts are the same, and:
 | Fields (desktops) | A row above the calendar, padding `calendar-padding` and none under it (the calendar's follows), gap 8; each field a column: its name ("Start date", "End date"; "Date") at `text-sm` / 20 medium, as `Label`, gap 6, then an [Input](input.md) at the picker's `size`, the two sharing the row |
 | Footer (desktops) | Under the calendar (and the time row): an edge of `border-width` in `border` above, padding `calendar-padding`, Cancel (`outline`) and Apply (`default`) at the end, `sm`, gap 8 |
 | Footer (sheet) | The sheet's `footer`: an edge above, padding `calendar-padding` and the bottom safe area; the pending value at the start in `text-sm`, muted while there is none ("Pick a date"), then Cancel and Apply sharing the width, `md` (40 tall on touch) |
+
+### The sheet's header
+
+A phone app's pickers start their sheet with a header: a title at the start, often a "×" at the end, sometimes a
+grabber above. Whether a list's sheet has them is a host's convention, so they are tokens
+([tokens.md](../tokens.md), "Host conventions"), all off by default: a theme that sets none sees the sheet as
+before, and a popup never shows them.
+
+| Part | Shown while | Look |
+|---|---|---|
+| Grabber | In a sheet, `menu-sheet-grabber-visible` 1 | A `SheetContent`'s grabber: `sheet-grabber` fill, `sheet-grabber-width` × `sheet-grabber-height`, round ends, centered in a band `sheet-padding` tall at the sheet's top; hidden from screen readers |
+| Header row | In a sheet, `menu-sheet-header-visible` 1, and a title or the "×" to show | `sheet-padding` above and at the sides (none below: the presets' row and the calendar keep their own padding) |
+| Title | In the header row, `sheetTitle`, else `accessibilityLabel`, else `placeholder` | Start-aligned, wrapping, `menu-sheet-title-font-size` (`sheet-title-font-size`, 16) with its line height, `menu-sheet-title-font-weight` (semibold), `menu-sheet-title-foreground` (`sheet-foreground`, a `SheetTitle`'s); a heading for screen readers |
+| "×" | In the header row, `menu-sheet-close-button-visible` 1 | A `SheetContent`'s: `sheet-close-icon-size`, `sheet-close-foreground` at `sheet-close-opacity`, its end `sheet-close-offset` from the sheet's, centered on the title's first line, named "Close"; the title's end leaves its room and a gap of 8. A press closes the sheet without a choice (`onCancel`, `"cancel"`; with `confirm` the pending value is dropped, as Cancel) |
+
+A phone app's look (a 24 semibold title and a "×", say) is its theme's:
+`{ "menu-sheet-header-visible": 1, "menu-sheet-close-button-visible": 1, "menu-sheet-title-font-size": 24,
+"menu-sheet-title-font-weight": 600 }`. With `confirm` the grabber also lets the sheet follow a downward swipe and
+close on release (`nsh/base`'s `Sheet`'s `closeOnSwipe`); without it the grabber only shows (NSH gaps 18).
 
 ### Typed fields (`confirm`, desktops)
 
@@ -368,6 +390,12 @@ sheet's presets Button's outline tokens. Its own tokens are what the picker alon
 | `date-picker-segment-focus-foreground` | color | `time-field-segment-focus-foreground` |  |
 | `date-picker-preset-description` | color | `muted-foreground` |  |
 | `date-picker-icon-side` | number | `0` | 0 |
+| `menu-sheet-header-visible` | number | `0` | 0 |
+| `menu-sheet-title-font-size` | length | `sheet-title-font-size` | 16 |
+| `menu-sheet-title-font-weight` | number | `font-weight-semibold` | 600 |
+| `menu-sheet-title-foreground` | color | `sheet-foreground` |  |
+| `menu-sheet-close-button-visible` | number | `0` | 0 |
+| `menu-sheet-grabber-visible` | number | `0` | 0 |
 <!-- /tokens -->
 
 - `date-picker-trigger-hover` follows Select's trigger: two fields that open a list look the same under the pointer.
@@ -376,6 +404,11 @@ sheet's presets Button's outline tokens. Its own tokens are what the picker alon
   functions; the picker's own tokens win over it here.
 - `date-picker-preset-description` is the muted text of descriptions across the library (`popover-description-foreground`,
   a field's description).
+- The `menu-sheet-*` tokens are the header of a list's sheet (The sheet's header), shared by the lists of values:
+  declared here while `DatePicker` is the only list `nsh/base` gives a place for one (`Select`'s and `Combobox`'s NSH
+  gaps), they move to `foundation::menu` with the rest of the `menu-*` tokens, under the same names. The grabber and
+  the "×" take a `SheetContent`'s tokens (`sheet-grabber*`, `sheet-close-*`, `sheet-padding`), so a host that styles
+  its sheets styles these too.
 - No `date-picker-radius`, `-height-*` or `-border`: the field is a field, the popup a popup, the calendar a calendar;
   a different date picker uses `triggerClass`, `contentStyle` or a scope.
 
@@ -574,6 +607,12 @@ date_picker()
     on the web the example stays today in UTC, a day off near midnight away from UTC. Needs `nsh/base`'s today (or
     the local offset) public: `nsh_base::calendar::today()`, or a local time in `nsh_core::time`.
 
+18. **The list's sheet follows no swipe.** `nsh/base`'s dropdown (`popup.rs`, `presented`) moves a list's sheet with
+    its own motion and takes no `closeOnSwipe` or grabber, as its `Sheet` does. So without `confirm` the grabber
+    (`menu-sheet-grabber-visible`) is drawn in `nsh/base`'s `header` slot and only shows; with `confirm` the sheet is
+    `nsh/base`'s `Sheet` and follows the swipe. A `closeOnSwipe` (and `grabber`) on `nsh/base`'s `DatePicker`,
+    `Select` and `Combobox` would close it.
+
 ## Decisions
 
 Settled in review:
@@ -678,3 +717,19 @@ Settled in the interaction review (finishing a date and time):
     `CalendarDatePicker` and Material 3's date input field put it at the field's end (1). A range picker follows the
     same token. Only the icon of the side taken is made, so an app's `iconClass` (`flex`, `block`) cannot show the
     other one too. A clear button for a set value is not part of this: `nsh/base`'s `cleanable` waits (Decisions 7).
+
+Settled in implementation (the sheet's header):
+
+27. **A list's sheet's header is a host's convention, its title a prop.** Whether a sheet starts with a title row, a
+    "×" and a grabber is what platforms do differently (a phone app's pickers have them; the web's and the desktops'
+    lists, popups, do not), so they are `-visible` tokens, off by default (tokens.md, "Host conventions"; D6: no screen
+    turns them on for its own reasons). The title's words are the app's: `sheetTitle` (A2, a name `nsh/base` does not
+    have: what is titled, then what it is), falling back to `accessibilityLabel`, the picker's name, which is what a
+    phone's picker titles itself with, then to the app's `placeholder` (a field with neither still gets the words the
+    app wrote for it; the library's "Pick a date" is not used: an instruction, not a name). One fallback order for
+    the three lists of values, so `Select` and `Combobox` take it as it is once they can draw the header. Built on `nsh/base`'s `header` slot, not this library's `Sheet` around a `Calendar` (`confirm` already
+    composes its sheet from `nsh/base`'s `Sheet` and shows it at the top of its panel). No part class: the header is
+    drawn from the tokens; an app that needs a different header in one place sets them in a `ThemeScope`.
+28. **The sheet's look and `nsh/base`'s presentation agree.** `nsh/base`'s `DatePicker` takes `menu-list-presentation`
+    as its `presentation`, so a host that keeps lists in popups on a touch screen (1) or in sheets on a desktop (2)
+    gets the popup or sheet that the look (`list_as_sheet`) is drawn for.

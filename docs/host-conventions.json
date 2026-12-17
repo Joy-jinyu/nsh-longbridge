@@ -112,6 +112,39 @@
       "read_by": ["Input"]
     },
     {
+      "name": "menu-sheet-header-visible",
+      "kind": "switch",
+      "doc": "Whether a list's sheet starts with a header row (1): its title (`sheetTitle`, else `accessibilityLabel`, else `placeholder`) at the start, and the \"×\" at the end while `menu-sheet-close-button-visible` is 1, as a phone app's pickers do. 0 (the default) draws none, as before. Only in a sheet (`menu-list-presentation`, a touch screen), never in a popup. A host's convention. `DatePicker`'s today; `Select`'s and `Combobox`'s once `nsh/base`'s lists take a header (their NSH gaps).",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No header row in a list's sheet" },
+        { "value": 1, "name": "On", "doc": "A header row at the top of a list's sheet: its title, and the \"×\" if shown" }
+      ],
+      "default": 0,
+      "read_by": ["DatePicker"]
+    },
+    {
+      "name": "menu-sheet-close-button-visible",
+      "kind": "switch",
+      "doc": "Whether a list's sheet's header shows the \"×\" at its end (1), which closes the sheet without a choice, drawn as a `SheetContent`'s (the `sheet-close-*` tokens). 0 (the default) shows none. Needs `menu-sheet-header-visible`. A host's convention.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No \"×\" in a list's sheet's header" },
+        { "value": 1, "name": "On", "doc": "A \"×\" at the end of a list's sheet's header, closing it without a choice" }
+      ],
+      "default": 0,
+      "read_by": ["DatePicker"]
+    },
+    {
+      "name": "menu-sheet-grabber-visible",
+      "kind": "switch",
+      "doc": "Whether a list's sheet shows a grabber at its top (1), drawn as a `SheetContent`'s (the `sheet-grabber*` tokens). 0 (the default) shows none. A host's convention.",
+      "values": [
+        { "value": 0, "name": "Off", "doc": "No grabber on a list's sheet" },
+        { "value": 1, "name": "On", "doc": "A grabber at the top of a list's sheet" }
+      ],
+      "default": 0,
+      "read_by": ["DatePicker"]
+    },
+    {
       "name": "dialog-header-align",
       "kind": "choice",
       "enum": "DialogHeaderAlign",
@@ -229,6 +262,19 @@
       ],
       "default": 0,
       "read_by": ["DropdownMenu", "ContextMenu"]
+    },
+    {
+      "name": "menu-list-presentation",
+      "kind": "choice",
+      "enum": "ListPresentation",
+      "doc": "How a list of values presents itself (`Select`'s, `Combobox`'s, `DatePicker`'s): 0 as the device has it (a sheet on every touch screen, a popup on a desktop), 1 always a popup, 2 always a sheet; `menu-presentation`'s numbers.",
+      "values": [
+        { "value": 0, "name": "Auto", "doc": "A sheet on every touch screen, a popup on a desktop" },
+        { "value": 1, "name": "Popover", "doc": "Always a popup" },
+        { "value": 2, "name": "Sheet", "doc": "Always a sheet" }
+      ],
+      "default": 0,
+      "read_by": ["Select", "Combobox", "DatePicker"]
     },
     {
       "name": "select-cover",

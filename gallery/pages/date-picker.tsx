@@ -20,6 +20,7 @@ import {
   Select,
   type SelectItem,
   type Size,
+  ThemeScope,
 } from "nsh-longbridge";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
@@ -216,6 +217,39 @@ export function DatePickerPage() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+          </Demo>
+        </Demos>
+      </Section>
+
+      <Section
+        title="A phone app's sheet"
+        description="A host whose pickers start their sheet with a title and a close button sets the menu-sheet tokens; menu-list-presentation 2 shows the sheet here on any device. The title is sheetTitle, else accessibilityLabel."
+      >
+        <Demos>
+          <Demo label="Title, close button and grabber">
+            <ThemeScope
+              tokens={{
+                "menu-list-presentation": 2,
+                "menu-sheet-header-visible": 1,
+                "menu-sheet-close-button-visible": 1,
+                "menu-sheet-grabber-visible": 1,
+                "menu-sheet-title-font-size": "24px",
+                "menu-sheet-title-font-weight": 600,
+              }}
+            >
+              <DatePicker class="w-48" defaultValue="2026-11-26" sheetTitle="Delivery date" accessibilityLabel="Delivery" />
+            </ThemeScope>
+          </Demo>
+          <Demo label="With Apply">
+            <ThemeScope
+              tokens={{
+                "menu-list-presentation": 2,
+                "menu-sheet-header-visible": 1,
+                "menu-sheet-close-button-visible": 1,
+              }}
+            >
+              <DatePicker class="w-64" range confirm defaultValue={["2026-11-02", "2026-11-08"]} accessibilityLabel="Stay" />
+            </ThemeScope>
           </Demo>
         </Demos>
       </Section>

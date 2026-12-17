@@ -717,3 +717,115 @@ fn check_side_1_lines_up_the_labels_of_checked_and_other_rows() {
     let other = bounds(&app, "role:option[Billing] >> text:Billing");
     assert_eq!(checked.origin.x, other.origin.x, "{checked:?} {other:?}");
 }
+
+/// A command under `tokens`.
+fn rows_under(tokens: nsh_longbridge::ScopeTokens) -> impl IntoElement {
+    view().p(px(20.0)).w(px(420.0)).child(
+        theme_scope()
+            .tokens(tokens)
+            .child(command().items(items()).accessibility_label("Commands")),
+    )
+}
+
+#[component]
+fn RowsAsTheyAre() -> impl IntoElement {
+    rows_under(nsh_longbridge::ScopeTokens::new())
+}
+
+/// A phone app's rows: a 20 check, a red line between rows.
+#[component]
+fn RowsOfAPhone() -> impl IntoElement {
+    rows_under(
+        nsh_longbridge::ScopeTokens::new()
+            .set("menu-item-check-size-md", 20)
+            .set("menu-item-separator", "#ff0000"),
+    )
+}
+
+/// The ids of row `name` and the nodes inside it.
+fn row_nodes(app: &Headless, name: &str) -> Vec<nsh_core::NodeId> {
+    let nodes = app.screen().layout_nodes();
+    let mut inside = vec![app.screen().id(&format!("role:option[{name}]")).unwrap()];
+    let mut i = 0;
+    while i < inside.len() {
+        let at = inside[i];
+        inside.extend(nodes.iter().filter(|n| n.parent == at).map(|n| n.id));
+        i += 1;
+    }
+    inside
+}
+
+/// The check's side in row `name` and the views in it filled with `color`.
+fn check_and_lines(
+    app: &Headless,
+    name: &str,
+    color: Option<u32>,
+) -> ((f32, f32), Vec<Bounds<Points>>) {
+    let nodes = app.screen().layout_nodes();
+    let ids = row_nodes(app, name);
+    let check = nodes
+        .iter()
+        .filter(|n| {
+            ids.contains(&n.id)
+                && !matches!(n.kind, nsh_core::ViewKind::View | nsh_core::ViewKind::Text)
+        })
+        .find(|n| n.bounds.size.width > px(0.0))
+        .map_or((0.0, 0.0), |n| {
+            (n.bounds.size.width.0, n.bounds.size.height.0)
+        });
+    let lines = ids
+        .iter()
+        .filter(|id| {
+            app.screen()
+                .view_style(&format!("view:{id}"))
+                .unwrap()
+                .is_some_and(|s| s.background_color == color)
+        })
+        .map(|id| nodes.iter().find(|n| n.id == *id).unwrap().bounds)
+        .collect();
+    (check, lines)
+}
+
+/// The row tokens' defaults keep the rows as they were: a 16 check, no line.
+#[test]
+fn the_row_tokens_keep_the_commands_rows_as_they_were() {
+    let app = start::<RowsAsTheyAre>(true);
+    let (check, lines) = check_and_lines(&app, "Dark theme", common::css("#ff0000"));
+    assert_eq!(check, (16.0, 16.0));
+    assert!(lines.is_empty());
+    assert!(
+        check_and_lines(&app, "Calendar", common::css("#ff0000"))
+            .1
+            .is_empty()
+    );
+}
+
+/// A theme's row tokens: the check's side and a line under every row but
+/// the last item's, from the label's start to the row's end, on its bottom
+/// edge.
+#[test]
+fn the_row_tokens_set_the_commands_check_and_lines() {
+    let app = start::<RowsOfAPhone>(true);
+    let red = common::css("#ff0000");
+    let (check, _) = check_and_lines(&app, "Dark theme", red);
+    assert_eq!(check, (20.0, 20.0));
+    assert!(
+        check_and_lines(&app, "Dark theme", red).1.is_empty(),
+        "the last item"
+    );
+    let row = bounds(&app, "role:option[Calendar]");
+    let label = bounds(&app, "role:option[Calendar] >> text:Calendar");
+    let lines = check_and_lines(&app, "Calendar", red).1;
+    assert_eq!(lines.len(), 1);
+    let line = lines[0];
+    assert_eq!(line.origin.x, label.origin.x, "{line:?} {label:?}");
+    assert_eq!(
+        line.origin.x + line.size.width,
+        row.origin.x + row.size.width
+    );
+    assert_eq!(
+        line.origin.y + line.size.height,
+        row.origin.y + row.size.height
+    );
+    assert_eq!(line.size.height.0, 1.0);
+}

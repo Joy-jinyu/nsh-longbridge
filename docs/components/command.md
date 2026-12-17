@@ -459,6 +459,12 @@ both components renames one.
     panel inside the dialog, as shadcn/ui's `Command` does there. An app that wants it flat sets `class` (`border-0
     shadow-none bg-transparent`, which win over the surface's look); a prop for it can come if apps ask.
 
+11. **Rows take the list rows' tokens**, as `Select`'s: the check is `foundation::menu::check_icon`
+    (`menu-item-check-size-<size>`, `menu-item-check-foreground` and `-focus-foreground`), and while
+    `menu-item-separator` shows a line runs under every row but the last item's, from its label's start (past a check
+    at the start) to its end, on its bottom edge. The rows' weight and press (`menu-item-font-weight`,
+    `menu-item-active-opacity`) come with `foundation::menu`'s row look. Every default keeps the look. No API changes.
+
 ## Open questions
 
 1. **Composed parts as well as data**: `CommandGroup`, `CommandItem` with its own `onSelect`, `CommandSeparator`

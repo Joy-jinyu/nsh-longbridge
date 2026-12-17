@@ -1606,3 +1606,223 @@ fn select_cover_the_cover_prop_and_searchable_choose_where_the_list_opens() {
         app.run_for(Duration::from_millis(300)).unwrap();
     }
 }
+
+/// A select open from the start under `tokens`.
+fn opened(tokens: ScopeTokens) -> impl IntoElement {
+    view().child(
+        theme_scope().tokens(tokens).child(
+            select()
+                .items(fruits())
+                .default_value(Some("apple".into()))
+                .default_open(true)
+                .cover(Some(false))
+                .accessibility_label("Fruit"),
+        ),
+    )
+}
+
+#[component]
+fn RowsAsTheyAre() -> impl IntoElement {
+    opened(ScopeTokens::new())
+}
+
+/// A phone app's rows: medium titles, a 20 check, a line under each row.
+#[component]
+fn RowsOfAPhone() -> impl IntoElement {
+    opened(
+        ScopeTokens::new()
+            .set("menu-item-font-weight", 500)
+            .set("menu-item-check-size-md", 20)
+            .set("menu-item-separator", "#ff0000"),
+    )
+}
+
+/// The size of the check on row `name` and the lines drawn in it: the
+/// views of no children filled with `color`.
+fn check_and_lines(app: &Headless, name: &str, color: Option<u32>) -> ((f32, f32), usize) {
+    let screen = app.screen();
+    let nodes = screen.layout_nodes();
+    let row = screen.id(&format!("role:option[{name}]")).unwrap();
+    let mut inside = vec![row];
+    let mut i = 0;
+    while i < inside.len() {
+        let at = inside[i];
+        inside.extend(nodes.iter().filter(|n| n.parent == at).map(|n| n.id));
+        i += 1;
+    }
+    let check = nodes
+        .iter()
+        .filter(|n| inside.contains(&n.id) && !matches!(n.kind, ViewKind::View | ViewKind::Text))
+        .find(|n| n.bounds.size.width > px(0.0))
+        .map_or((0.0, 0.0), |n| {
+            (n.bounds.size.width.0, n.bounds.size.height.0)
+        });
+    let lines = inside
+        .iter()
+        .filter(|id| {
+            screen
+                .view_style(&format!("view:{id}"))
+                .unwrap()
+                .is_some_and(|s| s.background_color == color)
+        })
+        .count();
+    (check, lines)
+}
+
+/// The row tokens' defaults keep the rows as they were: regular titles,
+/// the check `icon-size-md` (16), no line between the rows.
+#[test]
+fn the_row_tokens_keep_the_rows_as_they_were() {
+    let app = start::<RowsAsTheyAre>(true);
+    let weight = app
+        .screen()
+        .span_style("role:option[Apple] >> text:Apple")
+        .unwrap()
+        .font_weight;
+    assert_eq!(weight, 400);
+    let (check, lines) = check_and_lines(&app, "Apple", css("#ff0000"));
+    assert_eq!(check, (16.0, 16.0));
+    assert_eq!(lines, 0);
+}
+
+/// A theme's row tokens: the titles' weight, the check's size and a line
+/// under every row but the last, from the title's start to the row's end,
+/// on its bottom edge.
+#[test]
+fn the_row_tokens_set_the_weight_the_check_and_a_line_between_rows() {
+    let app = start::<RowsOfAPhone>(true);
+    let weight = app
+        .screen()
+        .span_style("role:option[Apple] >> text:Apple")
+        .unwrap()
+        .font_weight;
+    assert_eq!(weight, 500);
+    let red = css("#ff0000");
+    let (check, lines) = check_and_lines(&app, "Apple", red);
+    assert_eq!(check, (20.0, 20.0));
+    assert_eq!(lines, 1);
+    assert_eq!(check_and_lines(&app, "Carrot", red).1, 0, "the last row");
+    let screen = app.screen();
+    let row = bounds(&app, "role:option[Banana]");
+    let title = bounds(&app, "role:option[Banana] >> text:Banana");
+    let line = screen
+        .layout_nodes()
+        .into_iter()
+        .filter(|n| {
+            screen
+                .view_style(&format!("view:{}", n.id))
+                .unwrap()
+                .is_some_and(|s| s.background_color == red)
+        })
+        .map(|n| n.bounds)
+        .find(|b| b.origin.y >= row.origin.y && b.origin.y < row.origin.y + row.size.height)
+        .unwrap();
+    assert_eq!(line.origin.x, title.origin.x, "{line:?} {title:?}");
+    assert_eq!(
+        line.origin.x + line.size.width,
+        row.origin.x + row.size.width
+    );
+    assert_eq!(
+        line.origin.y + line.size.height,
+        row.origin.y + row.size.height
+    );
+    assert_eq!(line.size.height.0, 1.0);
+}
+
+#[component]
+fn AlwaysASheet() -> impl IntoElement {
+    opened(ScopeTokens::new().set("menu-list-presentation", 2))
+}
+
+#[component]
+fn AlwaysAPopup() -> impl IntoElement {
+    opened(ScopeTokens::new().set("menu-list-presentation", 1))
+}
+
+/// The space between the list's surface and its first row: `menu-padding`
+/// (4) in a popup, `menu-sheet-padding` (8) in a sheet, inside the edge.
+fn first_row_inset(app: &Headless) -> f32 {
+    let popup = popup_of(app, "role:option[Apple]");
+    let surface = bounds(app, &format!("view:{popup}"));
+    let header = bounds(app, "role:header[Fruits]");
+    (header.origin.y - surface.origin.y).0
+}
+
+/// `menu-list-presentation` picks the look of the list whatever the device: 0
+/// (the default) a popup on a desktop and a sheet on a touch screen, 1
+/// always the popup's, 2 always the sheet's.
+#[test]
+fn list_presentation_picks_the_lists_look() {
+    let desktop = start::<RowsAsTheyAre>(true);
+    let mut touch = start::<RowsAsTheyAre>(false);
+    touch.run_for(Duration::from_millis(600)).unwrap();
+    let popup = first_row_inset(&desktop);
+    let sheet = first_row_inset(&touch);
+    assert_eq!(sheet - popup, 4.0, "popup {popup}, sheet {sheet}");
+    assert_eq!(first_row_inset(&start::<AlwaysASheet>(true)), sheet);
+    let mut touch_popup = start::<AlwaysAPopup>(false);
+    touch_popup.run_for(Duration::from_millis(600)).unwrap();
+    assert_eq!(first_row_inset(&touch_popup), popup);
+}
+
+/// The chosen row's check: the node in row `name` that is neither a view
+/// nor a text, laid out.
+fn check_of(app: &Headless, name: &str) -> NodeId {
+    let screen = app.screen();
+    let nodes = screen.layout_nodes();
+    let row = screen.id(&format!("role:option[{name}]")).unwrap();
+    let mut inside = vec![row];
+    let mut i = 0;
+    while i < inside.len() {
+        let at = inside[i];
+        inside.extend(nodes.iter().filter(|n| n.parent == at).map(|n| n.id));
+        i += 1;
+    }
+    nodes
+        .iter()
+        .find(|n| {
+            inside.contains(&n.id)
+                && !matches!(n.kind, ViewKind::View | ViewKind::Text)
+                && n.bounds.size.width > px(0.0)
+        })
+        .unwrap()
+        .id
+}
+
+#[component]
+fn PrimaryCheck() -> impl IntoElement {
+    opened(ScopeTokens::new().set("menu-item-check-foreground", "#ff0000"))
+}
+
+/// The check strokes in `menu-item-check-foreground`: `popover-foreground`,
+/// the row's text, by default; a theme's color in its place.
+#[test]
+fn the_check_takes_its_color_from_menu_item_check_foreground() {
+    use nsh_longbridge::theme::semantic::POPOVER_FOREGROUND;
+    let (app, strokes) = common::start_dark::<RowsAsTheyAre>();
+    let check = format!("view:{}", check_of(&app, "Apple"));
+    assert_eq!(
+        common::stroke(&app, &strokes, &check),
+        common::dark(POPOVER_FOREGROUND)
+    );
+    let (app, strokes) = common::start_dark::<PrimaryCheck>();
+    let check = format!("view:{}", check_of(&app, "Apple"));
+    assert_eq!(
+        Some(common::stroke(&app, &strokes, &check).0),
+        css("#ff0000")
+    );
+}
+
+/// `menu-list-presentation` reaches `nsh/base`'s `presentation`, not only
+/// the look: 2 shows the list as a sheet across a desktop's window, 1 as a
+/// popup on a touch screen.
+#[test]
+fn list_presentation_reaches_nsh_bases_presentation() {
+    let app = start::<AlwaysASheet>(true);
+    let sheet = popup_of(&app, "role:option[Apple]");
+    assert_eq!(size(&app, &format!("view:{sheet}")).0, 800.0);
+    let mut app = start::<AlwaysAPopup>(false);
+    app.run_for(Duration::from_millis(600)).unwrap();
+    let popup = popup_of(&app, "role:option[Apple]");
+    assert!(size(&app, &format!("view:{popup}")).0 < 800.0);
+}

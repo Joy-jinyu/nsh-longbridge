@@ -1292,3 +1292,43 @@ fn the_input_follows_the_last_chip_in_a_field_the_app_restyled() {
         }
     }
 }
+
+/// A combobox open from the start, its list presented as `presentation`
+/// (`menu-list-presentation`) says.
+fn presented(presentation: u8) -> impl IntoElement {
+    // Narrower than the window: the popup is as wide as the field.
+    view().w(px(240.0)).child(
+        nsh_longbridge::theme_scope()
+            .tokens(nsh_longbridge::ScopeTokens::new().set("menu-list-presentation", presentation))
+            .child(
+                combobox()
+                    .items(frameworks())
+                    .default_open(true)
+                    .accessibility_label("Framework"),
+            ),
+    )
+}
+
+#[component]
+fn AlwaysASheet() -> impl IntoElement {
+    presented(2)
+}
+
+#[component]
+fn AlwaysAPopup() -> impl IntoElement {
+    presented(1)
+}
+
+/// `menu-list-presentation` reaches `nsh/base`'s `presentation`: 2 a sheet
+/// across a desktop's window, 1 a popup on a touch screen.
+#[test]
+fn list_presentation_reaches_nsh_bases_presentation() {
+    let mut app = start::<AlwaysASheet>(true);
+    app.run_for(Duration::from_millis(600)).unwrap();
+    let sheet = popup_of(&app, "role:option[Astro]");
+    assert_eq!(size(&app, &format!("view:{sheet}")).0, 800.0);
+    let mut app = start::<AlwaysAPopup>(false);
+    app.run_for(Duration::from_millis(600)).unwrap();
+    let popup = popup_of(&app, "role:option[Astro]");
+    assert!(size(&app, &format!("view:{popup}")).0 < 800.0);
+}

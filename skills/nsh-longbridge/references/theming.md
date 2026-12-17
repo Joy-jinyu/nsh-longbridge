@@ -257,6 +257,9 @@ it shows (`link-hover-underline`, `accordion-trigger-hover-underline`); a choice
 | `sheet-close-button-visible` | 1 | No "×", whatever `showCloseButton` says | The "×" at the top right | `SheetContent` |
 | `table-row-stripe-visible` | 0 | No row filled; lines divide the rows | Every other body row filled with `table-row-stripe` | `TableRow`, `DataTable` |
 | `input-clear-button-visible` | 0 | No clear button (when `cleanable` is left out) | A button at the field's end that clears its text, while it holds some | `Input` |
+| `menu-sheet-header-visible` | 0 | No header row in a list's sheet | A header row at the top of a list's sheet: its title, and the "×" if shown | `DatePicker` |
+| `menu-sheet-close-button-visible` | 0 | No "×" in a list's sheet's header | A "×" at the end of a list's sheet's header, closing it without a choice | `DatePicker` |
+| `menu-sheet-grabber-visible` | 0 | No grabber on a list's sheet | A grabber at the top of a list's sheet | `DatePicker` |
 
 #### `dialog-header-align`
 
@@ -347,6 +350,16 @@ Rust `MenuPresentation`; read by `DropdownMenu`, `ContextMenu`.
 | Value | Name | Draws | Default |
 |---|---|---|---|
 | 0 | `Auto` | A sheet at the bottom of a phone, a popup elsewhere | ✓ |
+| 1 | `Popover` | Always a popup |  |
+| 2 | `Sheet` | Always a sheet |  |
+
+#### `menu-list-presentation`
+
+Rust `ListPresentation`; read by `Select`, `Combobox`, `DatePicker`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Auto` | A sheet on every touch screen, a popup on a desktop | ✓ |
 | 1 | `Popover` | Always a popup |  |
 | 2 | `Sheet` | Always a sheet |  |
 

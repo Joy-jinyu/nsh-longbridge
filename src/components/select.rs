@@ -354,6 +354,9 @@ pub fn Select(props: SelectProps, cx: Scope<SelectEvent>) -> impl IntoElement {
         .accessibility_label(props.accessibility_label)
         .placement(props.placement)
         .align(props.align)
+        // The token's presentation, so the list `nsh/base` shows and the
+        // look drawn on it (`menu::list_as_sheet`) agree.
+        .presentation(move || crate::foundation::menu::list_presentation(t))
         // A searchable list drops to a side, also on macOS: a field typed
         // into stays put while the query moves the rows (Decisions 6).
         .cover(move || {
