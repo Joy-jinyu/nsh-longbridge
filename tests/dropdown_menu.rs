@@ -2826,3 +2826,45 @@ fn the_row_tokens_set_the_menus_check_and_lines() {
         "the last row"
     );
 }
+
+#[component]
+fn LitCheck() -> impl IntoElement {
+    lined(
+        ScopeTokens::new()
+            .set("menu-item-check-foreground", "#ff0000")
+            .set("menu-item-check-focus-foreground", "#00ff00"),
+    )
+}
+
+/// A checkable row's check strokes in `menu-item-check-foreground` at rest
+/// and in `menu-item-check-focus-foreground` while its row has the focus.
+#[test]
+fn a_checkable_rows_check_takes_the_check_colors() {
+    let (mut app, strokes) = common::start_dark::<LitCheck>();
+    app.press("role:button[Open]").unwrap();
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let row = "role:menuitemcheckbox[Status bar]";
+    let check = |app: &Headless| {
+        let nodes = app.screen().layout_nodes();
+        let ids = inside(app, row);
+        let id = nodes
+            .iter()
+            .find(|n| {
+                ids.contains(&n.id)
+                    && !matches!(n.kind, nsh_core::ViewKind::View | nsh_core::ViewKind::Text)
+                    && n.bounds.size.width > px(0.0)
+            })
+            .unwrap()
+            .id;
+        common::stroke(app, &strokes, &format!("view:{id}")).0
+    };
+    assert_eq!(Some(check(&app)), common::css("#ff0000"));
+    // The keys move the focus down the rows: past "Profile" to the
+    // checkable row.
+    let lit = (0..3).any(|_| {
+        app.press_key("ArrowDown").unwrap();
+        app.run_for(Duration::from_millis(100)).unwrap();
+        Some(check(&app)) == common::css("#00ff00")
+    });
+    assert!(lit, "the focused row's check takes the focus color");
+}
