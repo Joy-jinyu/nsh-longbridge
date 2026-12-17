@@ -109,7 +109,7 @@ label)`, `cancel(id, label)`, `close_button(bool)`, `timer(bool)`, `accessibilit
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `offset` | `offset` | `ToastOffset`: `{ top?, right?, bottom?, left?: number \| null }` (points) | `{}` | The stack's distance from each window edge, inside the safe area. A side given replaces `toast-offset` for that side; a side left out keeps `toast-offset`. Reactive: a change moves the mounted stack (Decisions 20) |
-| `visibleToasts` | `visible_toasts` | `number` (`u32`) | `3` | How many are mounted at once; older ones wait |
+| `visibleToasts` | `visible_toasts` | `number` (`u32`) | `3` | How many are mounted at once; older ones wait, their time standing still until they show |
 | `duration` | `duration` | `number` (ms; Rust `Option<f64>`) | `toast-duration` (4000) | The default time a toast stays |
 | `closeButton` | `close_button` | `boolean` | `true` | `false`: no toast shows the "×"; `true`: as `toast-close-button-visible` says (none, by default). It can take the "×" away, never add it (Decisions 21) |
 | `timer` | `timer` | `boolean` (Rust `Option<bool>`) | left out: shown on toasts with a button | `true`: every toast that times out shows the remaining-time bar; `false`: none does. A toast's own `timer` wins |

@@ -305,16 +305,18 @@ impl Future for ToastAnswerFuture {
     }
 }
 
-/// A toast's time as `nsh/base`'s manager counts it down, which it keeps
-/// private (NSH gaps 7): the library keeps the same count beside it for
-/// the remaining-time bar.
+/// A toast's time. `nsh/base`'s manager would count it down for every
+/// toast that is fully in, drawn or waiting behind the drawn ones, and
+/// keeps it private (NSH gaps 7): the library counts it instead, ends the
+/// toast when it runs out, and the remaining-time bar reads it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Clock {
     /// The whole time.
     total: Duration,
     /// What was left when it last started or stopped.
     left: Duration,
-    /// Counting down since then (the toast fully in, the stack collapsed).
+    /// Counting down since then (the toast drawn and fully in, the stack
+    /// collapsed).
     since: Option<Instant>,
 }
 
@@ -346,6 +348,11 @@ impl Clock {
             _ => {}
         }
     }
+
+    /// It ran to its end by `now`.
+    fn ran_out(&self, now: Instant) -> bool {
+        self.since.is_some() && self.left(now).is_zero()
+    }
 }
 
 // The queue: a surface global.
@@ -364,6 +371,28 @@ struct Inner {
     /// The `Toaster`'s default time, in milliseconds (`None`: until
     /// dismissed).
     duration: Option<f64>,
+    /// The `Toaster`'s `visible_toasts`: how many of the newest are drawn.
+    visible: usize,
+    /// The `Toaster`'s time stands still (its `paused`).
+    paused: bool,
+}
+
+impl Inner {
+    /// Runs, from `at` on, the clocks of the toasts drawn and fully in,
+    /// unless the time stands still; stops the others. A toast waiting
+    /// behind the drawn ones keeps what is left of its time for when it
+    /// shows.
+    fn run_clocks(&mut self, at: Instant) {
+        let drawn: Vec<&SharedString> = self
+            .manager
+            .visible(self.visible)
+            .filter(|(_, _, status)| *status == ToastTransitionStatus::Present)
+            .map(|(id, _, _)| id)
+            .collect();
+        for (id, clock) in &mut self.clocks {
+            clock.run(!self.paused && drawn.contains(&id), at);
+        }
+    }
 }
 
 /// The surface's toast queue: the manager behind a version that tells
@@ -385,6 +414,8 @@ impl Default for Queue {
                 chosen: HashMap::new(),
                 next: 0,
                 duration: Some(4000.0),
+                visible: 3,
+                paused: false,
             })),
             version: 0,
         }
@@ -443,12 +474,17 @@ fn show(title: SharedString, options: ToastOptions) -> ToastAnswer {
             Some(total) => inner.clocks.insert(id.clone(), Clock::new(total)),
             None => inner.clocks.remove(&id),
         };
+        // The manager times no toast: it would count down the toasts
+        // waiting behind the drawn ones too. Its clock does (`tick`).
+        let at = now();
         inner.manager.push(
             id.clone(),
             Shown { title, options },
-            ManagerOptions::timeout(timeout),
-            now(),
+            ManagerOptions::timeout(None),
+            at,
         );
+        // An older toast it puts out of sight waits from now on.
+        inner.run_clocks(at);
         inner.answers.entry(id).or_default().push(answer_slot);
         ((), true)
     });
@@ -473,10 +509,13 @@ fn emit(events: Vec<ToasterEvent>) {
 /// Starts toast `id`'s exit, answered with `action`.
 fn dismiss_with(id: &SharedString, action: Option<SharedString>) {
     let started = change(|inner| {
-        let changed = inner.manager.dismiss(id, now());
+        let at = now();
+        let changed = inner.manager.dismiss(id, at);
         if changed && let Some(action) = &action {
             inner.chosen.insert(id.clone(), action.clone());
         }
+        // A toast waiting behind it shows, and its time runs from now on.
+        inner.run_clocks(at);
         (changed, changed)
     });
     if started {
@@ -494,7 +533,9 @@ pub fn dismiss_toast(id: Option<&str>) {
         Some(id) => dismiss_with(&SharedString::from(id.to_owned()), None),
         None => {
             let ids = change(|inner| {
-                let ids = inner.manager.dismiss_all(now());
+                let at = now();
+                let ids = inner.manager.dismiss_all(at);
+                inner.run_clocks(at);
                 let changed = !ids.is_empty();
                 (ids, changed)
             });
@@ -507,13 +548,14 @@ pub fn dismiss_toast(id: Option<&str>) {
     }
 }
 
-/// Advances the lifecycle, the time since the last advance counted as
-/// `paused` was; from now on the time stands still while `pausing`.
-/// Whether toasts are left.
-fn tick(paused: bool, pausing: bool) -> bool {
+/// Advances the lifecycle and ends the toasts whose time ran out; from now
+/// on the time stands still while `pausing`. Whether toasts are left.
+fn tick(pausing: bool) -> bool {
     let (left, timed_out) = change(|inner| {
         let at = now();
-        let advance = inner.manager.advance(at, paused);
+        // No toast has a timeout in the manager (`show`): pausing it
+        // changes nothing.
+        let advance = inner.manager.advance(at, false);
         let gone = advance
             .removed
             .into_iter()
@@ -524,14 +566,24 @@ fn tick(paused: bool, pausing: bool) -> bool {
             })
             .collect();
         answer(gone, inner);
-        // The manager counts a toast's time down while it is fully in and
-        // the stack is collapsed.
-        for (id, _, status) in inner.manager.iter() {
-            if let Some(clock) = inner.clocks.get_mut(id) {
-                clock.run(status == ToastTransitionStatus::Present && !pausing, at);
-            }
+        // The toasts whose time ran out, oldest first, begin their exit;
+        // one that shows in its place starts its time now.
+        let ran_out: Vec<SharedString> = inner
+            .manager
+            .iter()
+            .filter(|(id, _, status)| {
+                *status == ToastTransitionStatus::Present
+                    && inner.clocks.get(*id).is_some_and(|c| c.ran_out(at))
+            })
+            .map(|(id, _, _)| id.clone())
+            .collect();
+        for id in &ran_out {
+            inner.manager.dismiss(id, at);
         }
-        ((!inner.manager.is_empty(), advance.ending), advance.changed)
+        inner.paused = pausing;
+        inner.run_clocks(at);
+        let changed = advance.changed || !ran_out.is_empty();
+        ((!inner.manager.is_empty(), ran_out), changed)
     });
     emit(
         timed_out
@@ -892,7 +944,8 @@ pub struct ToasterProps {
     /// every side). Reactive: a change moves the stack.
     #[prop(default)]
     pub offset: Prop<ToastOffset>,
-    /// How many toasts are mounted at once (default 3); older ones wait.
+    /// How many toasts are mounted at once (default 3); older ones wait,
+    /// their time standing still until they show.
     #[prop(default = 3)]
     pub visible_toasts: Prop<u32>,
     /// The time a toast stays by default, in milliseconds; left out,
@@ -1011,6 +1064,18 @@ pub fn Toaster(props: ToasterProps, cx: Scope<ToasterEvent>) -> impl IntoElement
             .unwrap_or_else(|| f64::from(t.number(TOAST_DURATION)));
         untracked(|| change(|inner| ((inner.duration = Some(ms)), false)));
     });
+    // How many toasts are drawn: the time of those waiting behind them
+    // stands still until they show.
+    effect(move || {
+        let visible = props.visible_toasts.get().max(1) as usize;
+        untracked(|| {
+            change(|inner| {
+                inner.visible = visible;
+                inner.run_clocks(now());
+                ((), false)
+            })
+        });
+    });
     // The lifecycle advances while toasts are there, paused while the
     // stack is expanded (the pointer on it, a finger down on it), while the
     // keyboard focus is in it (a toast's button reached with Tab: the toast
@@ -1035,8 +1100,7 @@ pub fn Toaster(props: ToasterProps, cx: Scope<ToasterEvent>) -> impl IntoElement
             (true, None) => {
                 let ticker = owner.run(|| {
                     set_interval(TICK, move || {
-                        let paused = paused.get_untracked();
-                        tick(paused, paused);
+                        tick(paused.get_untracked());
                     })
                 });
                 ticking.replace(Some(ticker));
@@ -1056,7 +1120,7 @@ pub fn Toaster(props: ToasterProps, cx: Scope<ToasterEvent>) -> impl IntoElement
         let now_paused = paused.get();
         let was = was_paused.replace(now_paused);
         if was != now_paused {
-            untracked(|| tick(was, now_paused));
+            untracked(|| tick(now_paused));
         }
     });
     let scope = capture_scope();

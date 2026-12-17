@@ -30,14 +30,14 @@ styled library (`docs/dev/components.md` "Toasts"; NSH's gallery builds its own 
 
 | Provided by `nsh/base` (not rewritten here) | |
 |---|---|
-| `ToastManager` | Ordered storage and the lifecycle of each toast: entering, present, its timeout, paused, ending, removed; `visible(limit)`, `push`, `dismiss`, `dismissAll`, `advance(now, paused)` |
+| `ToastManager` | Ordered storage and the lifecycle of each toast: entering, present, ending, removed; `visible(limit)`, `push`, `dismiss`, `dismissAll`, `advance(now, paused)`. Its timeouts are not used (NSH gaps 7) |
 | `ToastStack` | Measures the toasts and lays them out from the placement's edge, the newest nearest it: collapsed, overlapping layers `toast-stack-peek` (12) apart, each 5% narrower, 3 shown, the content of those behind the newest hidden by the library (NSH gap 6); expanded (pointer over it, a finger down on it), a list `toast-stack-gap` (12) apart; arrivals, departures and expansion move with springs (`ToastMotion`); `onExpandedChange` pauses the timeouts |
 | `Toast` | The semantic root (role `alert`), read once by screen readers as it shows (`accessibilityLabel`); `transitionStatus` with `startingClass` / `endingClass` / `swipingClass` for the entrance and exit; a swipe toward `swipeDirection` past 50 points, or a flick, asks to dismiss it |
 | Terminal | Only the newest toast, on the status line; nothing stacks or moves |
 
 What this library adds: the global queue behind `toast()` (per surface), the `Toaster` that places the stack and
 draws each toast (icon, title, description, action and cancel buttons, close button), the look, the motion classes,
-the per-toast duration, the answer (`toast()` resolves with the button that closed it) and the `Toaster`'s exit-start
+each toast's time (counted here, NSH gaps 7), the answer (`toast()` resolves with the button that closed it) and the `Toaster`'s exit-start
 events (`onDismiss`, `onAutoClose`).
 
 ### How `toast()` reaches the `Toaster`
@@ -56,12 +56,14 @@ events (`onDismiss`, `onAutoClose`).
   | The app is out of sight (windows minimized, covered or hidden; a hidden browser tab) | `lifecycle() == Lifecycle::Background` | all |
   | The `Toaster`'s window does not have the keyboard focus (another window or app in front) | `window_state()` is `Some` with `focused == false` | desktops (`window_state()` is `None` elsewhere) |
 
-- A change of any condition advances the lifecycle once at that moment (`tick(was, now)`), so the time counted is
+- A change of any condition advances the lifecycle once at that moment (`tick(now)`), so the time counted is
   the time nothing paused it, not rounded to a tick. The keyboard focus is followed on the stack's overlay, wherever
   it is drawn (the page or the topmost dialog); a stack moved or removed with the focus inside no longer holds it.
-- A toast's remaining time is kept beside `nsh/base`'s manager, which counts it down without telling it (NSH gaps 7):
-  the library's count starts, stops and starts over at the same moments as the manager's, and the remaining-time
-  bar reads it.
+- A toast's time is counted by the library, not by `nsh/base`'s manager (NSH gaps 7). It runs while the toast is drawn
+  (one of the newest `visibleToasts`), is fully in and nothing above pauses it, and starts over when the toast is
+  shown again by `id`; when it runs out, the toast's exit starts (`onAutoClose`). A toast waiting behind the drawn
+  ones keeps what is left of its time for when it shows, so it does not go as soon as it shows. The remaining-time
+  bar reads the same count.
 - Toasts pushed before a `Toaster` is mounted wait in the queue and show once one is; their default time is
   `toast-duration`'s default (4000), as the `Toaster`'s `duration` is not known yet. A second `Toaster` logs a
   warning in development builds and draws nothing.
@@ -194,7 +196,7 @@ label)`, `cancel(id, label)`, `close_button(bool)`, `timer(bool)`, `accessibilit
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
 | `offset` | `offset` | `ToastOffset`: `{ top?, right?, bottom?, left?: number \| null }` (points) | `{}` | The stack's distance from each window edge, inside the safe area. A side given replaces `toast-offset` for that side; a side left out keeps `toast-offset`. Reactive: a change moves the mounted stack (Decisions 20) |
-| `visibleToasts` | `visible_toasts` | `number` (`u32`) | `3` | How many are mounted at once; older ones wait |
+| `visibleToasts` | `visible_toasts` | `number` (`u32`) | `3` | How many are mounted at once; older ones wait, their time standing still until they show |
 | `duration` | `duration` | `number` (ms; Rust `Option<f64>`) | `toast-duration` (4000) | The default time a toast stays |
 | `closeButton` | `close_button` | `boolean` | `true` | `false`: no toast shows the "×"; `true`: as `toast-close-button-visible` says (none, by default). It can take the "×" away, never add it (Decisions 21) |
 | `timer` | `timer` | `boolean` (Rust `Option<bool>`) | left out: shown on toasts with a button | `true`: every toast that times out shows the remaining-time bar; `false`: none does. A toast's own `timer` wins |
@@ -520,11 +522,14 @@ spawn(async move {
    library hides the content of the layers behind the newest while the stack is collapsed (fading in as it spreads out;
    a test guards it); a taller layer behind still peeks further. A collapsed height option on the stack would close the
    gap.
-7. **The manager does not tell a toast's remaining time.** `nsh/base`'s `ToastManager` counts each toast's timeout
-   down but keeps it private. Workaround: the library keeps its own count beside it, started and stopped as the
-   manager's is (when the toast is fully in, while the stack is collapsed), started over when the toast is shown
-   again by `id`; a test checks that the bar runs out as the toast goes. A `remaining(id)` (and the total) on the
-   manager would remove the second count.
+7. **The manager's timeouts run for toasts that are not drawn, and it does not tell a toast's remaining time.**
+   `nsh/base`'s `ToastManager` counts down the timeout of every toast that is fully in, the ones waiting behind
+   `visible(limit)` too (such a toast ran out unseen and went as soon as it showed), and keeps it private.
+   Workaround: the library gives the manager no timeout and counts each toast's time itself, while the toast is drawn
+   and fully in and the stack is collapsed, started over when it is shown again by `id`; it starts the toast's exit
+   (`dismiss`) when the time runs out. Tests check that the bar runs out as the toast goes and that a toast that
+   waited shows for its whole time. Timeouts in the manager that run only for the toasts `visible(limit)` draws, and a
+   `remaining(id)` (and the total), would remove the library's count.
 8. **The stack does not expand for the keyboard.** `nsh/base`'s stack expands under the pointer or a finger only,
    and takes no `expanded` from the app, so the keyboard focus in it cannot spread it out. Workaround: the layers
    behind the newest take no focus while it is collapsed (States), so a keyboard reaches the newest toast's buttons
