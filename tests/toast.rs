@@ -22,7 +22,7 @@ use std::{
 };
 
 use common::{bounds, start};
-use nsh_core::{MountItem, NodeId, prelude::*};
+use nsh_core::{MountItem, NodeId, Size as Viewport, prelude::*};
 use nsh_longbridge::{
     DialogPlacement, ScopeTokens, ToastKind, ToastPlacement, button, dialog, dialog_content,
     dialog_title, dismiss_toast, theme_scope, toast, toaster, toaster_outlet,
@@ -1997,4 +1997,59 @@ fn toast_motion_drops_a_toast_in_on_a_spring() {
     let styles = watch(&mut app);
     show(&mut app);
     assert!(!springs(&app, &styles));
+}
+
+/// A host that sets `toast-fit` alone.
+#[component]
+fn FitOnly() -> impl IntoElement {
+    app(
+        saved,
+        hosted(ScopeTokens::new().set("toast-fit", 1), toaster()),
+    )
+}
+
+/// On a phone narrower than `toast-min-width` (356) plus the offsets, a
+/// fitted toast is no wider than the window less the offsets, centered.
+#[test]
+fn a_fitted_toast_on_a_narrow_phone_stays_inside_the_window() {
+    let mut app = start::<FitOnly>(false);
+    app.set_viewport(Viewport::new(px(375.0), px(700.0)))
+        .unwrap();
+    show(&mut app);
+    let (boxed, _) = box_and_title(&app, SAVED, "Event created");
+    assert_eq!(boxed.origin.x.0, 16.0, "{boxed:?}");
+    assert_eq!(boxed.size.width.0, 375.0 - 32.0, "{boxed:?}");
+}
+
+/// Fitted toasts at the bottom left, two of them: the pointer on the front
+/// box still spreads the stack out.
+#[component]
+fn FittedLayered() -> impl IntoElement {
+    app(
+        make_layered,
+        hosted(
+            ScopeTokens::new()
+                .set("toast-placement", ToastPlacement::BottomLeft as u8)
+                .set("toast-fit", 1)
+                .set("toast-min-width", 120)
+                .set("toast-max-width", 300),
+            toaster(),
+        ),
+    )
+}
+
+#[test]
+fn a_fitted_toast_sits_at_the_placements_side_and_takes_the_pointer() {
+    let mut app = start::<FittedLayered>(true);
+    show(&mut app);
+    show(&mut app);
+    let front = bounds(&app, "role:alert[Newer]");
+    let (boxed, _) = box_and_title(&app, "Newer", "Newer");
+    assert_eq!(boxed.origin.x.0, front.origin.x.0, "at the left: {boxed:?}");
+    assert!(boxed.size.width.0 < 300.0, "{boxed:?}");
+    let opacity = |app: &Headless| app.screen().view_style("id:undo").unwrap().unwrap().opacity;
+    assert_eq!(opacity(&app), 0.0, "behind the newest");
+    app.hover("text:Newer").unwrap();
+    app.run_for(Duration::from_millis(600)).unwrap();
+    assert_eq!(opacity(&app), 1.0, "spread out");
 }

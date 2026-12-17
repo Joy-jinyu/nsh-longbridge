@@ -404,7 +404,7 @@ host_conventions! {
         /// its or its `Toaster`'s `closeButton={false}` takes it away.
         toast_close_button_visible: ToastCloseButton,
             read by ["Toaster"];
-        /// `toast-motion`: how toasts come in.
+        /// `toast-motion`: how toasts come and go.
         toast_motion: ToastEntrance,
             read by ["Toaster"];
         /// `menu-item-icon-side`: which side of a menu row its `icon` is on.

@@ -437,15 +437,17 @@ Values are those of `nsh/base`'s default theme.
 - `toast-padding-x` and `toast-padding-y` default to `toast-padding`, so a theme that sets `toast-padding` alone
   changes both, as before; a phone app's wider, flatter toast sets the two apart.
 - `toast-title-font-weight` is `font-weight-medium` (500), as before; it is read as a toast is made.
-- `toast-fit` (0, the default; 1) makes a toast as wide as its content: never narrower than `toast-min-width` nor
+- `toast-fit` (0, the default; 1, as is any other value) makes a toast as wide as its content: never narrower than `toast-min-width` nor
   wider than `toast-max-width` (both `toast-width`, 356, so a theme that sets `toast-fit` alone draws toasts as wide
   as before). With a pointer on a wide window the stack is then `toast-max-width` wide and each toast sits at the
-  placement's side of it (start, center, end); on a phone it is centered in the window. A phone app's pill-shaped
-  toast sets `toast-fit: 1` with a small `toast-min-width`.
+  placement's side of it (start, center, end); on a phone it is centered in the window, and both widths are capped at
+  the window less the offsets, so there too a theme that sets `toast-fit` alone draws toasts as wide as before. Only
+  the toast takes the pointer, not the stack's space beside it. A phone app's pill-shaped toast sets `toast-fit: 1`
+  with a small `toast-min-width`.
 - `toast-motion` is a host's convention (`ToastEntrance` in Rust): 0 `slide` (the default), in from the stack's edge
   with a fade; 1 `drop`, down from above and growing from 80 % on a spring, as a phone's alerts come in. Another value
   is 0. `toast-animate: 0` and reduced motion turn either off.
-- `toast-align` (0, the default; 1) puts a toast's icon, text and buttons at its top rather than centered across it,
+- `toast-align` (0, the default; 1, as is any other value) puts a toast's icon, text and buttons at its top rather than centered across it,
   for a toast whose description runs to several lines.
 
 ## Examples
@@ -649,3 +651,15 @@ Settled in review.
     default, leaves it to the token. A toast that never times out therefore gives the user a button of its own (an
     action, a cancel) rather than counting on the "×". A "×" shown on hover is
     still focusable and shows while it has the keyboard focus; a touch screen, with no pointer to hover, shows it.
+22. **How toasts come in is a host's, with a token** ([tokens.md](../tokens.md), "Host conventions"). Sonner and
+    Material 3's snackbars slide a toast in from the edge it sits at, with a fade; iOS's banners come down from above
+    the screen on a spring, wherever the app is. A screen has no reason of its own
+    to pick one (api-design.md D6), so `toast-motion` has no prop, as `toast-placement`; a screen that needs the other
+    sets the token in a `ThemeScope`. The Rust type is `ToastEntrance`, not `ToastMotion` (api-design.md A4):
+    `nsh/base` already exports `ToastMotion`, the stack's timing this library passes on. It names the way out too,
+    which is the way in reversed, without the spring.
+23. **A toast's padding, title weight, width and alignment are a theme's look, not host conventions.**
+    `toast-padding-x` / `-y`, `toast-title-font-weight`, `toast-fit` with `toast-min-width` / `toast-max-width`, and
+    `toast-align` are sizes and alignment, like `toast-padding`; they neither draw nor leave out a part, nor change how
+    a toast behaves, so they are plain tokens (tokens.md "Component tokens"). `toast-fit` and `toast-align` are
+    switches (0 or not) rather than choices, since each has one alternative to the default.

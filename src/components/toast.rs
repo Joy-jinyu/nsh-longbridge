@@ -135,6 +135,23 @@ tokens! {
     TOAST_ALIGN: Number = "toast-align" => |t| t.value(0.0),
 }
 
+/// The stack's distance from one side of the window: the app's `offset`
+/// for it, else `toast-offset` (the safe area comes on top).
+fn side(t: Theme, props: ToasterProps, pick: fn(&ToastOffset) -> Option<f64>) -> Points {
+    pick(&props.offset.get()).map_or_else(|| t.length(TOAST_OFFSET), |v| px(v as f32))
+}
+
+/// The phone layout's width for a toast: the window less the sides and the
+/// safe area.
+fn room(t: Theme, props: ToasterProps) -> Points {
+    let inset = safe_area();
+    window().width
+        - side(t, props, |o| o.left)
+        - side(t, props, |o| o.right)
+        - inset.left
+        - inset.right
+}
+
 /// Narrower than this, the stack spans the window (the phone layout).
 const NARROW: f32 = 600.0;
 /// Whether the stack spans the window (the phone layout): on a touch
@@ -1182,12 +1199,7 @@ fn stack(
     });
     let placement = move || ToastPlacement::of(t);
     let spans = spans_window;
-    // Each side: the app's `offset` for it, else `toast-offset`; inside the
-    // safe area.
-    let token = move || t.length(TOAST_OFFSET);
-    let side = move |pick: fn(&ToastOffset) -> Option<f64>| {
-        pick(&props.offset.get()).map_or_else(token, |v| px(v as f32))
-    };
+    let side = move |pick: fn(&ToastOffset) -> Option<f64>| side(t, props, pick);
     let inset = move || safe_area();
     overlay()
         .element_ref(&within)
@@ -1233,6 +1245,15 @@ fn stack(
                         s.w(t.length(TOAST_MAX_WIDTH))
                     } else {
                         s.w(t.length(TOAST_WIDTH))
+                    }
+                })
+                // Fitted toasts are narrower than the stack: the space beside
+                // them neither spreads the stack out nor keeps the app's pointer.
+                .pointer_events(move || {
+                    if fits(t) {
+                        PointerEvents::BoxNone
+                    } else {
+                        PointerEvents::Auto
                     }
                 })
                 .app_class(props.class)
@@ -1362,6 +1383,15 @@ fn one(
                 _ => s.items_end(),
             }
         })
+        // Fitted, this element is wider than the box it carries: only the box
+        // takes the pointer, so the space beside it stays the app's.
+        .pointer_events(move || {
+            if fits(t) {
+                PointerEvents::BoxNone
+            } else {
+                PointerEvents::Auto
+            }
+        })
         .child(boxed(t, props, paused, id, behind, &test_ids, item));
     with_test_id(el, &test_ids.toast)
 }
@@ -1462,7 +1492,7 @@ fn boxed(
         .relative()
         .flex_row()
         .style_with(move |s| {
-            if t.number(TOAST_ALIGN) == 1.0 {
+            if t.number(TOAST_ALIGN) != 0.0 {
                 s.items_start()
             } else {
                 s.items_center()
@@ -1473,8 +1503,15 @@ fn boxed(
         .py(move || t.length(TOAST_PADDING_Y))
         .style_with(move |s| {
             if fits(t) {
-                s.min_w(t.length(TOAST_MIN_WIDTH))
-                    .max_w(t.length(TOAST_MAX_WIDTH))
+                let (mut min, mut max) = (t.length(TOAST_MIN_WIDTH), t.length(TOAST_MAX_WIDTH));
+                // A minimum width wins over the stack's, so on the phone layout
+                // both are capped at the room the window leaves.
+                if spans_window() {
+                    let room = room(t, props);
+                    min = if min < room { min } else { room };
+                    max = if max < room { max } else { room };
+                }
+                s.min_w(min).max_w(max)
             } else {
                 s.w_full()
             }
