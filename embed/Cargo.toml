@@ -1,0 +1,172 @@
+# The NSH runtime for iOS and Android apps with this library linked in: the
+# same `NativeShell.xcframework` and `nsh.aar` NSH builds, whose packages can
+# also import `nsh-longbridge`. See README.md.
+[package]
+name = "nsh-longbridge-embed"
+description = "NSH's embedding runtime for iOS and Android with nsh-longbridge linked in."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+license = "Apache-2.0"
+repository = "https://github.com/longbridge/nsh-longbridge"
+publish = false
+
+# A workspace of its own: the library's `cargo test` and Clippy never build
+# this crate, and its release profile (below) is this manifest's.
+[workspace]
+
+[lib]
+# On Android the library must be `libnsh.so`: NSH's Java runtime loads it by
+# that name. On iOS `scripts/build-ios.sh` asks for a static library instead
+# (`cargo rustc --crate-type staticlib`).
+name = "nsh"
+path = "src/lib.rs"
+crate-type = ["cdylib"]
+
+[features]
+# The development runtime (`NativeShellDev.xcframework`, `nsh-dev.aar`): the
+# dev server's client and hot reload.
+dev = ["nsh-platform-ios/dev", "nsh-android/dev"]
+
+[dependencies]
+nsh-longbridge = { path = ".." }
+# The icon modules the library's examples and gallery import.
+nsh-icon = "0.2.5"
+nsh-icon-lucide = "0.2.5"
+# nsh's crates, at the commit the library's `[patch.crates-io]` names
+# (the library's `tests/embed.rs` fails when the two differ). They come from nsh's
+# repository, not crates.io, because the platform crates carry the Swift and
+# Java sources the scripts compile, which must be the runtime's commit.
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-base = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+# `host_profile()`: what this runtime offers packages.
+nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2", default-features = false, features = ["js-core"] }
+serde_json = "1"
+
+# The platform crates with their default features, so the runtime has the
+# parts NSH's own SDK has; `embed` is the C ABI under the Swift module.
+[target.'cfg(target_os = "ios")'.dependencies]
+nsh-platform-ios = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2", features = ["embed"] }
+
+# Renamed: its library is `nsh` too, as this crate's must be.
+[target.'cfg(target_os = "android")'.dependencies]
+nsh-android = { package = "nsh-platform-android", git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+
+# The library and the icon modules require nsh's crates from crates.io; these
+# point them at the commit above, so the runtime links one `nsh-core`.
+[patch.crates-io]
+nsh-base = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-i18n = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-js = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+nsh-macros = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
+
+[lints.rust]
+missing_docs = "warn"
+unreachable_pub = "warn"
+
+[lints.clippy]
+dbg_macro = "warn"
+
+# nsh's own `[profile.release*]`, copied by `scripts/sync-profile.py`: Cargo
+# reads profiles from the workspace's root only, and without them the runtime
+# is larger and slower than the one NSH builds. Cargo warns that a few of the
+# packages named here are not in this workspace; that is harmless.
+# BEGIN nsh-profile
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+[profile.release.package.syntect]
+opt-level = "s"
+[profile.release.package.two-face]
+opt-level = "s"
+[profile.release.package.resvg]
+opt-level = "s"
+[profile.release.package.usvg]
+opt-level = "s"
+[profile.release.package.harfrust]
+opt-level = "s"
+[profile.release.package.fontdb]
+opt-level = "s"
+[profile.release.package.skrifa]
+opt-level = "s"
+[profile.release.package.read-fonts]
+opt-level = "s"
+[profile.release.package.tiny-skia]
+opt-level = "s"
+[profile.release.package.tiny-skia-path]
+opt-level = "s"
+[profile.release.package.image]
+opt-level = "s"
+[profile.release.package.zune-jpeg]
+opt-level = "s"
+[profile.release.package.zune-core]
+opt-level = "s"
+[profile.release.package.png]
+opt-level = "s"
+[profile.release.package.fdeflate]
+opt-level = "s"
+[profile.release.package.gif]
+opt-level = "s"
+[profile.release.package.simplecss]
+opt-level = "s"
+[profile.release.package.flate2]
+opt-level = "s"
+[profile.release.package.miniz_oxide]
+opt-level = "s"
+[profile.release.package.imagesize]
+opt-level = "s"
+[profile.release.package.wuff]
+opt-level = "s"
+[profile.release.package.brotli-decompressor]
+opt-level = "s"
+[profile.release.package.ed25519-dalek]
+opt-level = "s"
+[profile.release.package.curve25519-dalek]
+opt-level = "s"
+[profile.release.package.sha2]
+opt-level = "s"
+[profile.release.package.rustls]
+opt-level = "s"
+[profile.release.package.ring]
+opt-level = "s"
+[profile.release.package.ureq]
+opt-level = "s"
+[profile.release.package.html5ever]
+opt-level = "s"
+[profile.release.package.markup5ever]
+opt-level = "s"
+[profile.release.package.markup5ever_rcdom]
+opt-level = "s"
+[profile.release.package.markdown]
+opt-level = "s"
+[profile.release.package.naga]
+opt-level = "s"
+[profile.release.package.oxc_sourcemap]
+opt-level = "s"
+[profile.release.package.nsh-package]
+opt-level = "s"
+[profile.release.package.nsh-updater]
+opt-level = "s"
+[profile.release.package.url]
+opt-level = "s"
+[profile.release.package.idna]
+opt-level = "s"
+[profile.release.package.cap-std]
+opt-level = "s"
+[profile.release.package.cap-primitives]
+opt-level = "s"
+[profile.release.package.quickjs-jit-stdlib]
+opt-level = "s"
+[profile.release.package.serde_json]
+opt-level = "s"
+[profile.release.package.chrono]
+opt-level = "s"
+[profile.release.package.regex-automata]
+opt-level = "s"
+[profile.release.package.regex-syntax]
+opt-level = "s"
+[profile.release.package.aho-corasick]
+opt-level = "s"
+# END nsh-profile

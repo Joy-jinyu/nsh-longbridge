@@ -15,6 +15,9 @@ on:
       - "docs/**"
       - "Cargo.toml"
       - "Cargo.lock"
+      # The mobile runtime's crate: formatted, and held to this manifest's
+      # nsh commit (`tests/embed.rs`); CI does not build it.
+      - "embed/**"
       # The MCP server and what it reads (`tests/mcp.rs`, `tests/skill.rs`).
       - "mcp/**"
       - "skills/**"
@@ -31,6 +34,9 @@ on:
       - "docs/**"
       - "Cargo.toml"
       - "Cargo.lock"
+      # The mobile runtime's crate: formatted, and held to this manifest's
+      # nsh commit (`tests/embed.rs`); CI does not build it.
+      - "embed/**"
       # The MCP server and what it reads (`tests/mcp.rs`, `tests/skill.rs`).
       - "mcp/**"
       - "skills/**"
@@ -92,6 +98,10 @@ jobs:
 
       - name: Format
         run: cargo fmt --check
+
+      # A workspace of its own (`embed/`), which the command above skips.
+      - name: Format (embed)
+        run: cargo fmt --check --manifest-path embed/Cargo.toml
 
       - name: Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
