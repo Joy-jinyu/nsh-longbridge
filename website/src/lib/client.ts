@@ -2,10 +2,12 @@
 // with the gallery's pages and demos on a `BroadcastChannel`, both ways, as
 // `gallery/sync.ts` does), the header's menus, the demos (their iframes,
 // posters, sizes, visibility and the keyboard rule), the token sliders, the
-// install command's copy button and the sections' reveal; and the stage's
-// flowing backdrop (`backdrop.ts`), which hands the pointer on to the hero.
+// install command's copy button and the sections' reveal; the header's glass
+// over the hero; and the hero's light (`light.ts` through `backdrop.ts`), which
+// hands the pointer on to the hero's demo.
 
 import { startBackdrop } from './backdrop';
+import { makeLight } from './light';
 
 const KEY = 'nsh-longbridge:theme';
 const CHANNEL = 'nsh-longbridge';
@@ -318,9 +320,9 @@ function watchReveal() {
 
 // ---------------------------------------------------------------- the stage
 
-/** The backdrop behind the hero; the pointer over the stage goes on to the demo (its cards' depth), once a frame. */
+/** The light behind the hero; the pointer over it goes on to the demo (its cards' depth), once a frame. */
 function watchStage() {
-  const stage = document.querySelector<HTMLElement>('.stage');
+  const stage = document.querySelector<HTMLElement>('.hero');
   if (!stage) return;
   let pending: { x: number; y: number } | null | undefined;
   let queued = false;
@@ -332,11 +334,23 @@ function watchStage() {
       queued = false;
       send({ t: 'pointer', demo: 'hero', at: pending ?? null });
     });
-  }).then((backdrop) => ((window as unknown as { __backdrop?: unknown }).__backdrop = backdrop));
+  }, { canvas: 'canvas.hero__light', make: makeLight }).then((backdrop) => ((window as unknown as { __backdrop?: unknown }).__backdrop = backdrop));
+}
+
+/** The header turns to glass while it is over the hero (dark in both appearances). */
+function watchHeader() {
+  const header = document.querySelector<HTMLElement>('.site-header');
+  const hero = document.querySelector<HTMLElement>('.hero');
+  if (!header || !hero) return;
+  const update = () => header.classList.toggle('on-dark', hero.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(hero).getPropertyValue('--sky-cut')) || 0) - 160 > header.offsetHeight);
+  update();
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update, { passive: true });
 }
 
 export function start() {
   paint();
+  watchHeader();
   watchStage();
   placeMenus();
   watchDemos();

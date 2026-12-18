@@ -1,5 +1,8 @@
-// The nebula's colors for each preset (`backdrop.ts`, `nebula.ts`): five
-// stops of a ramp read in Oklab, in the Nocturne gradient's order. They are:
+// The hero's colors for each preset (`backdrop.ts`, `light.ts`; first made
+// for the nebula, `nebula.ts`): five stops in Oklab, in the Nocturne
+// gradient's order. The light takes the near black for its ground, the
+// bright tone for its rays, the pale light for its core and the accent for
+// a few motes. They are:
 //
 // 1. a near black of the hue;
 // 2. the deep tone of the primary;
@@ -8,10 +11,9 @@
 // 5. an accent across the wheel, in the brightest cores.
 //
 // The lightness and the chroma follow Nocturne's (which Indigo keeps as it
-// is); the hues start from the preset's primary. Neutral is graphite and
-// silver with a little cool blue. They are the same in both appearances:
-// the stage stays dark in the light one too, so the white sheet and the
-// controls on it keep their contrast.
+// is); the hues start from the preset's primary. Neutral is NSH's lime. They
+// are the same in both appearances: the hero stays dark in the light one too,
+// so the white sheet and the controls on it keep their contrast.
 
 import { toHex, type Lab } from '../../../gallery/ui/color';
 
@@ -33,7 +35,8 @@ const SETS: Record<string, Stop[]> = {
   // Wine and crimson, a coral rose, a peach light, a violet accent.
   rose: [[0.16, 0.045, -15], [0.36, 0.15, -15], [0.68, 0.2, 5], [0.82, 0.12, 45], [0.58, 0.2, '=295']],
   // Graphite and silver, a near white, a cool blue accent.
-  neutral: [[0.15, 0.01, '=260'], [0.35, 0.018, '=255'], [0.7, 0.015, '=250'], [0.9, 0.012, '=240'], [0.64, 0.12, '=240']],
+  // The hero's light in NSH's lime: a near black, a deep olive, the lime, a pale lime light, a cool accent.
+  neutral: [[0.15, 0.012, '=130'], [0.35, 0.05, '=128'], [0.8, 0.12, '=125'], [0.94, 0.07, '=118'], [0.72, 0.1, '=200']],
 };
 
 /** The nebula's five colors (hex) for the preset `id` with primary `primary`. */

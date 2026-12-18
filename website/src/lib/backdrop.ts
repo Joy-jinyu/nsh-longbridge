@@ -1,6 +1,7 @@
-// The stage's backdrop behind the hero, in WebGL2: a nebula (`nebula.ts`)
-// after the Nocturne gradient, clouds over a deep star field drifting slowly
-// and continuously (its clock is the page's own, never stepped nor wrapped).
+// A backdrop in WebGL2, drawn in a canvas of an element (the stage): a scene
+// moving continuously on the page's own clock (never stepped nor wrapped).
+// The scene is a nebula (`nebula.ts`) unless another is given; the home page
+// draws its hero's light (`light.ts`) through it, over the whole hero.
 //
 // - Its colors are the preset's (`--nebula-*`, `nebula-colors.ts`), read
 //   again when the theme changes and crossfaded in Oklab over 500 ms. The
@@ -20,7 +21,16 @@
 //   nothing and takes no strokes; without WebGL2 it draws nothing and the
 //   stage keeps its CSS gradient (the stylesheet's likeness of the nebula).
 
-import { makeNebula, NOCTURNE, oklab, type Rgb } from './nebula';
+import { makeNebula, NOCTURNE, oklab, type Nebula, type Rgb } from './nebula';
+
+/** What the backdrop draws: the nebula, or another scene with the same calls (`light.ts`), which may also follow the hand where it rests. */
+export type Scene = Nebula & { hand?(at: [number, number] | null): void };
+export interface BackdropOptions {
+  /** The canvas in `stage` to draw in. */
+  canvas?: string;
+  /** Makes the scene; the nebula when left out. */
+  make?: (gl: WebGL2RenderingContext) => Promise<Scene | null>;
+}
 
 /** The field's pixels per CSS pixel, and the canvas's at most. */
 const FIELD = 0.6;
@@ -51,12 +61,12 @@ export interface Backdrop {
  * in. `onPointer` gets the pointer over the stage, each axis -1 to 1, or null
  * as it leaves.
  */
-export async function startBackdrop(stage: HTMLElement, onPointer?: (p: { x: number; y: number } | null) => void): Promise<Backdrop | null> {
+export async function startBackdrop(stage: HTMLElement, onPointer?: (p: { x: number; y: number } | null) => void, options: BackdropOptions = {}): Promise<Backdrop | null> {
   await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-  const canvas = stage.querySelector<HTMLCanvasElement>('canvas.stage__nebula');
+  const canvas = stage.querySelector<HTMLCanvasElement>(options.canvas ?? 'canvas.stage__nebula');
   const gl = canvas?.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'low-power' });
   if (!canvas || !gl) return null;
-  const nebula = await makeNebula(gl);
+  const nebula: Scene | null = await (options.make ?? makeNebula)(gl);
   if (!nebula) return null;
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -129,6 +139,7 @@ export async function startBackdrop(stage: HTMLElement, onPointer?: (p: { x: num
     const moving = push && Math.hypot(speed[0], speed[1]) > 1e-3;
     const path = moving ? { from: [push![0] - speed[0] * dt, push![1] - speed[1] * dt] as [number, number], to: push! } : null;
     if (!moving && !hand) push = null;
+    nebula.hand?.(hand);
     trailing = nebula.stroke(dt, path, { width, height });
   };
 

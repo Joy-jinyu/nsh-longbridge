@@ -89,6 +89,8 @@ export function themeCss(): string {
   for (const name of SEEDS) seeds[`--lb-${name}`] = base.cssVars.theme?.[name] ?? '';
   rules.push(block(':root', { ...siteVars(sites.light), ...seeds }));
   rules.push(block('html.dark', siteVars(sites.dark)));
+  // The hero is dark in both appearances (its light, `light.ts`), and so is the header over it.
+  rules.push(block('.on-dark', siteVars(sites.dark)));
   for (const p of presets) {
     const sel = p.id === 'neutral' ? ':root' : `html[data-preset="${p.id}"]`;
     const darkSel = p.id === 'neutral' ? 'html.dark' : `html.dark[data-preset="${p.id}"]`;
