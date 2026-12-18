@@ -15,7 +15,8 @@ and leave the detail to the documents it points to.
 - `website/`: the Astro home page around the gallery's web build ([website/README.md](website/README.md)).
 - `skills/nsh-longbridge/`: the agent skill for apps that use the library.
 - `embed/`: NSH's embedding runtime for iOS and Android apps with the library linked in, a Cargo workspace of its own
-  with the scripts that build `NativeShell.xcframework` and `nsh.aar` ([embed/README.md](embed/README.md)).
+  with the scripts that build `NativeShell.xcframework` and `nsh.aar` ([embed/README.md](embed/README.md)). Interim:
+  its README's "Interim" lists what goes as NSH's SDK closes the gaps it fills.
 
 ## Find the relevant guidance
 

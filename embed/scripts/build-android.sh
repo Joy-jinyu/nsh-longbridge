@@ -36,8 +36,8 @@ ANDROID_JAR=$SDK/platforms/android-$COMPILE_SDK/android.jar
 JAVAC=${JAVA_HOME:+$JAVA_HOME/bin/}javac
 JAR=${JAVA_HOME:+$JAVA_HOME/bin/}jar
 
-ANDROID_CRATE=$(python3 scripts/nsh-crate-dir.py nsh-platform-android)
-TARGET_DIR=$(python3 scripts/nsh-crate-dir.py --target-dir)
+{ read -r ANDROID_CRATE; read -r _; read -r TARGET_DIR; } \
+  < <(python3 scripts/nsh-crate-dir.py nsh-platform-android)
 OUT=$ROOT/dist/android
 WORK=$ROOT/build/android
 mkdir -p $OUT $WORK
