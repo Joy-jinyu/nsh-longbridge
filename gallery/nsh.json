@@ -23,6 +23,7 @@
   },
   "capabilities": {
     "clipboard": true,
+    "picker": true,
     "windows": {
       "kinds": [
         "normal"

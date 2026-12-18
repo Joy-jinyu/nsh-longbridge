@@ -59,6 +59,8 @@ FileUpload                 options, state and onFiles; a column of its parts, dr
   nothing (a warning in debug builds).
 - **A press** (a click, a tap, Return or Space while focused) opens the system's picker with the root's options, and
   reports what the user picked once the picker closes; a cancelled pick reports nothing.
+- **The picker is a capability.** An app whose `nsh.json` declares `capabilities` grants it with `"picker": true`;
+  without it NSH shows no picker and only logs a warning, so a press does nothing.
 - **A drop** reports what NSH's drop gives: `uris` (the `file:` URLs of local files) on the desktops, the files with
   their bytes on the web (and on macOS for a file a drag only promises, such as an image out of a browser's page).
   Web links dropped (`http:`, `https:`) are left out.
@@ -126,7 +128,7 @@ fields. `FileUploadFilter` is too: make one with `FileUploadFilter::new("Images"
 
 ### `FileUploadTitle`
 
-`children` (its words: "Drop files here or click to choose"), `class`, `style`.
+`children` (its words: "Drop files or click to choose"), `class`, `style`.
 
 ### `FileUploadDescription`
 
@@ -188,7 +190,7 @@ The tile is one size, `file-upload-trigger-size` (80) square. No variants.
 | Dropzone, tile | Edge `border-width`, dashed, `file-upload-border`; corners `file-upload-radius`; fill `file-upload`; the icon `file-upload-icon-foreground`; the icon, title and description (the tile's "+" and caption) `file-upload-content-gap` (8) apart, centered |
 | Dropzone | Padding `file-upload-padding` (16); as wide as its parent |
 | Tile | `file-upload-trigger-size` (80) square, no padding |
-| `FileUploadTitle` | `file-upload-title-font-size` (14) on its line height, `font-weight-medium`, `file-upload-title-foreground` |
+| `FileUploadTitle` | `file-upload-title-font-size` (14) on its line height, `font-weight-medium`, `file-upload-title-foreground`; in a row (`xs`, `sm`) it shrinks to the room beside the icon and is cut to one line, in a box it wraps |
 | `FileUploadDescription`, the tile's caption | `file-upload-description-font-size` (12) on its line height, `file-upload-description-foreground` |
 | `FileUpload` | A column, its parts `file-upload-gap` (8) apart |
 | `FileUploadItem` | A row: the name (filling the row, cut to one line) and the remove button, `file-upload-item-gap` (8) apart; `file-upload-item-padding-y` (8) above and below; text `file-upload-item-font-size` (14), `file-upload-item-foreground`; a `file-upload-item-border` line under each item but the last (a generated class: `border-b last:border-b-0`) |
@@ -296,7 +298,7 @@ const chosen = signal<Chosen[]>([]);
   }}
 >
   <FileUploadDropzone>
-    <FileUploadTitle>Drop files here or click to choose</FileUploadTitle>
+    <FileUploadTitle>Drop files or click to choose</FileUploadTitle>
     <FileUploadDescription>PDF or Word, up to 10 MB each</FileUploadDescription>
   </FileUploadDropzone>
   <FileUploadList>
@@ -346,7 +348,7 @@ file_upload()
     })
     .child(
         file_upload_dropzone()
-            .child(file_upload_title().child("Drop files here or click to choose"))
+            .child(file_upload_title().child("Drop files or click to choose"))
             .child(file_upload_description().child("PDF or Word, up to 10 MB each")),
     )
     .child(file_upload_list().child(each(

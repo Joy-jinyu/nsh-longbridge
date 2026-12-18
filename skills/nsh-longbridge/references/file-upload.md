@@ -63,7 +63,7 @@ fields. `FileUploadFilter` is too: make one with `FileUploadFilter::new("Images"
 
 ### `FileUploadTitle`
 
-`children` (its words: "Drop files here or click to choose"), `class`, `style`.
+`children` (its words: "Drop files or click to choose"), `class`, `style`.
 
 ### `FileUploadDescription`
 
@@ -133,7 +133,7 @@ const chosen = signal<Chosen[]>([]);
   }}
 >
   <FileUploadDropzone>
-    <FileUploadTitle>Drop files here or click to choose</FileUploadTitle>
+    <FileUploadTitle>Drop files or click to choose</FileUploadTitle>
     <FileUploadDescription>PDF or Word, up to 10 MB each</FileUploadDescription>
   </FileUploadDropzone>
   <FileUploadList>
@@ -183,7 +183,7 @@ file_upload()
     })
     .child(
         file_upload_dropzone()
-            .child(file_upload_title().child("Drop files here or click to choose"))
+            .child(file_upload_title().child("Drop files or click to choose"))
             .child(file_upload_description().child("PDF or Word, up to 10 MB each")),
     )
     .child(file_upload_list().child(each(

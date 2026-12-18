@@ -45,7 +45,7 @@ export function FileUploadPage() {
             <Demo label={`size="${size}"`} class="items-stretch">
               <FileUpload onFiles={() => {}}>
                 <FileUploadDropzone size={size}>
-                  <FileUploadTitle>Drop files here or click to choose</FileUploadTitle>
+                  <FileUploadTitle>Drop files or click to choose</FileUploadTitle>
                   <FileUploadDescription>Any file, up to 256 MB</FileUploadDescription>
                 </FileUploadDropzone>
               </FileUpload>
@@ -123,7 +123,7 @@ function Attachments() {
         onFiles={add}
       >
         <FileUploadDropzone size={files().length ? "sm" : "md"}>
-          <FileUploadTitle>{files().length ? "Upload more" : "Drop files here or click to choose"}</FileUploadTitle>
+          <FileUploadTitle>{files().length ? "Upload more" : "Drop files or click to choose"}</FileUploadTitle>
           <FileUploadDescription>PDF, text or Word, up to 10 MB each</FileUploadDescription>
         </FileUploadDropzone>
         <FileUploadList>

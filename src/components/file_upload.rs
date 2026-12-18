@@ -535,16 +535,25 @@ pub fn FileUploadDropzone(props: FileUploadDropzoneProps, _cx: Scope<NoEvent>) -
 /// The props of [`FileUploadTitle`].
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct FileUploadTitleProps {
-    /// The title: text ("Drop files here or click to choose").
+    /// The title: text ("Drop files or click to choose").
     pub children: Prop<Children>,
 }
 
-/// A dropzone's title: what to do.
+/// A dropzone's title: what to do. Beside the icon of a small (`sm`)
+/// dropzone it takes the room that is left and is cut to one line; in a box
+/// it wraps.
 #[component]
 pub fn FileUploadTitle(props: FileUploadTitleProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let t = theme();
+    let size = use_context::<InDropzone>().map(|InDropzone(size)| size);
+    let row = move || size.is_some_and(|s| matches!(s.get(), Size::Xs | Size::Sm));
     let font_size = move || t.length(FILE_UPLOAD_TITLE_FONT_SIZE);
+    // A text keeps its natural width in a row unless it may shrink below it
+    // (`min_w` 0), so a long title would push past the dashed edge.
     text("")
+        .flex_shrink(1.0)
+        .min_w(px(0.0))
+        .number_of_lines(move || if row() { 1u32 } else { 0 })
         .text_size(font_size)
         .line_height(move || line_height(font_size()))
         .font_weight(medium(t))

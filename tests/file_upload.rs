@@ -389,6 +389,48 @@ fn the_sizes_set_its_height_and_layout() {
     assert_eq!(common::size(&touch, "id:more").1, 48.0);
 }
 
+/// A small and a medium dropzone whose title is longer than their room.
+#[component]
+fn LongTitles() -> impl IntoElement {
+    let zone = |id: &'static str, size: Size| {
+        file_upload().on_files(|_: &FileUploadFiles| {}).child(
+            file_upload_dropzone()
+                .test_id(id)
+                .size(size)
+                .child(
+                    file_upload_title().child(format!("{id}: Drop files here or click to choose")),
+                )
+                .child(file_upload_description().child("Any file")),
+        )
+    };
+    view()
+        .w(px(240.0))
+        .child(zone("sm", Size::Sm))
+        .child(zone("md", Size::Md))
+}
+
+#[test]
+fn a_long_title_stays_inside_a_row_and_wraps_in_a_box() {
+    let app = start::<LongTitles>(true);
+    let zone = common::bounds(&app, "id:sm");
+    let title = common::bounds(&app, "text:/sm: Drop files/");
+    // One line inside the padding, the row at its height.
+    assert_eq!(title.size.height.0, 20.0, "{title:?}");
+    assert!(
+        title.origin.x.0 + title.size.width.0 <= zone.origin.x.0 + zone.size.width.0 - 16.0,
+        "{title:?} in {zone:?}"
+    );
+    assert_eq!(zone.size.height.0, 36.0);
+    // A box wraps it, and keeps to its own width.
+    let zone = common::bounds(&app, "id:md");
+    let title = common::bounds(&app, "text:/md: Drop files/");
+    assert!(title.size.height.0 > 20.0, "{title:?}");
+    assert!(
+        title.size.width.0 <= zone.size.width.0 - 32.0,
+        "{title:?} in {zone:?}"
+    );
+}
+
 /// A tile with its label and caption, and one whose side a scope sets.
 #[component]
 fn Tiles() -> impl IntoElement {
