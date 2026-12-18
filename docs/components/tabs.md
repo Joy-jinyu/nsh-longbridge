@@ -1,7 +1,7 @@
 # Tabs
 
 Status: implemented (P2). A set of views of one page, one shown at a time, switched by a row of tabs:
-a segmented list, underlined tabs, folder tabs or a row of metrics. A tab with a
+a segmented list, underlined tabs, folder tabs, outlined pills or a row of metrics. A tab with a
 `TabsClose` is closable.
 
 ## Usage
@@ -11,7 +11,7 @@ a segmented list, underlined tabs, folder tabs or a row of metrics. A tab with a
 - Files or results the user opens beside each other in one pane and closes (a preview pane's open files, a query
   editor's result sets): `enclosed` tabs, each with a `TabsClose`.
 - Search terms: tabs, tab bar, tab list, segmented control, segmented tabs, underline tabs, folder tabs, enclosed tabs,
-  card tabs, closable tabs, close button on a tab.
+  card tabs, pill tabs, outline tabs, outlined tabs, closable tabs, close button on a tab.
 
 ## When not to use
 
@@ -88,7 +88,7 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `variant` | `variant` | `"default"` \| `"line"` \| `"enclosed"` \| `"metric"` (`TabsVariant`) | `"default"` | `default`: a segmented list; `line`: underlined tabs on no fill; `enclosed`: folder tabs on a line along the panels, the selected one joined to its panel; `metric`: figures to compare, each a label over its `count`, in equal framed columns (see Variants) |
+| `variant` | `variant` | `"default"` \| `"line"` \| `"enclosed"` \| `"metric"` \| `"outline"` (`TabsVariant`) | `"default"` | `default`: a segmented list; `line`: underlined tabs on no fill; `enclosed`: folder tabs on a line along the panels, the selected one joined to its panel; `metric`: figures to compare, each a label over its `count`, in equal framed columns; `outline`: a row of pills, each framed, the selected one's frame and text in the primary color (see Variants) |
 | `size` | `size` | `Size` | `"md"` | The list's height and the triggers' type, icon and padding. In `metric`, only the label and icon scale |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the list ("Sections") |
 | `role` | `role` | `AccessibilityRole \| null` | `null` (a tab list) | The list's role. `"radiogroup"`: a radio group and its triggers radios, for a list that filters or sets what the page shows rather than switching between panels; see Accessibility. Other roles are not taken (a debug build warns). Read when made |
@@ -255,6 +255,20 @@ In classes (the list's `h-9` is `lg`):
   tab's start edge.
 - A row of figures that cannot be selected is not a tab list: it is a row of `Card`s.
 
+`outline` (pill tabs: a row of views or filters, each tab framed on its own):
+
+- List: no fill, square, the same padding as the other variants, no line along its panel side; triggers
+  `tabs-outline-gap` (8) apart, keeping their own width from the start of the row (no `flex: 1`), as `enclosed`'s.
+- Triggers: a `border-width` edge in `tabs-outline-border` (`border`), corners `tabs-outline-radius` (a pill: drawn at
+  half the trigger's height), horizontal padding `tabs-outline-padding-x-<size>` (8 / 10 / 12 / 16, in place of
+  `tabs-trigger-padding-x`). Text `tabs-trigger-foreground`; an unselected tab is filled with `tabs-outline-hover`
+  (`secondary`) under the pointer and while held, its text `tabs-trigger-hover-foreground`.
+- Selected: text `tabs-outline-selected-foreground` (`primary`); the indicator is a `border-width` edge in
+  `tabs-outline-selected-border` (`primary`) with the trigger's corners and no fill, travelling as in the other
+  variants, and the selected trigger's own edge gives way to it. A disabled selected tab keeps that edge, dimmed.
+- A list with a "More" menu draws its "More" button as an unselected `outline` tab: the same edge, corners, padding
+  and hover fill.
+
 A `count` in the other variants follows the label, `tabs-count-foreground` (`muted-foreground`), in the label's size
 and weight: "All 128" on a segmented list.
 
@@ -289,7 +303,8 @@ list uses the label and icon sizes below and grows to fit its content.
   not stretch the list, and a row's `items-center` still centers it), or as the app's `class` sets (`w-full`,
   `w-[400px]`). In a column each trigger takes the full width and starts its content at the start.
 - Corners: the list `tabs-list-radius` (`radius-lg`, 10), the trigger `tabs-trigger-radius` = list radius − padding
-  (8, `radius-md`): concentric (conventions).
+  (8, `radius-md`): concentric (conventions). An `outline` trigger is a pill instead (`tabs-outline-radius`), with its
+  own padding (`tabs-outline-padding-x-<size>`): a pill's round ends take more room as it grows.
 - Root: the list and the panels `tabs-gap` (8) apart, in a column (horizontal) or a row (vertical).
 
 ## States
@@ -298,8 +313,8 @@ For `metric`, see the fill and focus ring exceptions above.
 
 | State | Look |
 |---|---|
-| Hover (pointer, enabled) | Text `tabs-trigger-hover-foreground`; the selected tab unchanged |
-| Pressed | An unselected tab's text takes `tabs-trigger-hover-foreground` while held (the hover's; on a touch screen the only feedback between the press and the release that selects); the selected tab unchanged; no sink, which the indicator behind the selected tab would not follow. A held `TabsClose` takes `tabs-close-hover` and sinks to `scale-active-sm` (0.9) |
+| Hover (pointer, enabled) | Text `tabs-trigger-hover-foreground`, and in `outline` the fill `tabs-outline-hover`; the selected tab unchanged |
+| Pressed | An unselected tab's text (and an `outline` tab's fill) takes the hover's while held (the hover's; on a touch screen the only feedback between the press and the release that selects); the selected tab unchanged; no sink, which the indicator behind the selected tab would not follow. A held `TabsClose` takes `tabs-close-hover` and sinks to `scale-active-sm` (0.9) |
 | Selected | See Variants |
 | Panel focus-visible | A `TabsContent` with the keyboard's focus: a `ring-width` band of `ring` at `ring-opacity` inside its edge, over its content; on a touch screen a `border-width` line of `ring`. See Accessibility |
 | Focus-visible | Edge `tabs-trigger-border-focus` and a `ring-width` (3) ring in `tabs-trigger-ring` outside the trigger, taking no layout (`focus-visible:border-ring ring-[3px] ring-ring/50`; an extra `outline-1 outline-ring` would be the same edge drawn again and is not added). Touch: the edge only |
@@ -406,6 +421,16 @@ Values are those of `nsh/base`'s default theme.
 | `tabs-metric-selected-foreground` | color | `primary` |  |
 | `tabs-metric-indicator` | color | `primary` |  |
 | `tabs-metric-indicator-width` | length | `2` | 2 |
+| `tabs-outline-gap` | length | `spacing × 2` | 8 |
+| `tabs-outline-radius` | length | `9999` | 9999 |
+| `tabs-outline-padding-x-xs` | length | `spacing × 2` | 8 |
+| `tabs-outline-padding-x-sm` | length | `spacing × 2.5` | 10 |
+| `tabs-outline-padding-x-md` | length | `spacing × 3` | 12 |
+| `tabs-outline-padding-x-lg` | length | `spacing × 4` | 16 |
+| `tabs-outline-border` | color | `border` |  |
+| `tabs-outline-hover` | color | `secondary` |  |
+| `tabs-outline-selected-border` | color | `primary` |  |
+| `tabs-outline-selected-foreground` | color | `primary` |  |
 | `tabs-close-radius` | length | `radius-sm` | 6 |
 | `tabs-close-hover` | color | `button-ghost-hover` |  |
 | `tabs-list-overflow` | number | `0` | 0 |
@@ -419,6 +444,9 @@ Values are those of `nsh/base`'s default theme.
 - `tabs-enclosed-selected` is the selected folder tab's fill, as `tabs-line-selected` is a `line` column's; the edge
   shares `tabs-enclosed-border` with the list's line, so the two meet as one line.
 - `tabs-close-hover` follows `button-ghost-hover`: the "×" lights as a ghost icon button does.
+- `tabs-outline-selected-border` and `tabs-outline-selected-foreground` take `primary`, as `metric`'s selected tokens
+  do: the two variants whose selection is in the primary color. `tabs-outline-radius` is 9999, drawn at half the
+  trigger's height (`badge-radius`'s pill).
 
 Other tokens it reads: `spacing`, `text-control-*`, `font-weight-semibold`, `icon-size-*`, `font-weight-medium`, `border-width`, `ring-width`,
 `opacity-disabled`, `touch-target`, `shadow`, `duration`.
@@ -453,6 +481,15 @@ const tab = signal("account");
   </TabsList>
   <TabsContent value="overview">{/* … */}</TabsContent>
   <TabsContent value="activity">{/* … */}</TabsContent>
+</Tabs>
+
+// Outlined pills, the tabs that do not fit in a "More" menu.
+<Tabs defaultValue="all">
+  <TabsList variant="outline" overflow="menu" accessibilityLabel="Kinds" class="w-full">
+    <TabsTrigger value="all" textValue="All">All</TabsTrigger>
+    <TabsTrigger value="documents" textValue="Documents">Documents</TabsTrigger>
+    <TabsTrigger value="images" textValue="Images">Images</TabsTrigger>
+  </TabsList>
 </Tabs>
 
 // Folder tabs the user closes.
@@ -630,3 +667,9 @@ tabs()
     that must look one way says so with the prop (api-design.md D6, a screen's choice). The menu lists the tabs by
     `textValue`, since NSH's children cannot be read as text or shown twice. The selected tab stays in the row, so the
     list's indicator always has a tab to mark.
+17. **`outline` for framed pill tabs.** A row of tabs each in its own pill frame, the selected one's frame and text in
+    the primary color, is gpui-kit's outline tab bar; shadcn has no such tab look, so the name is that vocabulary's,
+    and the word shadcn gives a control drawn by its edge (Button's `variant="outline"`; api-design.md A3). It is a
+    `TabsVariant` value, as `enclosed` and `metric` are. The selected frame is the list's indicator, which travels to
+    the selected tab (Decisions 2), not an edge drawn on each trigger. Its padding is per size, unlike the other
+    variants' one `tabs-trigger-padding-x`: a pill's round ends eat into a fixed padding as it grows.
