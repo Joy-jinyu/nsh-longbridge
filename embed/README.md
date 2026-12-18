@@ -1,7 +1,28 @@
 # Embedding in iOS and Android apps
 
-NSH's embedding runtime for iOS and Android with this library linked in: `NativeShell.xcframework` and `nsh.aar`, of
-the shape and API of the ones NSH builds, whose packages can also `import { Button } from "nsh-longbridge"`.
+NSH's embedding runtime for iOS and Android with this library linked in: `NativeShell.xcframework` and `nsh.aar`,
+whose packages can also `import { Button } from "nsh-longbridge"`. They are packed as NSH packs its own: static, with
+NSH's Swift and Java API and one added type, `NshLongbridge`. What was built and run is arm64
+("[What was verified](#what-was-verified)").
+
+## Interim
+
+This crate is a stopgap, experimental until NSH's SDK can do the same. Most of it fills gaps of that SDK, which NSH is
+closing:
+
+1. **A link-time hook for the UI sets on iOS**, as Android's `ui_sets!`, read when the first engine starts
+   ([longbridge/nsh#6554](https://github.com/longbridge/nsh/pull/6554), in review). The `__mod_init_func` initializer
+   and its cost at every launch go with it.
+2. **`cargo xtask ios-embed` / `android-embed --runtime <crate>`**, building the SDK from a crate outside NSH (the same
+   pull request). `scripts/build-ios.sh`, `scripts/build-android.sh`, `scripts/sync-profile.py`, `build.rs` and the
+   copied release profiles go with it.
+3. **The host profile from Swift and Java**, `NshTrust.hostProfile` and `NshTrust.getHostProfile()`
+   ([longbridge/nsh#6540](https://github.com/longbridge/nsh/pull/6540), merged after 0.10.0). `swift/`, `java/` and
+   `NshLongbridge` go with it.
+
+Once the library builds against an NSH that has them, what stays is `Cargo.toml`, a `src/lib.rs` that lists the UI
+sets, one script that runs NSH's xtask, and this README. `NshLongbridge` is not an API the library keeps: an app that
+uses it moves to `NshTrust` then.
 
 ## Why
 
@@ -27,7 +48,9 @@ not changed.
 | `scripts/nsh-crate-dir.py` | Finds NSH's Swift, C and Java sources in Cargo's checkout |
 
 It is a Cargo workspace of its own: the library's `cargo test` and Clippy do not build it, and CI only formats it and
-checks its NSH commit (`tests/embed.rs`).
+checks its NSH commit (`tests/embed.rs`). Nothing builds it or runs `scripts/sync-profile.py --check` automatically:
+whoever moves the library to another NSH does both, by the steps of
+"[Moving to another NSH](#moving-to-another-nsh)", and whoever changes this crate builds it and runs it in a simulator.
 
 The runtime registers `nsh/base`, `nsh-longbridge`, `nsh-icon` and `nsh-icon-lucide` (`ui_sets()` in `src/lib.rs`).
 A host that runs the same packages on another platform registers the same sets there; a package that imports a
@@ -78,7 +101,9 @@ The scripts do what NSH's xtask does, with this crate as the Rust part:
 
 1. Replace the project's `NativeShell.xcframework` with `dist/ios/NativeShell.xcframework`. The module
    (`import NativeShell`) and `NshAppView`'s API are NSH's.
-2. Add no registration: the library is registered when the image loads, before `main`, for every `NshAppView`.
+2. Add no registration: the library is registered when the image loads, before `main`, for every `NshAppView`. That
+   costs every launch some time, whether or not the run shows an NSH view
+   ("[What to know before changing it](#what-to-know-before-changing-it)").
 3. Link `Network.framework` (Build Phases, Link Binary With Libraries). NSH 0.10.0's static framework does not name
    it among the system frameworks it links, and this one, built from the same module map, does not either: without
    it the link fails on `_nw_path_*` symbols. An app that already links Network sees nothing. NSH has fixed it
@@ -101,18 +126,15 @@ Swift and Java API do not give an app its profile, so this runtime adds `NshLong
 ```swift
 import NativeShell
 
+NshLongbridge.hostProfile      // the profile, as JSON
 NshLongbridge.runtimeVersion   // "0.10.0"
-NshLongbridge.attrs            // ["nsh-icon": "0.2.5", "nsh-longbridge": "0.1.0"]
-NshLongbridge.attrsParam       // {"nsh-icon":"0.2.5","nsh-longbridge":"0.1.0"}
-NshLongbridge.hostProfile      // the whole profile, as JSON
 ```
 
 ```kotlin
 import com.longbridge.nsh.lb.NshLongbridge
 
+NshLongbridge.hostProfile()      // the profile, as JSON
 NshLongbridge.runtimeVersion()   // "0.10.0"
-NshLongbridge.attrsParam()       // {"nsh-icon":"0.2.5","nsh-longbridge":"0.1.0"}
-NshLongbridge.hostProfile()      // the whole profile, as JSON
 ```
 
 ```json
@@ -123,14 +145,14 @@ NshLongbridge.hostProfile()      // the whole profile, as JSON
     { "name": "nsh-icon", "version": "0.2.5" },
     { "name": "nsh-icon-lucide", "version": "0.2.5" }
   ],
-  "parts": ["crypto", "diff", "editor", "emoji-picker", "plot", "rich-editor", "term", "zlib"],
-  "attrs": { "nsh-icon": "0.2.5", "nsh-longbridge": "0.1.0" }
+  "parts": ["crypto", "diff", "editor", "emoji-picker", "plot", "rich-editor", "term", "zlib"]
 }
 ```
 
-`runtime`, `nshm` and `parts` are NSH's profile. `attrs` is the linked nshm a package can require, by name; the
-versions are those of the linked crates. `nsh-icon-lucide` is left out of it: its native module exports nothing (its
-icons are TSX, bundled into the package that imports them), so no package depends on the version a host links.
+This is NSH's profile, unchanged; the versions are those of the linked crates. The form a package service takes it in
+is that service's: an app builds it from `nshm` (a map of name to version, for one that asks which nshm a host links).
+`nsh-icon-lucide`'s native module exports nothing (its icons are TSX, bundled into the package that imports them), so
+no package depends on the version a host links.
 
 Whatever a host reports, the runtime checks a signed package's requirements against what is linked when it opens the
 package (`loadPackage(at:trust:)`, `NshTrust.openPackage`), and refuses one it cannot run, naming what is missing.
@@ -173,8 +195,8 @@ differ. With the library's move:
 
 Packages are then built with the `nsh` CLI of the same release; `runtime` in the profile follows by itself.
 
-A change to the library needs only the rebuild: the crate depends on it by path, and `attrs` takes its version from
-the crate. A new Rust nshm for packages to import is a dependency and one more line of `ui_sets()`, on every platform
+A change to the library needs only the rebuild: the crate depends on it by path, and the profile takes its version
+from the crate. A new Rust nshm for packages to import is a dependency and one more line of `ui_sets()`, on every platform
 the packages run on.
 
 ## What to know before changing it
@@ -194,9 +216,12 @@ the packages run on.
   the framework hides it from the Swift module.
 - **Swift additions are compiled into the `NativeShell` module.** NSH's C module is imported internally, so another
   module cannot call its functions; `swift/include` holds this crate's own module map.
-- **iOS registers through `__mod_init_func`.** `nsh-platform-android` looks up the `nsh_app_ui_sets` symbol
-  (`ui_sets!`); `nsh-platform-ios` has only `set_ui_sets`, which the crate calls from an initializer the loader runs
-  before `main`.
+- **iOS registers through `__mod_init_func`, at a cost to every launch.** `nsh-platform-android` looks up the
+  `nsh_app_ui_sets` symbol (`ui_sets!`); `nsh-platform-ios` has only `set_ui_sets`, which the crate calls from an
+  initializer the loader runs before `main`. The initializer builds every registry on every launch, even in a run that
+  never shows an NSH view; NSH's own SDK builds them when the first engine starts. In the review of this crate, building
+  them cold took about 16 ms on an Apple silicon Mac (`nsh/base` 10.6 ms, this library 5.0 ms, the icons 0.5 ms). It
+  was not measured on a phone, which is likely slower. It goes with the link-time hook ("[Interim](#interim)", 1).
 - **The CLI must match the runtime.** A bundle or package built by another release's `nsh` does not load.
 
 ## What was verified
@@ -207,7 +232,7 @@ with `aapt2` and `d8`; no Xcode project, no Gradle):
 
 - A bundle that imports the library loads and draws `Button`, `Checkbox`, `Switch`, `Tabs`, `Input`, `Dialog`,
   `DropdownMenu` and `Toaster`. NSH's own SDK fails on the same bundle with `could not load module 'nsh-longbridge'`.
-- `NshLongbridge` returns the profile above on both.
+- `NshLongbridge` returns the host profile on both.
 - `setThemeOverrides` changes colors (light and dark), `radius`, `menu-presentation` and `toast-placement`;
   `uiScale` scales the page.
 - A signed package that requires `nsh-longbridge` and `nsh-icon` is verified and opened; NSH's own SDK refuses it.
@@ -224,12 +249,13 @@ Not verified:
   another Rust static library may need it.
 - Touch on iOS: the host forwarded the actions to the app there.
 - The other components, one by one, and how any of them looks and feels on a phone.
-- Startup time, memory and frame rate.
+- Startup time on a device (the initializer's cost above is a Mac's), memory and frame rate.
 - A system with 16 KB pages: the alignment was checked in the ELF file only.
 
 ## Size and build time
 
-Against NSH's own SDK at the same commit, on the machine above. Bytes; "linked" is the embedding host's executable
+Against NSH's own SDK at the same commit, on the machine above, measured when this crate was added (the library has
+grown a little since). Bytes; "linked" is the embedding host's executable
 (`swiftc`, stripped), not an Xcode archive.
 
 | | NSH's SDK | With the library | Difference |

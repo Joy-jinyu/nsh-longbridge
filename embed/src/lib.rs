@@ -17,17 +17,15 @@
 //! It also exports the host profile (`nsh_lb_host_profile`, the JNI method
 //! of `NshLongbridge.hostProfile()`), which NSH's Swift and Java API do not
 //! give an app.
+//!
+//! This is an interim crate: it fills gaps of NSH's SDK that NSH is closing
+//! (the README's "Interim" lists what goes then).
 
 #![cfg(any(target_os = "ios", target_os = "android"))]
 
 use std::sync::OnceLock;
 
 use nsh_core::element::Registry;
-
-/// The nshm left out of `attrs`: `nsh-icon-lucide`'s native module exports
-/// nothing (its icons are TSX, bundled into the package that imports them),
-/// so no package depends on the version a host links.
-const UNREPORTED: &[&str] = &["nsh-icon-lucide"];
 
 /// The UI sets packages can import: all of `nsh/base`, which NSH's own SDK
 /// registers, and the library with the icon modules its examples use. The
@@ -43,27 +41,14 @@ fn ui_sets() -> Vec<Registry> {
     ]
 }
 
-/// The host profile as JSON: NSH's (`runtime`, `nshm`, `parts`) and `attrs`.
-///
-/// `attrs` is the linked nshm by name with their versions, as an object
-/// (`{"nsh-icon":"0.2.5","nsh-longbridge":"0.1.0"}`): the form a host sends
-/// to the service it fetches packages from. The versions are those of the
-/// linked crates, never written by hand.
+/// NSH's host profile as JSON (`runtime`, `nshm`, `parts`), as NSH writes
+/// it: the versions are those of the linked crates, never written by hand.
+/// How a host passes it on to the service it fetches packages from is the
+/// host's.
 fn host_profile_json() -> &'static str {
     static JSON: OnceLock<String> = OnceLock::new();
     JSON.get_or_init(|| {
-        let profile = nsh_engine::host_profile(&ui_sets());
-        let attrs: serde_json::Map<String, serde_json::Value> = profile
-            .nshm
-            .iter()
-            .filter(|nshm| !UNREPORTED.contains(&nshm.name.as_str()))
-            .map(|nshm| (nshm.name.clone(), nshm.version.as_str().into()))
-            .collect();
-        let mut json = serde_json::to_value(&profile).unwrap_or_default();
-        if let Some(object) = json.as_object_mut() {
-            object.insert("attrs".to_owned(), attrs.into());
-        }
-        json.to_string()
+        serde_json::to_string(&nsh_engine::host_profile(&ui_sets())).unwrap_or_default()
     })
 }
 
@@ -78,7 +63,9 @@ mod ios {
     /// Registers the UI sets when the image loads, before `main`:
     /// `set_ui_sets` is per process and must run before the first
     /// `NshAppView`. In `__mod_init_func` it needs no call from the app,
-    /// which then only swaps the framework.
+    /// which then only swaps the framework. The price is every launch's:
+    /// the registries are built here even in a run that shows no NSH view
+    /// (the README's "What to know before changing it").
     #[used]
     // SAFETY: the section holds pointers to `extern "C" fn()` that dyld calls
     // once at load; `register` is one, and touches only this crate's state.

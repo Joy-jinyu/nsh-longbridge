@@ -17,7 +17,7 @@ import sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 crate = subprocess.check_output(
     [sys.executable, os.path.join(root, "scripts", "nsh-crate-dir.py"), "nsh-core"], text=True
-).strip()
+).splitlines()[0]
 # A crate is at <NSH>/crates/<name>: the workspace's root is two levels up.
 nsh_manifest = os.path.join(os.path.dirname(os.path.dirname(crate)), "Cargo.toml")
 

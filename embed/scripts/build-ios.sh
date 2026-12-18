@@ -23,9 +23,8 @@ for arg in "$@"; do
   esac
 done
 
-IOS_CRATE=$(python3 scripts/nsh-crate-dir.py nsh-platform-ios)
-NSH_VERSION=$(python3 scripts/nsh-crate-dir.py nsh-platform-ios version)
-TARGET_DIR=$(python3 scripts/nsh-crate-dir.py --target-dir)
+{ read -r IOS_CRATE; read -r NSH_VERSION; read -r TARGET_DIR; } \
+  < <(python3 scripts/nsh-crate-dir.py nsh-platform-ios)
 OUT=$ROOT/dist/ios
 WORK=$ROOT/build/ios
 mkdir -p $OUT $WORK
@@ -64,8 +63,8 @@ compile_swift() {  # sdk rust_target swift_prefix swift_suffix
 }
 
 # The Rust runtime: the static library becomes one relocatable object that
-# exports only the C ABI (_nsh_*). Rust's standard library and QuickJS turn
-# local, so they cannot clash with another Rust static library in the app.
+# exports only the C ABI (_nsh_*), with Rust's standard library and QuickJS
+# turned local, as NSH's xtask makes its own.
 build_runtime() {  # name sdk rust_target swift_prefix swift_suffix
   local name=$1 sdk=$2 rust=$3 prefix=$4 suffix=${5:-}
   local -a features=()

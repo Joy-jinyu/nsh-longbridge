@@ -101,6 +101,8 @@ touch values throughout; phones are reviewed later.
 An iOS or Android app that embeds NSH needs the library compiled into its runtime, which the SDK NSH builds does not
 have: [embed/](embed/README.md) builds that runtime (`NativeShell.xcframework`, `nsh.aar`) with the library in it. It
 loads and draws the components in the simulators; that is a build, not the review of how they look and feel on a phone.
+It is an interim, experimental crate: most of it goes once NSH's SDK takes a host's UI sets and gives its host profile
+itself, and the type it adds for Swift and Java is not an API the library keeps.
 
 ## Customize
 
