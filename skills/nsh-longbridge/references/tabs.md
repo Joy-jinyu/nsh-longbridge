@@ -9,7 +9,7 @@
 - Files or results the user opens beside each other in one pane and closes (a preview pane's open files, a query
   editor's result sets): `enclosed` tabs, each with a `TabsClose`.
 - Search terms: tabs, tab bar, tab list, segmented control, segmented tabs, underline tabs, folder tabs, enclosed tabs,
-  card tabs, closable tabs, close button on a tab.
+  card tabs, pill tabs, outline tabs, outlined tabs, closable tabs, close button on a tab.
 
 ## When not to use
 
@@ -53,7 +53,7 @@ Event: `onChange({ value })` (`TabsEvent::Change(SharedString)`, `#[args(value)]
 
 | TSX | Rust | Type | Default | Description |
 |---|---|---|---|---|
-| `variant` | `variant` | `"default"` \| `"line"` \| `"enclosed"` \| `"metric"` (`TabsVariant`) | `"default"` | `default`: a segmented list; `line`: underlined tabs on no fill; `enclosed`: folder tabs on a line along the panels, the selected one joined to its panel; `metric`: figures to compare, each a label over its `count`, in equal framed columns (see Variants) |
+| `variant` | `variant` | `"default"` \| `"line"` \| `"enclosed"` \| `"metric"` \| `"outline"` (`TabsVariant`) | `"default"` | `default`: a segmented list; `line`: underlined tabs on no fill; `enclosed`: folder tabs on a line along the panels, the selected one joined to its panel; `metric`: figures to compare, each a label over its `count`, in equal framed columns; `outline`: a row of pills, each framed, the selected one's frame and text in the primary color (see Variants) |
 | `size` | `size` | `Size` | `"md"` | The list's height and the triggers' type, icon and padding. In `metric`, only the label and icon scale |
 | `accessibilityLabel` | `accessibility_label` | `string` | — | What screen readers call the list ("Sections") |
 | `role` | `role` | `AccessibilityRole \| null` | `null` (a tab list) | The list's role. `"radiogroup"`: a radio group and its triggers radios, for a list that filters or sets what the page shows rather than switching between panels; see Accessibility. Other roles are not taken (a debug build warns). Read when made |
@@ -194,6 +194,15 @@ const tab = signal("account");
   <TabsContent value="activity">{/* … */}</TabsContent>
 </Tabs>
 
+// Outlined pills, the tabs that do not fit in a "More" menu.
+<Tabs defaultValue="all">
+  <TabsList variant="outline" overflow="menu" accessibilityLabel="Kinds" class="w-full">
+    <TabsTrigger value="all" textValue="All">All</TabsTrigger>
+    <TabsTrigger value="documents" textValue="Documents">Documents</TabsTrigger>
+    <TabsTrigger value="images" textValue="Images">Images</TabsTrigger>
+  </TabsList>
+</Tabs>
+
 // Folder tabs the user closes.
 <Tabs value={file()} onChange={({ value }) => file.set(value)}>
   <TabsList variant="enclosed" accessibilityLabel="Open files" class="w-full">
@@ -255,7 +264,7 @@ tabs()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `tabs-gap`, `tabs-list`, `tabs-list-border`, `tabs-list-radius`, `tabs-list-padding`, `tabs-list-height-xs`, `tabs-list-height-sm`, `tabs-list-height-md`, `tabs-list-height-lg`, `tabs-trigger-radius`, `tabs-trigger-padding-x`, `tabs-trigger-foreground`, `tabs-trigger-font-weight`, `tabs-trigger-selected-font-weight`, `tabs-trigger-hover-foreground`, `tabs-trigger-selected`, `tabs-trigger-selected-foreground`, `tabs-trigger-selected-border`, `tabs-trigger-selected-shadow`, `tabs-trigger-border-focus`, `tabs-trigger-ring`, `tabs-line-gap`, `tabs-line-border`, `tabs-line-indicator`, `tabs-line-indicator-width`, `tabs-line-selected`, `tabs-line-selected-foreground`, `tabs-enclosed-selected`, `tabs-enclosed-border`, `tabs-count-foreground`, `tabs-metric-border`, `tabs-metric-radius`, `tabs-metric-padding-x`, `tabs-metric-padding-y`, `tabs-metric-gap`, `tabs-metric-foreground`, `tabs-metric-count-foreground`, `tabs-metric-count-font-size`, `tabs-metric-hover`, `tabs-metric-selected-foreground`, `tabs-metric-indicator`, `tabs-metric-indicator-width`, `tabs-close-radius`, `tabs-close-hover`, `tabs-list-overflow`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `tabs-gap`, `tabs-list`, `tabs-list-border`, `tabs-list-radius`, `tabs-list-padding`, `tabs-list-height-xs`, `tabs-list-height-sm`, `tabs-list-height-md`, `tabs-list-height-lg`, `tabs-trigger-radius`, `tabs-trigger-padding-x`, `tabs-trigger-foreground`, `tabs-trigger-font-weight`, `tabs-trigger-selected-font-weight`, `tabs-trigger-hover-foreground`, `tabs-trigger-selected`, `tabs-trigger-selected-foreground`, `tabs-trigger-selected-border`, `tabs-trigger-selected-shadow`, `tabs-trigger-border-focus`, `tabs-trigger-ring`, `tabs-line-gap`, `tabs-line-border`, `tabs-line-indicator`, `tabs-line-indicator-width`, `tabs-line-selected`, `tabs-line-selected-foreground`, `tabs-enclosed-selected`, `tabs-enclosed-border`, `tabs-count-foreground`, `tabs-metric-border`, `tabs-metric-radius`, `tabs-metric-padding-x`, `tabs-metric-padding-y`, `tabs-metric-gap`, `tabs-metric-foreground`, `tabs-metric-count-foreground`, `tabs-metric-count-font-size`, `tabs-metric-hover`, `tabs-metric-selected-foreground`, `tabs-metric-indicator`, `tabs-metric-indicator-width`, `tabs-outline-gap`, `tabs-outline-radius`, `tabs-outline-padding-x-xs`, `tabs-outline-padding-x-sm`, `tabs-outline-padding-x-md`, `tabs-outline-padding-x-lg`, `tabs-outline-border`, `tabs-outline-hover`, `tabs-outline-selected-border`, `tabs-outline-selected-foreground`, `tabs-close-radius`, `tabs-close-hover`, `tabs-list-overflow`.
 
 ## Full spec
 

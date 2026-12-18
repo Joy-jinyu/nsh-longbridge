@@ -52,7 +52,7 @@ use crate::{
             CONTROL_HEIGHT_TOUCH_SM, CONTROL_HEIGHT_TOUCH_XS, CONTROL_HEIGHT_XS,
             FONT_WEIGHT_MEDIUM, FOREGROUND, INPUT, MUTED, MUTED_FOREGROUND, OPACITY_DISABLED,
             PRIMARY, RADIUS_LG, RADIUS_SM, RADIUS_XL, RING, RING_OPACITY, RING_WIDTH,
-            SCALE_ACTIVE_SM, TEXT_XL,
+            SCALE_ACTIVE_SM, SECONDARY, TEXT_XL,
         },
         theme,
     },
@@ -159,6 +159,28 @@ tokens! {
     TABS_METRIC_INDICATOR: Color = "tabs-metric-indicator" => |t| t.color(PRIMARY),
     /// That bar's height.
     TABS_METRIC_INDICATOR_WIDTH: Length = "tabs-metric-indicator-width" => |t| t.px(2.0),
+    /// The space between an `outline` list's triggers.
+    TABS_OUTLINE_GAP: Length = "tabs-outline-gap" => |t| t.length(SPACING) * 2.0,
+    /// An `outline` trigger's corner radius: a pill, drawn at half the
+    /// trigger's height.
+    TABS_OUTLINE_RADIUS: Length = "tabs-outline-radius" => |t| t.px(9999.0),
+    /// An extra small `outline` trigger's horizontal padding.
+    TABS_OUTLINE_PADDING_X_XS: Length = "tabs-outline-padding-x-xs" => |t| t.length(SPACING) * 2.0,
+    /// A small `outline` trigger's horizontal padding.
+    TABS_OUTLINE_PADDING_X_SM: Length = "tabs-outline-padding-x-sm" => |t| t.length(SPACING) * 2.5,
+    /// A medium `outline` trigger's horizontal padding.
+    TABS_OUTLINE_PADDING_X_MD: Length = "tabs-outline-padding-x-md" => |t| t.length(SPACING) * 3.0,
+    /// A large `outline` trigger's horizontal padding.
+    TABS_OUTLINE_PADDING_X_LG: Length = "tabs-outline-padding-x-lg" => |t| t.length(SPACING) * 4.0,
+    /// An `outline` trigger's edge, and its list's "More" button's.
+    TABS_OUTLINE_BORDER: Color = "tabs-outline-border" => |t| t.color(BORDER),
+    /// An unselected `outline` trigger's fill under the pointer and while
+    /// held.
+    TABS_OUTLINE_HOVER: Color = "tabs-outline-hover" => |t| t.color(SECONDARY),
+    /// The selected `outline` trigger's edge: the list's indicator.
+    TABS_OUTLINE_SELECTED_BORDER: Color = "tabs-outline-selected-border" => |t| t.color(PRIMARY),
+    /// The selected `outline` trigger's text and icon.
+    TABS_OUTLINE_SELECTED_FOREGROUND: Color = "tabs-outline-selected-foreground" => |t| t.color(PRIMARY),
     /// A `TabsClose`'s corner radius.
     TABS_CLOSE_RADIUS: Length = "tabs-close-radius" => |t| t.length(RADIUS_SM),
     /// A `TabsClose`'s fill under the pointer.
@@ -210,6 +232,9 @@ pub enum TabsVariant {
     /// `count`), in equal columns of a framed row with dividers; the
     /// selected one in the primary color, a bar under its whole width.
     Metric,
+    /// Outlined pills: tabs apart on no fill, each in its own pill frame;
+    /// the selected one's frame and text in the primary color.
+    Outline,
 }
 
 nsh_core::static_reactive!(TabsVariant: TabsVariant);
@@ -371,8 +396,9 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct TabsListProps {
     /// Its look: `default` (a segmented list), `line` (underlined
-    /// tabs on no fill), `enclosed` (folder tabs joined to the panel) or
-    /// `metric` (equal columns with a count below each label).
+    /// tabs on no fill), `enclosed` (folder tabs joined to the panel),
+    /// `metric` (equal columns with a count below each label) or `outline`
+    /// (framed pills, the selected one's frame in the primary color).
     #[prop(default)]
     pub variant: Prop<TabsVariant>,
     /// Its size (`xs`, `sm`, `md`, `lg`): the list's height and the
@@ -435,11 +461,7 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
             if variant == TabsVariant::Metric {
                 return Vec::new();
             }
-            let gap = if variant == TabsVariant::Line {
-                t.length(TABS_LINE_GAP).0
-            } else {
-                0.0
-            };
+            let gap = list_gap(t, variant).0;
             let widths: Vec<f32> = entries.with(|e| e.iter().map(|e| e.width.get()).collect());
             // Inside the list's padding and border, the app's too, taken as
             // as wide at the end as before the first trigger.
@@ -495,6 +517,7 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
     let line = move || props.variant.get() == TabsVariant::Line;
     let enclosed = move || props.variant.get() == TabsVariant::Enclosed;
     let metric = move || props.variant.get() == TabsVariant::Metric;
+    let outline = move || props.variant.get() == TabsVariant::Outline;
     if let Some(c) = tabs {
         effect(move || {
             let on = enclosed();
@@ -541,18 +564,12 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                     move || metric() && horizontal,
                     |s| s.h(Length::Auto).items_stretch().justify_start(),
                 )
-                // Folder tabs start at the start of their line.
-                .style_when(enclosed, |s| s.justify_start())
-                .gap(move || {
-                    if line() {
-                        t.length(TABS_LINE_GAP)
-                    } else {
-                        px(0.0)
-                    }
-                })
+                // Folder tabs and pills start at the start of their row.
+                .style_when(move || enclosed() || outline(), |s| s.justify_start())
+                .gap(move || list_gap(t, props.variant.get()))
                 .p(move || list_padding(t, props.variant.get()))
                 .rounded(move || {
-                    if line() || enclosed() {
+                    if line() || enclosed() || outline() {
                         px(0.0)
                     } else if metric() {
                         t.length(TABS_METRIC_RADIUS)
@@ -572,7 +589,7 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 .border_color(move || t.color(TABS_METRIC_BORDER))
                 .style_when(metric, |s| s.overflow_hidden())
                 .bg(move || {
-                    if line() || enclosed() || metric() {
+                    if line() || enclosed() || metric() || outline() {
                         AdaptiveColor::TRANSPARENT
                     } else {
                         t.color(TABS_LIST)
@@ -584,7 +601,7 @@ pub fn TabsList(props: TabsListProps, _cx: Scope<NoEvent>) -> impl IntoElement {
                 // own frame, and its indicator sits over the dividers by
                 // its z-index.
                 .child(dynamic(move || {
-                    (!line() && !enclosed() && !metric()).then(|| list_edge(t))
+                    (!line() && !enclosed() && !metric() && !outline()).then(|| list_edge(t))
                 }))
                 .child(dynamic(move || {
                     if enclosed() {
@@ -693,6 +710,9 @@ fn more_menu(
             let height = move || {
                 t.length(list_height_token(size.get())) - list_padding(t, variant.get()) * 2.0
             };
+            // In an `outline` list: an unselected pill, framed and filled
+            // under the pointer as one.
+            let outline = move || variant.get() == TabsVariant::Outline;
             let trigger = view()
                 .role(AccessibilityRole::Button)
                 .label(move || labels::text(Label::MoreTabs))
@@ -701,8 +721,25 @@ fn more_menu(
                 .items_center()
                 .gap(move || content_gap(t, size.get()))
                 .h(height)
-                .px(move || t.length(TABS_TRIGGER_PADDING_X))
-                .rounded(move || t.length(TABS_TRIGGER_RADIUS).clamp(px(0.0), height() / 2.0))
+                .px(move || trigger_padding_x(t, variant.get(), size.get()))
+                .rounded(move || trigger_radius(t, variant.get()).clamp(px(0.0), height() / 2.0))
+                .border(move || {
+                    if outline() {
+                        t.length(BORDER_WIDTH)
+                    } else {
+                        px(0.0)
+                    }
+                })
+                .border_color(move || t.color(TABS_OUTLINE_BORDER))
+                .app_class(move || {
+                    outline().then(|| {
+                        let fill = t.color(TABS_OUTLINE_HOVER);
+                        Classes::new()
+                            .color("hover", "bg", fill)
+                            .color("active", "bg", fill)
+                            .build()
+                    })
+                })
                 .text_color(move || t.color(TABS_TRIGGER_FOREGROUND))
                 .hover(move |s| s.text_color(move || t.color(TABS_TRIGGER_HOVER_FOREGROUND)))
                 .focus_visible(move |s| {
@@ -757,6 +794,41 @@ fn more_menu(
             )
         })
     })
+}
+
+/// The space between a list's triggers: `line` and `outline` tabs stand
+/// apart, the others touch.
+fn list_gap(t: crate::theme::Theme, variant: TabsVariant) -> Points {
+    match variant {
+        TabsVariant::Line => t.length(TABS_LINE_GAP),
+        TabsVariant::Outline => t.length(TABS_OUTLINE_GAP),
+        _ => px(0.0),
+    }
+}
+
+/// A trigger's corner radius, before it is drawn at no more than half its
+/// height: a pill in an `outline` list, else concentric with the list's.
+fn trigger_radius(t: crate::theme::Theme, variant: TabsVariant) -> Points {
+    if variant == TabsVariant::Outline {
+        t.length(TABS_OUTLINE_RADIUS)
+    } else {
+        t.length(TABS_TRIGGER_RADIUS)
+    }
+}
+
+/// A trigger's horizontal padding: an `outline` pill's grows with its
+/// size, its round ends taking more of it.
+fn trigger_padding_x(t: crate::theme::Theme, variant: TabsVariant, size: Size) -> Points {
+    if variant == TabsVariant::Outline {
+        t.length(size.pick(
+            TABS_OUTLINE_PADDING_X_XS,
+            TABS_OUTLINE_PADDING_X_SM,
+            TABS_OUTLINE_PADDING_X_MD,
+            TABS_OUTLINE_PADDING_X_LG,
+        ))
+    } else {
+        t.length(TABS_TRIGGER_PADDING_X)
+    }
 }
 
 /// The space between a list's edge and its triggers: none in an
@@ -819,13 +891,14 @@ fn indicator(
     let line = move || variant.get() == TabsVariant::Line;
     let enclosed = move || variant.get() == TabsVariant::Enclosed;
     let metric = move || variant.get() == TabsVariant::Metric;
+    let outline = move || variant.get() == TabsVariant::Outline;
     let underline = move || (line() || metric()) && horizontal;
     let raised = move || variant.get() == TabsVariant::Default;
     let padding = move || list_padding(t, variant.get());
     // The trigger's height (as `TabsTrigger`'s): the segment's corners are
     // the trigger's.
     let height = move || t.length(list_height_token(size.get())) - padding() * 2.0;
-    let corner = move || t.length(TABS_TRIGGER_RADIUS).clamp(px(0.0), height() / 2.0);
+    let corner = move || trigger_radius(t, variant.get()).clamp(px(0.0), height() / 2.0);
     let indicator = view()
         .absolute()
         .pointer_events(PointerEvents::None)
@@ -880,7 +953,7 @@ fn indicator(
             }
         })
         .border(move || {
-            if raised() || enclosed() {
+            if raised() || enclosed() || outline() {
                 t.length(BORDER_WIDTH)
             } else {
                 px(0.0)
@@ -900,6 +973,8 @@ fn indicator(
                 t.color(TABS_TRIGGER_SELECTED_BORDER)
             } else if enclosed() {
                 t.color(TABS_ENCLOSED_BORDER)
+            } else if outline() {
+                t.color(TABS_OUTLINE_SELECTED_BORDER)
             } else {
                 AdaptiveColor::TRANSPARENT
             }
@@ -913,6 +988,9 @@ fn indicator(
                 t.color(TABS_LINE_SELECTED)
             } else if enclosed() {
                 t.color(TABS_ENCLOSED_SELECTED)
+            } else if outline() {
+                // A frame only: the selected pill has no fill.
+                AdaptiveColor::TRANSPARENT
             } else {
                 t.color(TABS_TRIGGER_SELECTED)
             }
@@ -1035,6 +1113,7 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
     let line = move || variant() == TabsVariant::Line;
     let enclosed = move || variant() == TabsVariant::Enclosed;
     let metric = move || variant() == TabsVariant::Metric;
+    let outline = move || variant() == TabsVariant::Outline;
     let selected =
         move || tabs.is_some_and(|c| c.value.with(|v| v.as_ref() == Some(&props.value.get())));
     let disabled = move || props.disabled.get();
@@ -1056,6 +1135,8 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
             }
         } else if filled() {
             t.color(TABS_LINE_SELECTED_FOREGROUND)
+        } else if outline() && selected() {
+            t.color(TABS_OUTLINE_SELECTED_FOREGROUND)
         } else if selected() {
             t.color(TABS_TRIGGER_SELECTED_FOREGROUND)
         } else {
@@ -1255,13 +1336,16 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 .when(horizontal, |v| v.justify_center())
                 .when(!horizontal, |v| v.justify_start())
                 // Only metric columns divide the row from a zero basis.
-                // Folder tabs keep their width. Other rows grow from
-                // content because NSH has no automatic content minimum.
+                // Folder tabs and pills keep their width. Other rows grow
+                // from content because NSH has no automatic content minimum.
                 .style_when(
-                    move || horizontal && !metric() && !enclosed(),
+                    move || horizontal && !metric() && !enclosed() && !outline(),
                     |s| s.flex_auto(),
                 )
-                .style_when(move || horizontal && enclosed(), |s| s.flex_none())
+                .style_when(
+                    move || horizontal && (enclosed() || outline()),
+                    |s| s.flex_none(),
+                )
                 .style_when(
                     move || horizontal && metric(),
                     |s| s.flex_1().min_w(px(0.0)),
@@ -1274,8 +1358,8 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                     }
                 })
                 .h(height)
-                .px(move || t.length(TABS_TRIGGER_PADDING_X))
-                .rounded(move || t.length(TABS_TRIGGER_RADIUS).clamp(px(0.0), height() / 2.0))
+                .px(move || trigger_padding_x(t, variant(), size()))
+                .rounded(move || trigger_radius(t, variant()).clamp(px(0.0), height() / 2.0))
                 // The focus edge occupies part of the inset on all four
                 // sides, including the last column without a divider.
                 .style_when(metric, move |s| {
@@ -1305,7 +1389,17 @@ pub fn TabsTrigger(props: TabsTriggerProps, cx: Scope<TabsTriggerEvent>) -> impl
                 // edge doubles as a divider between metrics.
                 .border(move || t.length(BORDER_WIDTH))
                 .app_class(move || {
-                    let mut c = Classes::new().push("border-transparent");
+                    // An unselected pill is framed; the selected one's frame
+                    // is the list's indicator behind it.
+                    let mut c = if outline() && !selected() {
+                        Classes::new().color("", "border", t.color(TABS_OUTLINE_BORDER))
+                    } else {
+                        Classes::new().push("border-transparent")
+                    };
+                    if outline() && !disabled() && !selected() {
+                        let fill = t.color(TABS_OUTLINE_HOVER);
+                        c = c.color("hover", "bg", fill).color("active", "bg", fill);
+                    }
                     if metric() {
                         let side = if horizontal { "border-e" } else { "border-b" };
                         c = c.color("", side, t.color(TABS_METRIC_BORDER)).color(

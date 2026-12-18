@@ -2,7 +2,8 @@
 //! and reporting values, controlled and uncontrolled, the selected panel
 //! alone made, disabled tabs, what screen readers get, pointer and touch
 //! sizes, the variants' looks (the selected segment concentric in the
-//! list, a `line` tab underlined in a row and filled in a column), the
+//! list, a `line` tab underlined in a row and filled in a column, `outline`
+//! pills framed, the selected one in the primary color), the
 //! indicator travelling to the selected tab, a scope's tokens reaching
 //! them, a trigger's own presses and focus, the focus kept in the list as
 //! the focused tab closes, a refused value not kept, a held "×" and a held
@@ -28,8 +29,10 @@ use nsh_longbridge::{
         TABS_LINE_BORDER, TABS_LINE_GAP, TABS_LINE_INDICATOR, TABS_LINE_INDICATOR_WIDTH,
         TABS_LINE_SELECTED, TABS_LIST, TABS_LIST_BORDER, TABS_LIST_PADDING, TABS_LIST_RADIUS,
         TABS_METRIC_BORDER, TABS_METRIC_COUNT_FOREGROUND, TABS_METRIC_FOREGROUND,
-        TABS_METRIC_INDICATOR, TABS_METRIC_SELECTED_FOREGROUND, TABS_TRIGGER_HOVER_FOREGROUND,
-        TABS_TRIGGER_SELECTED,
+        TABS_METRIC_INDICATOR, TABS_METRIC_SELECTED_FOREGROUND, TABS_OUTLINE_BORDER,
+        TABS_OUTLINE_GAP, TABS_OUTLINE_HOVER, TABS_OUTLINE_PADDING_X_MD,
+        TABS_OUTLINE_SELECTED_BORDER, TABS_OUTLINE_SELECTED_FOREGROUND, TABS_TRIGGER_FOREGROUND,
+        TABS_TRIGGER_HOVER_FOREGROUND, TABS_TRIGGER_SELECTED,
     },
     icon, tabs, tabs_close, tabs_content, tabs_list, tabs_trigger, theme_scope,
 };
@@ -2031,4 +2034,231 @@ fn a_trigger_and_the_selected_one_take_their_weight_tokens() {
     // The selected weight follows the selection.
     app.press("role:tab[Delta]").unwrap();
     assert_eq!((weight(&app, "Gamma"), weight(&app, "Delta")), (400, 600));
+}
+
+/// An `outline` row of three pills, the second selected and the third
+/// disabled.
+#[component]
+fn Outlines() -> impl IntoElement {
+    view().items_start().child(
+        tabs().default_value("week").child(
+            tabs_list()
+                .variant(TabsVariant::Outline)
+                .accessibility_label("Pills")
+                .child(tabs_trigger().value("day").child("Day"))
+                .child(tabs_trigger().value("week").child("Week"))
+                .child(tabs_trigger().value("month").disabled(true).child("Month")),
+        ),
+    )
+}
+
+/// The shown child of list `selector` drawing an edge in `color` (the
+/// selected pill's frame), with its id and bounds.
+fn framed_child(
+    app: &Headless,
+    styles: &common::Styles,
+    selector: &str,
+    color: Option<u32>,
+) -> Option<(NodeId, Bounds<Points>)> {
+    let screen = app.screen();
+    let list = screen.id(selector).unwrap();
+    let styles = styles.lock().unwrap();
+    screen
+        .layout_nodes()
+        .into_iter()
+        .filter(|n| n.parent == list && !n.hidden)
+        .find(|n| {
+            styles.get(&n.id).is_some_and(|s| {
+                s.borders.widths.top.0 > 0.0 && Some(s.borders.colors[0].0) == color
+            })
+        })
+        .map(|n| (n.id, n.bounds))
+}
+
+/// An `outline` list has no track; each unselected tab is a pill framed in
+/// `tabs-outline-border`, `tabs-outline-gap` apart, with
+/// `tabs-outline-padding-x-md` inside its edge; the selected one's frame
+/// is the indicator in `tabs-outline-selected-border`, with no fill, and
+/// its text `tabs-outline-selected-foreground`.
+#[test]
+fn an_outline_list_frames_each_pill_and_the_selected_one_in_primary() {
+    let (mut app, styles) = start_styled::<Outlines>(true);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(fill(&app, "role:tablist[Pills]"), None, "no track");
+    let day = bounds(&app, "role:tab[Day]");
+    let week = bounds(&app, "role:tab[Week]");
+    for name in ["Day", "Month"] {
+        let s = common::style(&app, &styles, &format!("role:tab[{name}]"));
+        assert_eq!(s.borders.widths.top, px(1.0), "{name}");
+        assert_eq!(
+            Some(s.borders.colors[0].0),
+            light(TABS_OUTLINE_BORDER),
+            "{name}"
+        );
+        assert_eq!(s.border_radius.0, day.size.height.0 / 2.0, "a pill");
+        assert_eq!(fill(&app, &format!("role:tab[{name}]")), None, "{name}");
+    }
+    let own = common::style(&app, &styles, "role:tab[Week]");
+    assert!(!own.borders.is_visible(), "{own:?}");
+    let (frame_id, frame) = framed_child(
+        &app,
+        &styles,
+        "role:tablist[Pills]",
+        light(TABS_OUTLINE_SELECTED_BORDER),
+    )
+    .expect("the selected frame");
+    assert_eq!(frame, week);
+    assert_eq!(fill(&app, &format!("view:{frame_id}")), None, "no fill");
+    assert_eq!(
+        radius(&app, &styles, &format!("view:{frame_id}")),
+        week.size.height.0 / 2.0
+    );
+    let color = |words: &str| {
+        Some(
+            app.screen()
+                .span_style(&format!("text:{words}"))
+                .unwrap()
+                .color
+                .0,
+        )
+    };
+    assert_eq!(color("Week"), light(TABS_OUTLINE_SELECTED_FOREGROUND));
+    assert_eq!(color("Day"), light(TABS_TRIGGER_FOREGROUND));
+    assert_eq!(
+        (week.origin.x - day.origin.x - day.size.width).0,
+        length(TABS_OUTLINE_GAP)
+    );
+    let label = bounds(&app, "text:Day");
+    assert_eq!(
+        (label.origin.x - day.origin.x).0,
+        length(TABS_OUTLINE_PADDING_X_MD) + 1.0,
+        "the padding inside the edge"
+    );
+}
+
+/// Held, an unselected enabled pill fills with `tabs-outline-hover`; the
+/// selected one and a disabled one stay unfilled.
+#[test]
+fn a_held_outline_tab_fills() {
+    let mut app = start::<Outlines>(true);
+    for name in ["Day", "Week", "Month"] {
+        let id = app.screen().id(&format!("role:tab[{name}]")).unwrap();
+        app.engine().control().set_states(id, state::PRESSED);
+    }
+    app.run_for(Duration::from_millis(300)).unwrap();
+    assert_eq!(fill(&app, "role:tab[Day]"), light(TABS_OUTLINE_HOVER));
+    assert_eq!(fill(&app, "role:tab[Week]"), None);
+    assert_eq!(fill(&app, "role:tab[Month]"), None);
+}
+
+#[component]
+fn OutlineMenu() -> impl IntoElement {
+    classed_menu("Pills", "", TabsVariant::Outline, &SECTIONS)
+}
+
+/// An `outline` list with a "More" menu keeps the pills that fit, the
+/// gaps between them counted; its "More" button is an unselected pill; a
+/// tab chosen in the menu is selected and comes into the row, framed.
+#[test]
+fn an_outline_list_puts_the_pills_that_do_not_fit_in_a_more_menu() {
+    let (mut app, styles) = start_styled::<OutlineMenu>(true);
+    app.run_for(Duration::from_millis(50)).unwrap();
+    let shown = app.screen().count("label:Pills >> role:tab").unwrap();
+    assert!((1..8).contains(&shown), "{shown} tabs in the row");
+    let more = bounds(&app, "role:button[More]");
+    assert!(more.origin.x.0 + more.size.width.0 <= 320.0, "{more:?}");
+    let first = bounds(&app, "role:tab[Overview]");
+    let second = bounds(&app, "role:tab[Analytics]");
+    assert_eq!(
+        (second.origin.x - first.origin.x - first.size.width).0,
+        length(TABS_OUTLINE_GAP)
+    );
+    let button = common::style(&app, &styles, "role:button[More]");
+    assert_eq!(button.borders.widths.top, px(1.0));
+    assert_eq!(Some(button.borders.colors[0].0), light(TABS_OUTLINE_BORDER));
+    assert_eq!(button.border_radius.0, more.size.height.0 / 2.0);
+    app.press("role:button[More]").unwrap();
+    app.wait_for("role:menuitemradio[Integrations]").unwrap();
+    app.press("role:menuitemradio[Integrations]").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    app.wait_for("label:Pills >> role:tab[Integrations]")
+        .unwrap();
+    assert!(
+        app.screen()
+            .accessibility_state("label:Pills >> role:tab[Integrations]")
+            .unwrap()
+            .selected
+    );
+    let (_, frame) = framed_child(
+        &app,
+        &styles,
+        "role:tablist[Pills]",
+        light(TABS_OUTLINE_SELECTED_BORDER),
+    )
+    .expect("the selected frame");
+    assert_eq!(frame, bounds(&app, "role:tab[Integrations]"));
+}
+
+/// An `outline` list as a radio group with a "More" menu, 320 points
+/// wide: eight pills, each named in the menu by its `textValue`.
+#[component]
+fn RadioPills() -> impl IntoElement {
+    let mut list = tabs_list()
+        .variant(TabsVariant::Outline)
+        .role(Some(AccessibilityRole::Radiogroup))
+        .overflow(TabsListOverflow::Menu)
+        .accessibility_label("Filters");
+    for name in SECTIONS {
+        list = list.child(
+            tabs_trigger()
+                .value(name.to_lowercase())
+                .text_value(format!("Go to {name}"))
+                .child(name),
+        );
+    }
+    view()
+        .w(px(320.0))
+        .child(tabs().default_value("overview").child(list))
+}
+
+/// In a radio group the outline look is the same: the checked pill is
+/// framed in `tabs-outline-selected-border` with its text in
+/// `tabs-outline-selected-foreground`, the others in
+/// `tabs-outline-border`; the "More" menu lists the rest by `textValue`,
+/// and the one chosen there is checked, in the row and framed.
+#[test]
+fn an_outline_radio_group_frames_the_checked_pill_and_lists_the_rest_by_text_value() {
+    let (mut app, styles) = start_styled::<RadioPills>(true);
+    app.run_for(Duration::from_millis(300)).unwrap();
+    let list = "role:radiogroup[Filters]";
+    let checked = |app: &Headless, name: &str| {
+        app.screen()
+            .accessibility_state(&format!("role:radio[{name}]"))
+            .unwrap()
+            .checked
+    };
+    assert_eq!(checked(&app, "Overview"), Some(Checked::True));
+    let (_, frame) = framed_child(&app, &styles, list, light(TABS_OUTLINE_SELECTED_BORDER))
+        .expect("the checked frame");
+    assert_eq!(frame, bounds(&app, "role:radio[Overview]"));
+    let color = app.screen().span_style("text:Overview").unwrap().color.0;
+    assert_eq!(Some(color), light(TABS_OUTLINE_SELECTED_FOREGROUND));
+    let other = common::style(&app, &styles, "role:radio[Analytics]");
+    assert_eq!(other.borders.widths.top, px(1.0));
+    assert_eq!(Some(other.borders.colors[0].0), light(TABS_OUTLINE_BORDER));
+    let shown = app
+        .screen()
+        .count(&format!("{list} >> role:radio"))
+        .unwrap();
+    assert!((1..8).contains(&shown), "{shown} pills in the row");
+    app.press("role:button[More]").unwrap();
+    app.wait_for("role:menuitemradio[Go to Integrations]")
+        .unwrap();
+    app.press("role:menuitemradio[Go to Integrations]").unwrap();
+    app.run_for(Duration::from_millis(500)).unwrap();
+    app.wait_for("role:radio[Integrations]").unwrap();
+    assert_eq!(checked(&app, "Integrations"), Some(Checked::True));
+    let (_, frame) = framed_child(&app, &styles, list, light(TABS_OUTLINE_SELECTED_BORDER))
+        .expect("the checked frame");
+    assert_eq!(frame, bounds(&app, "role:radio[Integrations]"));
 }

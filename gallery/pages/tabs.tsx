@@ -28,7 +28,7 @@ import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
 
 const sizes: Size[] = ["xs", "sm", "md", "lg"];
-const variants: TabsVariant[] = ["default", "line"];
+const variants: TabsVariant[] = ["default", "line", "outline"];
 const ranges = ["Day", "Week", "Month", "Year"];
 const files = ["Report.pdf", "Notes.md", "Budget.xlsx", "Roadmap.key"];
 const statuses = ["All", "Open", "Closed"];
@@ -56,13 +56,19 @@ export function TabsPage() {
 
       <Section
         title="Variants"
-        description={`The default look puts the chosen tab on a raised pill; variant="line" underlines it in a row and fills it in a column, for a page's sections.`}
+        description={`The default look puts the chosen tab on a raised pill; variant="line" underlines it in a row and fills it in a column, for a page's sections; variant="outline" frames each tab as a pill, the chosen one's frame and text in the primary color.`}
       >
         <Demos>
           {variants.map((variant) => (
             <Demo label={variant}>
               <Tabs defaultValue="week">
-                <TabsList variant={variant} accessibilityLabel={`Range, ${variant}`}>
+                {/* Outline pills are framed and spaced, so a row of four at md outgrows a third of the page: shown at
+                    sm, the size an outline tab bar is usually used at. */}
+                <TabsList
+                  variant={variant}
+                  size={variant === "outline" ? "sm" : undefined}
+                  accessibilityLabel={`Range, ${variant}`}
+                >
                   {ranges.map((r) => (
                     <TabsTrigger value={r.toLowerCase()}>
                       <Text>{r}</Text>
@@ -122,6 +128,7 @@ export function TabsPage() {
         description={`With overflow="menu" the tabs that do not fit go to a "More" menu at the row's end, listed by their textValue; the selected one stays in the row. Left out, the host's convention decides (tabs-list-overflow, "visible" by default). Narrow the window to see the row give way.`}
       >
         <OverflowDemo />
+        <OverflowDemo variant="outline" />
       </Section>
 
       <Section
@@ -351,13 +358,18 @@ function FilterDemo() {
 const sections = ["Overview", "Analytics", "Reports", "Notifications", "Settings", "Billing", "Members", "Integrations"];
 
 /** Eight tabs in a column narrower than they are: the rest in "More". */
-function OverflowDemo() {
+function OverflowDemo(props: { variant?: TabsVariant }) {
   const tab = signal("overview");
+  const variant = props.variant ?? "line";
   return (
-    <Demo label={`overflow="menu"`} class="items-stretch justify-start">
+    <Demo label={`overflow="menu" variant="${variant}"`} class="items-stretch justify-start">
       <View class="w-full max-w-md">
         <Tabs value={tab()} onChange={(e) => tab.set(e.value)}>
-          <TabsList overflow="menu" variant="line" accessibilityLabel="Project sections">
+          <TabsList
+            overflow="menu"
+            variant={variant}
+            accessibilityLabel={variant === "line" ? "Project sections" : `Sections, ${variant}`}
+          >
             {sections.map((s) => (
               <TabsTrigger value={s.toLowerCase()} textValue={s}>
                 {s}
