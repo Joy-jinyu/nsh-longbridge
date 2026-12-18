@@ -17,7 +17,7 @@ use crate::{
         field::{self, Kind},
         field_ref::focus_as_pressed,
         focus::focus_ring,
-        icon::provide_text_color,
+        icon::{IconName, icon_view, provide_text_color},
         motion,
         press::press_by,
         shadow,
@@ -25,7 +25,9 @@ use crate::{
         typography::font_weight,
     },
     theme::{
-        TRANSPARENT, Theme, Token, kind,
+        TRANSPARENT, Theme, Token,
+        host::host_choice,
+        kind,
         seeds::SPACING,
         semantic::{
             BORDER_WIDTH, CONTROL_HEIGHT_LG, CONTROL_HEIGHT_MD, CONTROL_HEIGHT_SM,
@@ -73,7 +75,27 @@ tokens! {
     RADIO_GROUP_ITEM_DOT: Color = "radio-group-item-dot" => |t| t.color(PRIMARY),
     /// The circle's shadow level (1: `xs`; 0 for none).
     RADIO_GROUP_ITEM_SHADOW: Number = "radio-group-item-shadow" => |t| t.value(1.0),
+    /// What marks the checked item: 0 a circle with a dot in it; 1 a check
+    /// in the dot's color and no circle (no edge, fill or shadow), for the
+    /// option lists of mobile apps.
+    RADIO_GROUP_ITEM_INDICATOR: Number = "radio-group-item-indicator" => |t| t.value(0.0),
 }
+
+/// What marks the checked [`RadioGroupItem`]: `radio-group-item-indicator`'s
+/// values, in their numbers' order (public API: never renumbered).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum RadioGroupItemIndicator {
+    /// A circle, with a dot in it.
+    #[default]
+    Circle = 0,
+    /// A check in the dot's color, and no circle.
+    Check = 1,
+}
+
+host_choice!(RadioGroupItemIndicator => RADIO_GROUP_ITEM_INDICATOR {
+    Circle = 0: "A circle, with a dot in it while checked",
+    Check = 1: "A check while checked, and no circle (no edge, fill or shadow)",
+});
 
 /// What an item finds of its group.
 #[derive(Clone, Copy)]
@@ -241,15 +263,26 @@ pub fn RadioGroupItem(props: RadioGroupItemProps, cx: Scope<NoEvent>) -> impl In
     let invalid = move || group.is_some_and(|g| g.invalid.get()) || joined.invalid();
     let labelled = move || !props.children.get().is_empty();
 
+    // A theme's choice, not the item's: the circle is drawn or it is not.
+    let as_check = move || RadioGroupItemIndicator::of(t) == RadioGroupItemIndicator::Check;
     let dot = move || {
         checked().then(|| {
-            view()
-                .w(move || dot_side(side()))
-                .h(move || dot_side(side()))
-                .rounded_full()
-                .bg(move || t.color(RADIO_GROUP_ITEM_DOT))
-                .app_class(props.dot_class)
-                .inline_style(move || props.dot_style.get())
+            if as_check() {
+                icon_view(t, || IconName::Check, side)
+                    .text_color(move || t.color(RADIO_GROUP_ITEM_DOT))
+                    .app_class(props.dot_class)
+                    .inline_style(move || props.dot_style.get())
+                    .into_element()
+            } else {
+                view()
+                    .w(move || dot_side(side()))
+                    .h(move || dot_side(side()))
+                    .rounded_full()
+                    .bg(move || t.color(RADIO_GROUP_ITEM_DOT))
+                    .app_class(props.dot_class)
+                    .inline_style(move || props.dot_style.get())
+                    .into_element()
+            }
         })
     };
     let circle = view()
@@ -262,9 +295,21 @@ pub fn RadioGroupItem(props: RadioGroupItemProps, cx: Scope<NoEvent>) -> impl In
         .items_center()
         .justify_center()
         .rounded_full()
-        .border(move || t.length(BORDER_WIDTH))
+        .border(move || {
+            if as_check() {
+                px(0.0)
+            } else {
+                t.length(BORDER_WIDTH)
+            }
+        })
         .border_color(move || border(t, checked(), invalid()))
-        .bg(move || t.color(RADIO_GROUP_ITEM))
+        .bg(move || {
+            if as_check() {
+                AdaptiveColor::TRANSPARENT
+            } else {
+                t.color(RADIO_GROUP_ITEM)
+            }
+        })
         .group_focus_visible_named(GROUP, move |s| {
             focus_ring(
                 s,
@@ -290,8 +335,12 @@ pub fn RadioGroupItem(props: RadioGroupItemProps, cx: Scope<NoEvent>) -> impl In
         .transition()
         .app_class(props.indicator_class)
         .inline_style(move || {
-            shadow::shadow(t, shadow::level(t.number(RADIO_GROUP_ITEM_SHADOW)))
-                .then(&props.indicator_style.get())
+            let level = if as_check() {
+                0.0
+            } else {
+                t.number(RADIO_GROUP_ITEM_SHADOW)
+            };
+            shadow::shadow(t, shadow::level(level)).then(&props.indicator_style.get())
         })
         .child(dynamic(dot));
     let circle = motion::timing(circle, t);

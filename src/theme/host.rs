@@ -21,6 +21,7 @@ use crate::{
             DialogPresentation,
         },
         number_input::NumberInputControls,
+        radio_group::RadioGroupItemIndicator,
         select::{SelectCover, SelectTriggerIcon},
         sheet::{SHEET_CLOSE_BUTTON_VISIBLE, SheetFooterLayout},
         table::TABLE_ROW_STRIPE_VISIBLE,
@@ -473,6 +474,10 @@ host_conventions! {
         /// tabs its parent has no room for.
         tabs_list_overflow: TabsListOverflow,
             read by ["TabsList"];
+        /// `radio-group-item-indicator`: what marks a radio group's checked
+        /// item.
+        radio_group_item_indicator: RadioGroupItemIndicator,
+            read by ["RadioGroupItem"];
     }
 }
 

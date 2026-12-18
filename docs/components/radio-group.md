@@ -153,7 +153,7 @@ Every color is a token in Tokens; the classes are in parentheses. Only the state
 | State | Circle fill | Circle border | Dot | Other |
 |---|---|---|---|---|
 | Unchecked | `radio-group-item` (light: transparent; dark: `input` 30%, `dark:bg-input/30`) | `radio-group-item-border` (`border-input`) | none | Shadow `radio-group-item-shadow` (1, `shadow-xs`) |
-| Checked | unchanged | `radio-group-item-checked-border` (the unchecked border by default: the dot alone marks the choice) | `radio-group-item-dot` (`fill-primary`) | |
+| Checked | unchanged | `radio-group-item-checked-border` (the unchecked border by default: the dot alone marks the choice) | `radio-group-item-dot` (`fill-primary`) | With `radio-group-item-indicator` set: no circle, a check in the dot's color |
 | hover | none | | | A circle's edge already says where it is |
 | active (pressed) | | | | foundation `press_by(scale-active-sm)` (0.9) on the circle; no scaling with reduced motion |
 | focus-visible (pointer) | | `radio-group-item-border-focus` (`focus-visible:border-ring`) | | A ring outside the circle: `ring-width` 3, color `radio-group-item-ring` (`ring-[3px] ring-ring/50`), outside layout |
@@ -226,6 +226,7 @@ Values are those of `nsh/base`'s default theme.
 | `radio-group-item-ring-invalid` | color | `ring-invalid` |  |
 | `radio-group-item-dot` | color | `primary` |  |
 | `radio-group-item-shadow` | number | `1` | 1 |
+| `radio-group-item-indicator` | number | `0` | 0 |
 <!-- /tokens -->
 
 - `radio-group-gap` follows the `spacing` seed. `radio-group-item` is transparent in light and `input` at 30% in dark;
@@ -234,6 +235,12 @@ Values are those of `nsh/base`'s default theme.
 - `checked` takes the variant's place (`radio-group-item-checked-border`): state suffixes are only `-hover`,
   `-active`, `-focus`, `-invalid` and `-disabled`, and checked is a value, not an interaction state.
 - A theme that wants the checked border in the primary color: `radio-group-item-checked-border: var(primary)`.
+- `radio-group-item-indicator` is a host convention, not a style of one item: 0 (`Circle`) draws the circle with a dot
+  in it; 1 (`Check`) draws no circle (no edge, fill or shadow) and, on the checked item, a check as wide as the circle
+  in the color of `radio-group-item-dot`. The mobile platforms' option lists mark the choice that way. The circle part still
+  takes the focus ring, `indicatorClass` and `indicatorStyle`; `dotClass` and `dotStyle` reach the check. With no circle
+  there is no edge to turn red: `invalid` shows only as the focus ring's color, so a screen that needs a standing mark
+  for an invalid group says so beside the list (a `FieldError`).
 - The label uses Label's `label-*` tokens. The ring's geometry is foundation's.
 
 ## Examples

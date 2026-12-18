@@ -362,6 +362,15 @@ Rust `TabsListOverflow`; read by `TabsList`.
 |---|---|---|---|
 | 0 | `Visible` | Every tab stays in the row, past its parent's end, for the app's scroll view | ✓ |
 | 1 | `Menu` | The tabs that do not fit go to a "More" menu at the row's end |  |
+
+#### `radio-group-item-indicator`
+
+Rust `RadioGroupItemIndicator`; read by `RadioGroupItem`.
+
+| Value | Name | Draws | Default |
+|---|---|---|---|
+| 0 | `Circle` | A circle, with a dot in it while checked | ✓ |
+| 1 | `Check` | A check while checked, and no circle (no edge, fill or shadow) |  |
 <!-- /host-conventions -->
 
 - Where a component has a prop for what a token here decides, the prop is one of two kinds (api-design.md D6), by

@@ -127,6 +127,7 @@
       "radio-group-item-size-lg": "calc(var(--control-height-lg) * 0.5)",
       "radio-group-item-gap": "calc(var(--spacing) * 2)",
       "radio-group-item-shadow": "1",
+      "radio-group-item-indicator": "0",
       "card-radius": "calc(var(--radius-xl))",
       "card-shadow": "2",
       "card-padding": "calc(var(--spacing) * 6)",

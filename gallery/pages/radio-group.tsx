@@ -11,6 +11,7 @@ import {
   RadioGroup,
   RadioGroupItem,
   type Size,
+  ThemeScope,
 } from "nsh-longbridge";
 import { Demo, Demos, Page, Row, Section } from "../ui/layout";
 import { TokensSection } from "../ui/tokens";
@@ -43,11 +44,34 @@ const sorts = [
   { value: "size", label: "Size" },
 ];
 
+const languages = [
+  { value: "en", label: "English" },
+  { value: "fr", label: "French" },
+  { value: "de", label: "German" },
+];
+
 const tiers = [
   { value: "starter", label: "Starter", price: "$0", note: "1 project, community support" },
   { value: "pro", label: "Pro", price: "$20", note: "Unlimited projects, email support", badge: "Popular" },
   { value: "scale", label: "Scale", price: "$90", note: "SSO, audit logs, an uptime promise" },
 ];
+
+/** A language list; `atEnd` puts the mark at the row's end, as an option list of a mobile app does. */
+function LanguageList(props: { atEnd?: boolean }) {
+  return (
+    <RadioGroup accessibilityLabel="Language" value="en" class="w-56 gap-0">
+      {languages.map((l) => (
+        <RadioGroupItem
+          value={l.value}
+          class={props.atEnd ? "w-full flex-row-reverse justify-between py-3" : "w-full py-3"}
+          labelClass="flex-1 font-normal"
+        >
+          <Text>{l.label}</Text>
+        </RadioGroupItem>
+      ))}
+    </RadioGroup>
+  );
+}
 
 export function RadioGroupPage() {
   return (
@@ -114,6 +138,22 @@ export function RadioGroupPage() {
                 <Text>Calm</Text>
               </RadioGroupItem>
             </RadioGroup>
+          </Demo>
+        </Demos>
+      </Section>
+
+      <Section
+        title="Circle or check"
+        description="radio-group-item-indicator picks what marks the checked item. Circle (0, the default) is the circle with a dot; Check (1) draws no circle and a check in the dot's color, as the option lists of mobile apps do. A theme or a ThemeScope sets it; the same group, the same value."
+      >
+        <Demos>
+          <Demo label="Circle (0, default)">
+            <LanguageList />
+          </Demo>
+          <Demo label="Check (1)">
+            <ThemeScope tokens={{ "radio-group-item-indicator": 1 }}>
+              <LanguageList atEnd />
+            </ThemeScope>
           </Demo>
         </Demos>
       </Section>

@@ -224,7 +224,8 @@ pub use crate::{
         progress::{Progress, ProgressElement, ProgressProps, progress},
         radio_group::{
             RadioGroup, RadioGroupElement, RadioGroupEvent, RadioGroupItem, RadioGroupItemElement,
-            RadioGroupItemProps, RadioGroupProps, radio_group, radio_group_item,
+            RadioGroupItemIndicator, RadioGroupItemProps, RadioGroupProps, radio_group,
+            radio_group_item,
         },
         resizable::{
             ResizablePanel, ResizablePanelElement, ResizablePanelEvent, ResizablePanelGroup,

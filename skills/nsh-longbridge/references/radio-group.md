@@ -141,7 +141,7 @@ radio_group()
 
 ## Tokens
 
-What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `radio-group-gap`, `radio-group-item-size-xs`, `radio-group-item-size-sm`, `radio-group-item-size-md`, `radio-group-item-size-lg`, `radio-group-item-gap`, `radio-group-item`, `radio-group-item-border`, `radio-group-item-checked-border`, `radio-group-item-border-focus`, `radio-group-item-border-invalid`, `radio-group-item-ring`, `radio-group-item-ring-invalid`, `radio-group-item-dot`, `radio-group-item-shadow`.
+What a theme file or a `ThemeScope` can set for it (types, derived defaults and values in the full spec; how tokens work in [Theming](theming.md)): `radio-group-gap`, `radio-group-item-size-xs`, `radio-group-item-size-sm`, `radio-group-item-size-md`, `radio-group-item-size-lg`, `radio-group-item-gap`, `radio-group-item`, `radio-group-item-border`, `radio-group-item-checked-border`, `radio-group-item-border-focus`, `radio-group-item-border-invalid`, `radio-group-item-ring`, `radio-group-item-ring-invalid`, `radio-group-item-dot`, `radio-group-item-shadow`, `radio-group-item-indicator`.
 
 ## Full spec
 

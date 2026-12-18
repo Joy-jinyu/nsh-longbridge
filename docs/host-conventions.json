@@ -373,6 +373,18 @@
       ],
       "default": 0,
       "read_by": ["TabsList"]
+    },
+    {
+      "name": "radio-group-item-indicator",
+      "kind": "choice",
+      "enum": "RadioGroupItemIndicator",
+      "doc": "What marks the checked item: 0 a circle with a dot in it; 1 a check in the dot's color and no circle (no edge, fill or shadow), for the option lists of mobile apps.",
+      "values": [
+        { "value": 0, "name": "Circle", "doc": "A circle, with a dot in it while checked" },
+        { "value": 1, "name": "Check", "doc": "A check while checked, and no circle (no edge, fill or shadow)" }
+      ],
+      "default": 0,
+      "read_by": ["RadioGroupItem"]
     }
   ]
 }

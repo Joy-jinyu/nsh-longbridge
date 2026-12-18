@@ -213,6 +213,7 @@ export const hostTokens: HostToken[] = [
   { name: "menu-sheet-close-button-visible", values: ["Off", "On"] },
   { name: "menu-sheet-grabber-visible", values: ["Off", "On"] },
   { name: "tabs-list-overflow", values: ["Visible", "Menu"] },
+  { name: "radio-group-item-indicator", values: ["Circle", "Check"] },
 ];
 
 export const setSeed = (name: string, value: number) => setToken("theme", name, `${value}px`);
