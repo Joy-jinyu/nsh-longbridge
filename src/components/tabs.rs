@@ -832,9 +832,14 @@ fn trigger_padding_x(t: crate::theme::Theme, variant: TabsVariant, size: Size) -
 }
 
 /// The space between a list's edge and its triggers: none in an
-/// `enclosed` list, whose tabs stand on its line.
+/// `enclosed` list, whose tabs stand on its line, nor in an `outline` one,
+/// which draws no track for it to show and whose pills would only be
+/// shorter for it.
 fn list_padding(t: crate::theme::Theme, variant: TabsVariant) -> Points {
-    if matches!(variant, TabsVariant::Enclosed | TabsVariant::Metric) {
+    if matches!(
+        variant,
+        TabsVariant::Enclosed | TabsVariant::Metric | TabsVariant::Outline
+    ) {
         px(0.0)
     } else {
         t.length(TABS_LIST_PADDING)

@@ -257,7 +257,8 @@ In classes (the list's `h-9` is `lg`):
 
 `outline` (pill tabs: a row of views or filters, each tab framed on its own):
 
-- List: no fill, square, the same padding as the other variants, no line along its panel side; triggers
+- List: no fill, square, no padding (a pill is as tall as the list: 24 / 28 / 32 / 36 on a pointer), no line along its
+  panel side; triggers
   `tabs-outline-gap` (8) apart, keeping their own width from the start of the row (no `flex: 1`), as `enclosed`'s.
 - Triggers: a `border-width` edge in `tabs-outline-border` (`border`), corners `tabs-outline-radius` (a pill: drawn at
   half the trigger's height), horizontal padding `tabs-outline-padding-x-<size>` (8 / 10 / 12 / 16, in place of
@@ -289,7 +290,8 @@ list uses the label and icon sizes below and grows to fit its content.
 | `lg` | 36 / 48 | 32 / 44 | 16 | 16 |
 
 - The list's height is `tabs-list-height-<size>` (`control-height-<size>`): 32 at `md`, 36 at `lg`,
-  as every control here. A vertical list sizes to its triggers instead, each as tall as in a row.
+  as every control here. An `outline` trigger takes the list's whole height (its list has no padding): the list's
+  column above. A vertical list sizes to its triggers instead, each as tall as in a row.
 - A trigger fills the list's height inside its padding, its content centered: the band around the selected trigger is
   `tabs-list-padding` (2) on every side, so its corners are concentric with the list's (gpui-kit's Design Guides: the
   selected fill shares the container's silhouette). It has no vertical padding (a fixed `py-1` would fit one size
@@ -672,4 +674,7 @@ tabs()
     and the word shadcn gives a control drawn by its edge (Button's `variant="outline"`; api-design.md A3). It is a
     `TabsVariant` value, as `enclosed` and `metric` are. The selected frame is the list's indicator, which travels to
     the selected tab (Decisions 2), not an edge drawn on each trigger. Its padding is per size, unlike the other
-    variants' one `tabs-trigger-padding-x`: a pill's round ends eat into a fixed padding as it grows.
+    variants' one `tabs-trigger-padding-x`: a pill's round ends eat into a fixed padding as it grows. Its list has no
+    padding, as `enclosed`'s and `metric`'s: `tabs-list-padding` is the band of track around a segment, and an
+    `outline` list draws no track, so the band would only make its pills shorter than the other controls of the same
+    size (gpui-kit's small outline tab is as tall as its small input).

@@ -2075,9 +2075,10 @@ fn framed_child(
         .map(|n| (n.id, n.bounds))
 }
 
-/// An `outline` list has no track; each unselected tab is a pill framed in
-/// `tabs-outline-border`, `tabs-outline-gap` apart, with
-/// `tabs-outline-padding-x-md` inside its edge; the selected one's frame
+/// An `outline` list has no track and no padding, its pills as tall as it;
+/// each unselected tab is a pill framed in `tabs-outline-border`,
+/// `tabs-outline-gap` apart, with `tabs-outline-padding-x-md` inside its
+/// edge; the selected one's frame
 /// is the indicator in `tabs-outline-selected-border`, with no fill, and
 /// its text `tabs-outline-selected-foreground`.
 #[test]
@@ -2087,6 +2088,12 @@ fn an_outline_list_frames_each_pill_and_the_selected_one_in_primary() {
     assert_eq!(fill(&app, "role:tablist[Pills]"), None, "no track");
     let day = bounds(&app, "role:tab[Day]");
     let week = bounds(&app, "role:tab[Week]");
+    let list = bounds(&app, "role:tablist[Pills]");
+    assert_eq!(
+        day.size.height, list.size.height,
+        "no padding around a pill"
+    );
+    assert_eq!(day.origin.y, list.origin.y);
     for name in ["Day", "Month"] {
         let s = common::style(&app, &styles, &format!("role:tab[{name}]"));
         assert_eq!(s.borders.widths.top, px(1.0), "{name}");
